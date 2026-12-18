@@ -15,6 +15,7 @@
 }
 
 .tab-control__list {
+  position: relative;
   display: flex;
   flex-direction: row;
   gap: var(--tab-control-gap, var(--space-1));
@@ -98,6 +99,37 @@
   outline-offset: 1px;
 }
 
+/* Reordering (RTC-15): the dragged item is dimmed and a line marks the gap it would drop into.
+   The component sets --_tab-control-drop-offset along the row's axis. */
+.tab-control__item[data-dragging='true'] {
+  opacity: var(--tab-control-dragging-opacity, 0.5);
+  user-select: none;
+}
+
+.tab-control__drop-indicator {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--_tab-control-drop-offset, 0);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--tab-control-drop-indicator, var(--color-accent));
+  pointer-events: none;
+}
+
+/* Visually hidden live region for move announcements (RTC-18). */
+.tab-control__announcer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* A vertical row runs its tabs top to bottom; the indicator moves to the leading edge. */
 @container style(--tab-control-outer-orientation: vertical) {
   .tab-control__list--outer {
@@ -108,6 +140,16 @@
 
   .tab-control__list--outer .tab-control__tab[aria-selected='true'] {
     box-shadow: inset 2px 0 0 var(--tab-control-indicator, var(--color-accent));
+  }
+
+  .tab-control__list--outer .tab-control__drop-indicator {
+    top: var(--_tab-control-drop-offset, 0);
+    right: 0;
+    bottom: auto;
+    left: 0;
+    width: auto;
+    height: 2px;
+    margin: -1px 0 0;
   }
 }
 
@@ -120,5 +162,15 @@
 
   .tab-control__list--inner .tab-control__tab[aria-selected='true'] {
     box-shadow: inset 2px 0 0 var(--tab-control-indicator, var(--color-accent));
+  }
+
+  .tab-control__list--inner .tab-control__drop-indicator {
+    top: var(--_tab-control-drop-offset, 0);
+    right: 0;
+    bottom: auto;
+    left: 0;
+    width: auto;
+    height: 2px;
+    margin: -1px 0 0;
   }
 }

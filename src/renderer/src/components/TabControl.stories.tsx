@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
+import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
 import { useRef, useState, type JSX } from 'react'
 import { expect, fn } from 'storybook/test'
 import { selectionAfterClose, type OuterTab } from '../../../shared/tabs'
@@ -359,5 +359,194 @@ export const NestedControl: Story = {
     await expect(canvas.getByRole('tab', { name: 'Nested B' })).toHaveFocus()
     await userEvent.keyboard('{Home}')
     await expect(canvas.getByRole('tab', { name: 'Nested A' })).toHaveFocus()
+  }
+}
+
+// Wraps the story in a class whose rules only set the documented CSS contract properties.
+function withCss(className: string, css: string, width = 'auto'): Decorator {
+  return function CssDecorator(Story) {
+    return (
+      <>
+        <style>{`.${className} { height: 320px; width: ${width}; ${css} } .${className} > .tab-control { height: 100%; }`}</style>
+        <div className={className}>
+          <Story />
+        </div>
+      </>
+    )
+  }
+}
+
+const rectOf = (el: HTMLElement): DOMRect => el.getBoundingClientRect()
+
+// RTC-5, RTC-9, RTC-10 — outer row vertical on the left, inner row horizontal on top.
+export const LayoutOuterLeft: Story = {
+  decorators: [
+    withCss(
+      'layout-outer-left',
+      `--tab-control-areas: 'outer inner' 'outer panel'; --tab-control-columns: auto 1fr;
+       --tab-control-rows: auto 1fr; --tab-control-outer-orientation: vertical;`
+    )
+  ],
+  play: async ({ canvas, userEvent }) => {
+    const outer = canvas.getByRole('tablist', { name: 'Projects' })
+    const inner = canvas.getByRole('tablist', { name: 'Views' })
+    const panel = canvas.getByRole('tabpanel')
+    await expect(rectOf(outer).right).toBeLessThanOrEqual(rectOf(panel).left + 1)
+    await expect(rectOf(outer).right).toBeLessThanOrEqual(rectOf(inner).left + 1)
+    await expect(rectOf(inner).bottom).toBeLessThanOrEqual(rectOf(panel).top + 1)
+    await expect(outer).toHaveAttribute('aria-orientation', 'vertical')
+    await expect(inner).toHaveAttribute('aria-orientation', 'horizontal')
+
+    canvas.getByRole('tab', { name: 'Project one' }).focus()
+    await userEvent.keyboard('j')
+    await expect(canvas.getByRole('tab', { name: 'Project two' })).toHaveFocus()
+    await userEvent.keyboard('k')
+    await expect(canvas.getByRole('tab', { name: 'Project one' })).toHaveFocus()
+
+    canvas.getByRole('tab', { name: 'Shell' }).focus()
+    await userEvent.keyboard('h')
+    await expect(canvas.getByRole('tab', { name: 'Project one' })).toHaveFocus()
+    await userEvent.keyboard('l')
+    await expect(canvas.getByRole('tab', { name: 'Shell' })).toHaveFocus()
+    await userEvent.keyboard('j')
+    await expect(canvas.getByRole('tabpanel')).toHaveFocus()
+  }
+}
+
+// RTC-5, RTC-9, RTC-10 — both rows below the panel.
+export const LayoutRowsAtBottom: Story = {
+  decorators: [
+    withCss(
+      'layout-bottom',
+      `--tab-control-areas: 'panel' 'outer' 'inner'; --tab-control-rows: 1fr auto auto;`
+    )
+  ],
+  play: async ({ canvas, userEvent }) => {
+    const outer = canvas.getByRole('tablist', { name: 'Projects' })
+    const inner = canvas.getByRole('tablist', { name: 'Views' })
+    const panel = canvas.getByRole('tabpanel')
+    await expect(rectOf(panel).bottom).toBeLessThanOrEqual(rectOf(outer).top + 1)
+    await expect(rectOf(outer).bottom).toBeLessThanOrEqual(rectOf(inner).top + 1)
+    await expect(outer).toHaveAttribute('aria-orientation', 'horizontal')
+    await expect(inner).toHaveAttribute('aria-orientation', 'horizontal')
+
+    canvas.getByRole('tab', { name: 'Project one' }).focus()
+    await userEvent.keyboard('j')
+    await expect(canvas.getByRole('tab', { name: 'Shell' })).toHaveFocus()
+    await userEvent.keyboard('k')
+    await expect(canvas.getByRole('tab', { name: 'Project one' })).toHaveFocus()
+    await userEvent.keyboard('k')
+    await expect(canvas.getByRole('tabpanel')).toHaveFocus()
+  }
+}
+
+// RTC-5, RTC-9, RTC-10 — both rows vertical, side by side, left of the panel.
+export const LayoutBothVertical: Story = {
+  decorators: [
+    withCss(
+      'layout-both-vertical',
+      `--tab-control-areas: 'outer inner panel'; --tab-control-columns: auto auto 1fr;
+       --tab-control-rows: 1fr; --tab-control-outer-orientation: vertical;
+       --tab-control-inner-orientation: vertical;`
+    )
+  ],
+  play: async ({ canvas, userEvent }) => {
+    const outer = canvas.getByRole('tablist', { name: 'Projects' })
+    const inner = canvas.getByRole('tablist', { name: 'Views' })
+    const panel = canvas.getByRole('tabpanel')
+    await expect(rectOf(outer).right).toBeLessThanOrEqual(rectOf(inner).left + 1)
+    await expect(rectOf(inner).right).toBeLessThanOrEqual(rectOf(panel).left + 1)
+    await expect(outer).toHaveAttribute('aria-orientation', 'vertical')
+    await expect(inner).toHaveAttribute('aria-orientation', 'vertical')
+
+    canvas.getByRole('tab', { name: 'Shell' }).focus()
+    await userEvent.keyboard('j')
+    await expect(canvas.getByRole('tab', { name: 'Editor' })).toHaveFocus()
+    await userEvent.keyboard('k')
+    await expect(canvas.getByRole('tab', { name: 'Shell' })).toHaveFocus()
+    await userEvent.keyboard('l')
+    await expect(canvas.getByRole('tabpanel')).toHaveFocus()
+    await userEvent.keyboard('h')
+    await expect(canvas.getByRole('tab', { name: 'Shell' })).toHaveFocus()
+    await userEvent.keyboard('h')
+    await expect(canvas.getByRole('tab', { name: 'Project one' })).toHaveFocus()
+  }
+}
+
+// RTC-11 — in the dark theme the selected tab takes its colours from the dark tokens:
+// --color-text #e8eaed (rgb(232, 234, 237)), --color-surface #1f242a (rgb(31, 36, 42)).
+export const DarkThemeSelectedTab: Story = {
+  globals: { theme: 'dark' },
+  play: async ({ canvas }) => {
+    const tab = canvas.getByRole('tab', { name: 'Project one' })
+    await expect(getComputedStyle(tab).color).toBe('rgb(232, 234, 237)')
+    await expect(getComputedStyle(tab.parentElement as HTMLElement).backgroundColor).toBe(
+      'rgb(31, 36, 42)'
+    )
+  }
+}
+
+// RTC-11 — a consumer overrides the theming custom properties without touching a rule.
+export const ThemeOverride: Story = {
+  decorators: [
+    withCss(
+      'theme-override',
+      `--tab-control-indicator: rgb(255, 0, 0); --tab-control-selected-bg: rgb(200, 235, 200);`
+    )
+  ],
+  play: async ({ canvas }) => {
+    const tab = canvas.getByRole('tab', { name: 'Project one' })
+    await expect(getComputedStyle(tab.parentElement as HTMLElement).backgroundColor).toBe(
+      'rgb(200, 235, 200)'
+    )
+    await expect(getComputedStyle(tab).boxShadow).toContain('rgb(255, 0, 0)')
+  }
+}
+
+// RTC-1 — no tabs at all: both rows are empty and the panel still renders.
+export const NoTabs: Story = {
+  args: { tabs: [], selectedOuterId: null, selectedInnerId: null },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryAllByRole('tab')).toHaveLength(0)
+    await expect(canvas.getByRole('tabpanel')).toBeInTheDocument()
+  }
+}
+
+// RTC-1, RTC-5 — an outer tab with no inner tabs labels the panel and the empty row is skipped.
+export const OuterTabWithoutInnerTabs: Story = {
+  args: { selectedOuterId: 'p3', selectedInnerId: null },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByRole('tabpanel')).toHaveAccessibleName('Project three')
+    await expect(
+      canvas.getByRole('tablist', { name: 'Views' }).querySelectorAll('[role=tab]')
+    ).toHaveLength(0)
+    canvas.getByRole('tab', { name: 'Project three' }).focus()
+    await userEvent.keyboard('j')
+    await expect(canvas.getByRole('tabpanel')).toHaveFocus()
+  }
+}
+
+// Overflow rule (description.md, "Overflow scrolls") — a row that does not fit scrolls, and focusing
+// the last tab scrolls it into view.
+export const OverflowingRow: Story = {
+  args: {
+    tabs: Array.from({ length: 30 }, (_, i) => ({
+      id: `t${i}`,
+      label: `Tab number ${i}`,
+      tabs: []
+    })),
+    selectedOuterId: 't0',
+    selectedInnerId: null
+  },
+  decorators: [withCss('overflow-row', '', '320px')],
+  play: async ({ canvas, userEvent }) => {
+    const list = canvas.getByRole('tablist', { name: 'Projects' })
+    await expect(list.scrollWidth).toBeGreaterThan(list.clientWidth)
+    canvas.getByRole('tab', { name: 'Tab number 0' }).focus()
+    await userEvent.keyboard('{End}')
+    const last = canvas.getByRole('tab', { name: 'Tab number 29' })
+    await expect(last).toHaveFocus()
+    await expect(rectOf(last).right).toBeLessThanOrEqual(rectOf(list).right + 1)
+    await expect(list.scrollLeft).toBeGreaterThan(0)
   }
 }

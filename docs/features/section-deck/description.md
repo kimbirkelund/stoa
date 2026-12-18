@@ -73,8 +73,12 @@ the pure module `src/shared/sections.ts`.
 
 ## Interaction
 
-- **Scroll** by wheel, trackpad, scrollbar, or the keyboard while the deck has focus (the deck is a
-  tab stop; the browser's own scroll keys apply).
+- **Scroll** by wheel, trackpad, scrollbar, or the keyboard. While the deck itself has focus (it is
+  a tab stop), `scrollLeft` and `scrollRight` scroll it 40px per press, clamped to the scroll range
+  (see [Keymap](#keymap)). A key pressed in a section's content, a spine, a pin toggle, a resize
+  handle or a nested deck is never handled, so content receives every key. A handled key is
+  consumed even at the end of the range; a key with no command is left alone. A command disabled
+  with an empty binding leaves its keys to the browser's own scroll.
 - **Pin** is opt-in: a section's header shows a pin toggle only when `onPinChange` is given.
 - **Resize** is opt-in: a section shows a resize handle on its right edge only when `onResize` is
   given. Dragging the handle reports the start width plus the pointer's travel; with the handle focused,
@@ -90,6 +94,28 @@ the pure module `src/shared/sections.ts`.
   each section is a `<section>` labelled by its title (a `span`, so the deck imposes no heading
   level); a spine is named `Show <title>`, a pin toggle `Pin <title>` with `aria-pressed`, a resize
   handle `Resize <title>` with `aria-valuenow`, `aria-valuemin` and `aria-valuemax`.
+
+## Keymap
+
+Keys are data, as in the [Tab control](../tab-control/description.md#keymap-model): the deck handles
+a key only by resolving it through a keymap.
+
+- **Commands:** `scrollLeft`, `scrollRight`.
+- **Chord format:** `[Ctrl+][Alt+][Shift+][Meta+]<key>`, with `<key>` the `KeyboardEvent.key`.
+  Chords are literal and matched exactly, modifiers included, so `Shift+ArrowRight` matches nothing
+  by default.
+- **Override:** `keymap?: Partial<DeckKeymap>` is merged over the default keymap per command. A
+  supplied command replaces its default chords entirely; an empty array disables the command.
+
+Default keymap:
+
+| Command       | Chords            |
+| ------------- | ----------------- |
+| `scrollLeft`  | `h`, `ArrowLeft`  |
+| `scrollRight` | `l`, `ArrowRight` |
+
+The step is fixed at 40px, applied instantly. Revealing, pinning and resizing keys are not part of
+the keymap.
 
 ## CSS contract
 

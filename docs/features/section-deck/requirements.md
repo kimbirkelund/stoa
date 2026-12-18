@@ -49,6 +49,14 @@ in [description](description.md).
   scroll to the offset at which that section rests, clamped to the scroll range, and move focus to the deck.
 - **RSD-10 (state) — Collapsed content is inert.** While a section is collapsed, the section deck
   shall keep its body and resize handle out of the focus order and closed to pointer input; its spine remains operable.
+- **RSD-14 (complex) — Keyboard scroll.** While the deck itself is the target of a key press, when
+  the key resolves to `scrollLeft` or `scrollRight`, the section deck shall scroll 40px in that
+  direction within its scroll range and consume the key, also at the end of the range. Whatever
+  the key, the section deck shall leave unhandled a key pressed with any other target.
+- **RSD-15 (ubiquitous) — Configurable keymap.** The section deck shall resolve both scroll
+  commands through a keymap merged over the default keymap per command, such that a supplied
+  command replaces its default chords, an empty binding disables the command, and a key with no
+  command is left unhandled and not prevented.
 
 ## Theming and boundaries
 
@@ -65,7 +73,7 @@ in [description](description.md).
 
 ## Open seeds (not yet specified)
 
-- **Configurable keymap** for scrolling, revealing, pinning and resizing (see the
+- **Configurable keymap** for revealing, pinning and resizing (see the
   [Tab control](../tab-control/description.md) keymap model).
 - **Configurable fade distance** (fixed at twice the spine width for now).
 - **Reordering, adding and closing sections.**

@@ -1,0 +1,246 @@
+import { describe, it, expect } from 'vitest'
+import {
+  DEFAULT_MIN_WIDTH,
+  RESIZE_STEP,
+  clampWidth,
+  deckLayout,
+  resizeByKey,
+  restOffsets,
+  revealScroll,
+  stackSize,
+  type SectionMeasure
+} from './sections'
+
+// Unit tier (TDD): the pure section-deck rules — layout, overlap and spines (RSD-1..RSD-3), resting
+// fully visible and scrolling out (RSD-4, RSD-5), pinning (RSD-6), resizing (RSD-8), reveal (RSD-9).
+const SPINE = 40
+const FADE = 80
+const plain = (...widths: number[]): SectionMeasure[] => widths.map((width) => ({ width }))
+const lefts = (sections: SectionMeasure[], viewport: number, scroll: number): number[] =>
+  deckLayout(sections, viewport, scroll, SPINE, FADE).map((p) => p.left)
+
+describe('stackSize', () => {
+  it('is the spine width for an unpinned section', () => {
+    expect(stackSize({ width: 300 }, SPINE)).toBe(40)
+  })
+
+  it('is the full width for a pinned section', () => {
+    expect(stackSize({ width: 300, pinned: true }, SPINE)).toBe(300)
+  })
+
+  it('never exceeds the section width', () => {
+    expect(stackSize({ width: 24 }, SPINE)).toBe(24)
+  })
+})
+
+describe('restOffsets (RSD-4)', () => {
+  it('is the stack position while every section is centred beside the stack', () => {
+    expect(restOffsets(plain(300, 300, 300, 300), 700, SPINE)).toEqual([0, 40, 80, 120])
+  })
+
+  it('counts a pinned section at its full width', () => {
+    expect(restOffsets([{ width: 300, pinned: true }, ...plain(300, 300)], 700, SPINE)).toEqual([
+      0, 200, 200
+    ])
+    expect(
+      restOffsets([{ width: 300, pinned: true }, ...plain(300, 300, 300)], 1000, SPINE)
+    ).toEqual([0, 300, 340, 350])
+  })
+
+  it('rests a section no further right than its centred position', () => {
+    expect(restOffsets(plain(300, 300, 300, 300), 400, SPINE)).toEqual([0, 40, 50, 50])
+  })
+
+  it('rests a section wider than the deck at the left edge', () => {
+    expect(restOffsets(plain(300, 300, 500), 400, SPINE)).toEqual([0, 40, 0])
+  })
+
+  it('never shifts a later section by less than an earlier one', () => {
+    expect(restOffsets(plain(300, 300, 380, 100), 400, SPINE)).toEqual([0, 40, 10, 50])
+  })
+
+  it('is empty for no sections', () => {
+    expect(restOffsets([], 400, SPINE)).toEqual([])
+  })
+})
+
+describe('deckLayout', () => {
+  const four = plain(300, 300, 300, 300)
+  const pinnedFirst = (...rest: number[]): SectionMeasure[] => [
+    { width: 300, pinned: true },
+    ...plain(...rest)
+  ]
+
+  it('lays sections side by side at the start of the scroll range (RSD-1)', () => {
+    const layout = deckLayout(four, 700, 0, SPINE, FADE)
+    expect(layout.map((p) => p.left)).toEqual([0, 300, 600, 900])
+    expect(layout.map((p) => p.visible)).toEqual([300, 300, 300, 300])
+    expect(layout.every((p) => p.spineOpacity === 0 && !p.collapsed && p.push === 0)).toBe(true)
+  })
+
+  it('holds a section at its stack position while later ones move over it (RSD-2)', () => {
+    expect(lefts(four, 700, 100)).toEqual([0, 200, 500, 800])
+    expect(lefts(four, 700, 400)).toEqual([0, 40, 200, 500])
+  })
+
+  it('reports the width left visible by the next section (RSD-2)', () => {
+    expect(deckLayout(four, 700, 100, SPINE, FADE).map((p) => p.visible)).toEqual([
+      200, 300, 300, 300
+    ])
+  })
+
+  it('fades the spine in over the fade distance (RSD-3)', () => {
+    const at = (scroll: number): number =>
+      deckLayout(four, 700, scroll, SPINE, FADE)[0].spineOpacity
+    expect(at(180)).toBe(0)
+    expect(at(220)).toBeCloseTo(0.5)
+    expect(at(260)).toBe(1)
+    expect(at(400)).toBe(1)
+  })
+
+  it('marks a section collapsed once only its spine shows (RSD-3)', () => {
+    expect(deckLayout(four, 700, 259, SPINE, FADE)[0].collapsed).toBe(false)
+    expect(deckLayout(four, 700, 260, SPINE, FADE)[0].collapsed).toBe(true)
+  })
+
+  it('never collapses or fades the last section', () => {
+    const last = deckLayout(four, 700, 500, SPINE, FADE)[3]
+    expect(last).toMatchObject({ left: 400, visible: 300, spineOpacity: 0, collapsed: false })
+  })
+
+  it('leaves an uncovered narrow section without spine or collapse (RSD-3)', () => {
+    const layout = deckLayout(plain(100, 100), 700, 0, SPINE, FADE)
+    expect(layout[0]).toMatchObject({ visible: 100, spineOpacity: 0, collapsed: false })
+  })
+
+  it('shows no spine on a pinned section pushed partly out (RSD-6)', () => {
+    const layout = deckLayout(pinnedFirst(300, 300), 700, 200, SPINE, FADE)
+    expect(layout[0]).toMatchObject({ left: -100, spineOpacity: 0, collapsed: false })
+  })
+
+  it('shows a covered spine at full opacity when the fade distance is 0 (RSD-3)', () => {
+    const at = (scroll: number): number => deckLayout(four, 700, scroll, SPINE, 0)[0].spineOpacity
+    expect(at(100)).toBe(1)
+    expect(at(0)).toBe(0)
+  })
+
+  it('keeps a section centred and uncovered before the stack scrolls out (RSD-4)', () => {
+    expect(lefts(four, 400, 500)).toEqual([0, 40, 100, 400])
+  })
+
+  it('pushes the stack out left, leftmost first (RSD-5)', () => {
+    expect(lefts(four, 400, 530)).toEqual([-10, 30, 70, 370])
+    expect(lefts(four, 400, 550)).toEqual([-30, 10, 50, 350])
+    expect(lefts(four, 400, 800)).toEqual([-30, 10, 50, 100])
+  })
+
+  it('reports the push (RSD-5)', () => {
+    expect(deckLayout(four, 400, 800, SPINE, FADE).map((p) => p.push)).toEqual([-30, -30, 0, 0])
+  })
+
+  it('pushes the whole stack out for a section wider than the deck (RSD-5)', () => {
+    const layout = lefts(plain(300, 300, 500), 400, 600)
+    expect(layout[2]).toBe(0)
+    expect(layout[0]).toBeLessThan(0)
+  })
+
+  it('stops the next section at a pinned section’s right edge (RSD-6)', () => {
+    const layout = deckLayout(pinnedFirst(300, 300, 300), 1000, 200, SPINE, FADE)
+    expect(layout.map((p) => p.left)).toEqual([0, 300, 400, 700])
+    expect(layout[0]).toMatchObject({ visible: 300, spineOpacity: 0, collapsed: false })
+  })
+
+  it('moves a pinned section out left at its full width (RSD-6)', () => {
+    expect(lefts(pinnedFirst(300, 300), 700, 200)).toEqual([-100, 200, 400])
+  })
+
+  it('clamps a scroll offset outside the range', () => {
+    expect(lefts(four, 700, -50)).toEqual(lefts(four, 700, 0))
+    expect(lefts(four, 700, 9999)).toEqual(lefts(four, 700, 500))
+  })
+
+  it('leaves everything in place when the deck is wider than its sections', () => {
+    expect(lefts(plain(200, 200), 1000, 0)).toEqual([0, 200])
+  })
+
+  it('is empty for no sections', () => {
+    expect(deckLayout([], 700, 0, SPINE, FADE)).toEqual([])
+  })
+})
+
+describe('revealScroll (RSD-9)', () => {
+  const four = plain(300, 300, 300, 300)
+
+  it('is the offset at which the section comes to rest', () => {
+    expect(revealScroll(four, 0, 700, SPINE)).toBe(0)
+    expect(revealScroll(four, 1, 700, SPINE)).toBe(260)
+    const layout = deckLayout(four, 700, 260, SPINE, FADE)
+    expect(layout[1]).toMatchObject({ left: 40, visible: 300 })
+  })
+
+  it('accounts for a section that rests left of its stack position', () => {
+    expect(revealScroll(four, 3, 400, SPINE)).toBe(800)
+  })
+
+  it('is clamped to the scroll range', () => {
+    expect(revealScroll(four, 3, 700, SPINE)).toBe(500)
+  })
+
+  it('is 0 for an unknown index', () => {
+    expect(revealScroll(four, 7, 700, SPINE)).toBe(0)
+    expect(revealScroll(four, -1, 700, SPINE)).toBe(0)
+  })
+})
+
+describe('clampWidth (RSD-8)', () => {
+  it('keeps a width within the bounds', () => {
+    expect(clampWidth(300, 200, 400)).toBe(300)
+  })
+
+  it('clamps to the minimum and the maximum', () => {
+    expect(clampWidth(100, 200, 400)).toBe(200)
+    expect(clampWidth(900, 200, 400)).toBe(400)
+  })
+
+  it('defaults to the default minimum and no maximum', () => {
+    expect(clampWidth(10)).toBe(DEFAULT_MIN_WIDTH)
+    expect(clampWidth(100000)).toBe(100000)
+  })
+
+  it('lets the minimum win over a smaller maximum', () => {
+    expect(clampWidth(300, 400, 200)).toBe(400)
+  })
+
+  it('rounds to whole pixels', () => {
+    expect(clampWidth(300.6, 200, 400)).toBe(301)
+  })
+})
+
+describe('resizeByKey (RSD-8)', () => {
+  const bounds = { width: 300, minWidth: 200, maxWidth: 400 }
+
+  it('steps narrower and wider', () => {
+    expect(resizeByKey('ArrowLeft', bounds)).toBe(300 - RESIZE_STEP)
+    expect(resizeByKey('ArrowRight', bounds)).toBe(300 + RESIZE_STEP)
+  })
+
+  it('clamps a step to the bounds', () => {
+    expect(resizeByKey('ArrowLeft', { ...bounds, width: 205 })).toBe(200)
+    expect(resizeByKey('ArrowRight', { ...bounds, width: 395 })).toBe(400)
+  })
+
+  it('jumps to the minimum and the maximum', () => {
+    expect(resizeByKey('Home', bounds)).toBe(200)
+    expect(resizeByKey('End', bounds)).toBe(400)
+  })
+
+  it('is null for End without a maximum and for any other key', () => {
+    expect(resizeByKey('End', { width: 300 })).toBeNull()
+    expect(resizeByKey('x', bounds)).toBeNull()
+  })
+
+  it('is null when the width would not change', () => {
+    expect(resizeByKey('ArrowLeft', { ...bounds, width: 200 })).toBeNull()
+    expect(resizeByKey('Home', { ...bounds, width: 200 })).toBeNull()
+  })
+})

@@ -51,7 +51,10 @@ export type TabControlProps = {
   className?: string
   /** Content of the panel. */
   children?: ReactNode
-  /** Called when a tab is selected by pointer or the `activate` command (RTC-2, RTC-4). */
+  /**
+   * Called when a tab is selected: by pointer, by the `activate` command, or by a movement command
+   * that lands on a tab that is not selected (RTC-2, RTC-4).
+   */
   onSelect: (level: Level, id: string) => void
   /** Called to close a tab; a close button shows only when this is given (RTC-6). */
   onClose?: (level: Level, id: string) => void
@@ -204,7 +207,14 @@ export function TabControl({
     }
     const row = rows[region]
     const target = row.find((t) => t.id === selected[region]) ?? row[0]
-    if (target) tabElement(region, target.id)?.focus()
+    if (target) focusTab(region, target.id)
+  }
+
+  // A movement command lands on a tab: focus it first, then report it when it is not selected
+  // (RTC-4). The parent re-rendering the inner row leaves focus where it is.
+  function focusTab(level: Level, id: string): void {
+    tabElement(level, id)?.focus()
+    if (selected[level] !== id) onSelect(level, id)
   }
 
   function regionRects(): Region[] {
@@ -280,15 +290,15 @@ export function TabControl({
       case 'down': {
         const orientation = readOrientations()[lvl]
         const result = navigate(command, orientation, index, row.length)
-        if (result.kind === 'tab') tabElement(lvl, row[result.index].id)?.focus()
+        if (result.kind === 'tab') focusTab(lvl, row[result.index].id)
         else moveToRegion(lvl, command, target)
         break
       }
       case 'first':
-        if (row[0]) tabElement(lvl, row[0].id)?.focus()
+        if (row[0]) focusTab(lvl, row[0].id)
         break
       case 'last':
-        if (row.length > 0) tabElement(lvl, row[row.length - 1].id)?.focus()
+        if (row.length > 0) focusTab(lvl, row[row.length - 1].id)
         break
       case 'activate':
         onSelect(lvl, id)

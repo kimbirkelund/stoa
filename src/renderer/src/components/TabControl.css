@@ -1,0 +1,124 @@
+/* Layout and theme come from custom properties that a consumer sets from a stylesheet (RTC-10,
+   RTC-11). Defaults are theme tokens (X-3). Orientation is read from the computed
+   --tab-control-*-orientation properties (RTC-9). */
+.tab-control {
+  display: grid;
+  grid-template-areas: var(--tab-control-areas, 'outer' 'inner' 'panel');
+  grid-template-columns: var(--tab-control-columns, 1fr);
+  grid-template-rows: var(--tab-control-rows, auto auto 1fr);
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  background: var(--tab-control-bg, var(--color-bg));
+  color: var(--tab-control-text, var(--color-text));
+  font-family: var(--font-sans);
+}
+
+.tab-control__list {
+  display: flex;
+  flex-direction: row;
+  gap: var(--tab-control-gap, var(--space-1));
+  min-width: 0;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--tab-control-border, var(--color-border));
+}
+
+.tab-control__list--outer {
+  grid-area: outer;
+}
+
+.tab-control__list--inner {
+  grid-area: inner;
+}
+
+.tab-control__panel {
+  grid-area: panel;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--tab-control-border, var(--color-border));
+}
+
+.tab-control__item {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  border-radius: var(--tab-control-radius, var(--radius));
+}
+
+.tab-control__item:has([aria-selected='true']) {
+  background: var(--tab-control-selected-bg, var(--color-surface));
+}
+
+.tab-control__tab,
+.tab-control__close,
+.tab-control__add {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--tab-control-radius, var(--radius));
+}
+
+.tab-control__tab {
+  padding: var(--tab-control-tab-padding, var(--space-2));
+  color: var(--tab-control-text-muted, var(--color-text-muted));
+  text-align: left;
+}
+
+.tab-control__tab[aria-selected='true'] {
+  color: var(--tab-control-text, var(--color-text));
+  box-shadow: inset 0 -2px 0 var(--tab-control-indicator, var(--color-accent));
+}
+
+.tab-control__close,
+.tab-control__add {
+  padding: 0 var(--tab-control-tab-padding, var(--space-2));
+  color: var(--tab-control-text-muted, var(--color-text-muted));
+}
+
+.tab-control__add {
+  flex: none;
+}
+
+.tab-control__tab:hover,
+.tab-control__close:hover,
+.tab-control__add:hover {
+  color: var(--tab-control-text, var(--color-text));
+}
+
+.tab-control__tab:focus-visible,
+.tab-control__close:focus-visible,
+.tab-control__add:focus-visible,
+.tab-control__panel:focus-visible {
+  outline: 2px solid var(--tab-control-indicator, var(--color-accent));
+  outline-offset: 1px;
+}
+
+/* A vertical row runs its tabs top to bottom; the indicator moves to the leading edge. */
+@container style(--tab-control-outer-orientation: vertical) {
+  .tab-control__list--outer {
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .tab-control__list--outer .tab-control__tab[aria-selected='true'] {
+    box-shadow: inset 2px 0 0 var(--tab-control-indicator, var(--color-accent));
+  }
+}
+
+@container style(--tab-control-inner-orientation: vertical) {
+  .tab-control__list--inner {
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .tab-control__list--inner .tab-control__tab[aria-selected='true'] {
+    box-shadow: inset 2px 0 0 var(--tab-control-indicator, var(--color-accent));
+  }
+}

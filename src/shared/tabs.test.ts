@@ -8,6 +8,10 @@ import {
   navigate,
   regionInDirection,
   selectionAfterClose,
+  reorderTarget,
+  dropIndex,
+  dropTarget,
+  moveItem,
   type Rect,
   type Region
 } from './tabs'
@@ -64,7 +68,11 @@ describe('defaultKeymap (RTC-8)', () => {
       last: ['End'],
       activate: ['Enter', 'Space'],
       close: ['Delete'],
-      add: ['Insert']
+      add: ['Insert'],
+      moveLeft: ['Shift+H', 'Shift+ArrowLeft'],
+      moveDown: ['Shift+J', 'Shift+ArrowDown'],
+      moveUp: ['Shift+K', 'Shift+ArrowUp'],
+      moveRight: ['Shift+L', 'Shift+ArrowRight']
     })
   })
 })
@@ -109,7 +117,15 @@ describe('resolveCommand (RTC-8)', () => {
     ['Enter', 'activate'],
     ['Space', 'activate'],
     ['Delete', 'close'],
-    ['Insert', 'add']
+    ['Insert', 'add'],
+    ['Shift+H', 'moveLeft'],
+    ['Shift+ArrowLeft', 'moveLeft'],
+    ['Shift+J', 'moveDown'],
+    ['Shift+ArrowDown', 'moveDown'],
+    ['Shift+K', 'moveUp'],
+    ['Shift+ArrowUp', 'moveUp'],
+    ['Shift+L', 'moveRight'],
+    ['Shift+ArrowRight', 'moveRight']
   ])('resolves %s to %s', (chord, command) => expect(resolveCommand(keymap, chord)).toBe(command))
 
   it('matches modifiers exactly', () => {
@@ -256,5 +272,163 @@ describe('selectionAfterClose (RTC-6)', () => {
   it('picks nothing for an unknown id', () => {
     expect(selectionAfterClose(['a', 'b'], 'z')).toBeNull()
     expect(selectionAfterClose([], 'a')).toBeNull()
+  })
+})
+
+describe('reorderTarget (RTC-14, RTC-9)', () => {
+  const ids = ['a', 'b', 'c']
+
+  it('moves one place along a horizontal row', () => {
+    expect(reorderTarget(ids, 'b', 'right', 'horizontal')).toBe(2)
+    expect(reorderTarget(ids, 'b', 'left', 'horizontal')).toBe(0)
+  })
+
+  it('moves one place along a vertical row', () => {
+    expect(reorderTarget(ids, 'a', 'down', 'vertical')).toBe(1)
+    expect(reorderTarget(ids, 'c', 'up', 'vertical')).toBe(1)
+  })
+
+  it('returns null for a direction across the axis', () => {
+    expect(reorderTarget(ids, 'b', 'up', 'horizontal')).toBeNull()
+    expect(reorderTarget(ids, 'b', 'down', 'horizontal')).toBeNull()
+    expect(reorderTarget(ids, 'b', 'left', 'vertical')).toBeNull()
+    expect(reorderTarget(ids, 'b', 'right', 'vertical')).toBeNull()
+  })
+
+  it('returns null at either end without wrapping', () => {
+    expect(reorderTarget(ids, 'a', 'left', 'horizontal')).toBeNull()
+    expect(reorderTarget(ids, 'c', 'right', 'horizontal')).toBeNull()
+    expect(reorderTarget(ids, 'a', 'up', 'vertical')).toBeNull()
+    expect(reorderTarget(ids, 'c', 'down', 'vertical')).toBeNull()
+  })
+
+  it('returns null in a single-item row', () => {
+    expect(reorderTarget(['a'], 'a', 'left', 'horizontal')).toBeNull()
+    expect(reorderTarget(['a'], 'a', 'right', 'horizontal')).toBeNull()
+  })
+
+  it('returns null for an unknown id and in an empty row', () => {
+    expect(reorderTarget(ids, 'x', 'right', 'horizontal')).toBeNull()
+    expect(reorderTarget([], 'a', 'right', 'horizontal')).toBeNull()
+  })
+})
+
+describe('dropIndex (RTC-15)', () => {
+  // Items along the row's axis: [0, 100), [100, 150), [150, 250); midpoints 50, 125, 200.
+  const rects = [
+    { start: 0, size: 100 },
+    { start: 100, size: 50 },
+    { start: 150, size: 100 }
+  ]
+
+  it('returns 0 for a pointer before the first item', () => {
+    expect(dropIndex(rects, -20, 'horizontal')).toBe(0)
+    expect(dropIndex(rects, 10, 'horizontal')).toBe(0)
+  })
+
+  it('returns the first item whose midpoint is past the pointer', () => {
+    expect(dropIndex(rects, 60, 'horizontal')).toBe(1)
+    expect(dropIndex(rects, 130, 'horizontal')).toBe(2)
+  })
+
+  it('returns the item count for a pointer after the last item', () => {
+    expect(dropIndex(rects, 210, 'horizontal')).toBe(3)
+    expect(dropIndex(rects, 400, 'horizontal')).toBe(3)
+  })
+
+  it('applies the same rule along a vertical row', () => {
+    expect(dropIndex(rects, -5, 'vertical')).toBe(0)
+    expect(dropIndex(rects, 60, 'vertical')).toBe(1)
+    expect(dropIndex(rects, 300, 'vertical')).toBe(3)
+  })
+
+  it('returns 0 for an empty row', () => {
+    expect(dropIndex([], 10, 'horizontal')).toBe(0)
+  })
+
+  it('handles a single-item row', () => {
+    expect(dropIndex([{ start: 0, size: 100 }], 40, 'horizontal')).toBe(0)
+    expect(dropIndex([{ start: 0, size: 100 }], 60, 'horizontal')).toBe(1)
+  })
+})
+
+describe('moveItem (RTC-14, RTC-15)', () => {
+  const ids = ['a', 'b', 'c']
+
+  it('moves an item to the given index', () => {
+    expect(moveItem(ids, 'a', 2)).toEqual(['b', 'c', 'a'])
+    expect(moveItem(ids, 'c', 0)).toEqual(['c', 'a', 'b'])
+    expect(moveItem(ids, 'b', 1)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('returns a new array and leaves the input alone', () => {
+    const result = moveItem(ids, 'a', 1)
+    expect(result).not.toBe(ids)
+    expect(ids).toEqual(['a', 'b', 'c'])
+  })
+
+  it('returns an unchanged copy for an unknown id', () => {
+    const result = moveItem(ids, 'x', 0)
+    expect(result).toEqual(ids)
+    expect(result).not.toBe(ids)
+  })
+
+  it('handles an empty and a single-item row', () => {
+    expect(moveItem([], 'a', 0)).toEqual([])
+    expect(moveItem(['a'], 'a', 0)).toEqual(['a'])
+  })
+
+  it('clamps a negative index to the start', () => {
+    expect(moveItem(ids, 'c', -1)).toEqual(['c', 'a', 'b'])
+    expect(moveItem(ids, 'b', -10)).toEqual(['b', 'a', 'c'])
+  })
+
+  it('clamps a too-large index to the end', () => {
+    expect(moveItem(ids, 'a', 3)).toEqual(['b', 'c', 'a'])
+    expect(moveItem(ids, 'a', 99)).toEqual(['b', 'c', 'a'])
+  })
+})
+
+describe('dropTarget (RTC-15)', () => {
+  it('maps a gap past the dragged item to one less', () => {
+    expect(dropTarget(2, 0)).toBe(1)
+    expect(dropTarget(3, 0)).toBe(2)
+  })
+
+  it('keeps a gap before the dragged item', () => {
+    expect(dropTarget(0, 2)).toBe(0)
+    expect(dropTarget(1, 2)).toBe(1)
+  })
+
+  it('returns null for either gap beside the dragged item', () => {
+    expect(dropTarget(1, 1)).toBeNull()
+    expect(dropTarget(2, 1)).toBeNull()
+  })
+
+  // Composed with dropIndex over all items (the dragged one included) and moveItem.
+  const ids = ['a', 'b', 'c']
+  const rects = [
+    { start: 0, size: 100 },
+    { start: 100, size: 100 },
+    { start: 200, size: 100 }
+  ]
+  const drop = (id: string, pointer: number): string[] | null => {
+    const to = dropTarget(dropIndex(rects, pointer, 'horizontal'), ids.indexOf(id))
+    return to === null ? null : moveItem(ids, id, to)
+  }
+
+  it('drags forwards into the gap between later items', () => {
+    expect(drop('a', 160)).toEqual(['b', 'a', 'c'])
+    expect(drop('a', 260)).toEqual(['b', 'c', 'a'])
+  })
+
+  it('drags backwards into the gap before earlier items', () => {
+    expect(drop('c', 40)).toEqual(['c', 'a', 'b'])
+    expect(drop('c', 140)).toEqual(['a', 'c', 'b'])
+  })
+
+  it('reports no move when dropped beside itself', () => {
+    expect(drop('b', 60)).toBeNull()
+    expect(drop('b', 140)).toBeNull()
   })
 })

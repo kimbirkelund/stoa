@@ -1,6 +1,7 @@
 // Pure rules of the section deck: where each section sits for a scroll offset (RSD-1, RSD-2), spine
 // fade and collapse (RSD-3), resting fully visible and the stack scrolling out (RSD-4, RSD-5),
-// pinning (RSD-6), resize bounds (RSD-8) and the reveal offset (RSD-9).
+// pinning (RSD-6), resize bounds (RSD-8), the reveal offset (RSD-9) and the keyboard scroll keymap
+// and step (RSD-14, RSD-15).
 // Unit-tested in sections.test.ts; no DOM, no React. All values are px along the horizontal axis,
 // positions measured from the deck's left edge.
 
@@ -161,4 +162,42 @@ export function resizeByKey(key: string, bounds: ResizeBounds): number | null {
   }
   const next = clampWidth(target, minWidth, maxWidth)
   return next === width ? null : next
+}
+
+/** Commands that scroll the deck from the keyboard (RSD-14, RSD-15). */
+export type DeckCommand = 'scrollLeft' | 'scrollRight'
+
+/** Chords per command, in the format of `chordOf` in tabs.ts: `[Ctrl+][Alt+][Shift+][Meta+]<key>`. */
+export type DeckKeymap = Record<DeckCommand, readonly string[]>
+
+export const defaultDeckKeymap: DeckKeymap = {
+  scrollLeft: ['h', 'ArrowLeft'],
+  scrollRight: ['l', 'ArrowRight']
+}
+
+/** Scroll offset change of one scroll command. */
+export const SCROLL_STEP = 40
+
+/**
+ * The command bound to exactly this chord, or `null`. An override replaces a command's chords
+ * entirely; an empty array disables the command.
+ */
+export function resolveDeckCommand(
+  chord: string,
+  overrides: Partial<DeckKeymap> = {}
+): DeckCommand | null {
+  const keymap: DeckKeymap = { ...defaultDeckKeymap }
+  for (const command of Object.keys(defaultDeckKeymap) as DeckCommand[]) {
+    const override = overrides[command]
+    if (override !== undefined) keymap[command] = override
+  }
+  for (const command of Object.keys(keymap) as DeckCommand[]) {
+    if (keymap[command].includes(chord)) return command
+  }
+  return null
+}
+
+/** The scroll offset change for a command: negative for `scrollLeft`, positive for `scrollRight`. */
+export function scrollDelta(command: DeckCommand, step: number): number {
+  return command === 'scrollLeft' ? -step : step
 }

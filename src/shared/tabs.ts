@@ -1,5 +1,6 @@
 // Pure rules of the tab control: keymap and chords (RTC-8), orientation (RTC-9), focus movement
-// along a row (RTC-3) and between regions (RTC-5), selection after close (RTC-6).
+// along a row (RTC-3) and between regions (RTC-5), selection after close (RTC-6), reordering within
+// a row by keyboard (RTC-14) and by drop position (RTC-15).
 // Unit-tested in tabs.test.ts; no DOM, no React.
 
 /** A tab at either level. */
@@ -16,7 +17,19 @@ export interface OuterTab extends TabNode {
 }
 
 export type TabCommand =
-  'left' | 'right' | 'up' | 'down' | 'first' | 'last' | 'activate' | 'close' | 'add'
+  | 'left'
+  | 'right'
+  | 'up'
+  | 'down'
+  | 'first'
+  | 'last'
+  | 'activate'
+  | 'close'
+  | 'add'
+  | 'moveLeft'
+  | 'moveDown'
+  | 'moveUp'
+  | 'moveRight'
 
 export type Direction = 'left' | 'right' | 'up' | 'down'
 export type Orientation = 'horizontal' | 'vertical'
@@ -42,6 +55,12 @@ export interface Rect {
   bottom: number
 }
 
+/** An item's extent along its row's axis: `left`/`width` horizontally, `top`/`height` vertically. */
+export interface AxisRect {
+  start: number
+  size: number
+}
+
 /** A focus region (outer row, inner row, panel) with its rendered rectangle. */
 export interface Region {
   id: string
@@ -57,7 +76,11 @@ export const defaultKeymap: Keymap = {
   last: ['End'],
   activate: ['Enter', 'Space'],
   close: ['Delete'],
-  add: ['Insert']
+  add: ['Insert'],
+  moveLeft: ['Shift+H', 'Shift+ArrowLeft'],
+  moveDown: ['Shift+J', 'Shift+ArrowDown'],
+  moveUp: ['Shift+K', 'Shift+ArrowUp'],
+  moveRight: ['Shift+L', 'Shift+ArrowRight']
 }
 
 /** `vertical` only for the trimmed value `vertical`; anything else is `horizontal`. */
@@ -105,6 +128,59 @@ export function navigate(
     orientation === 'horizontal' ? ['left', 'right'] : ['up', 'down']
   const target = direction === back ? index - 1 : direction === forward ? index + 1 : -1
   return target >= 0 && target < count ? { kind: 'tab', index: target } : { kind: 'leave' }
+}
+
+/**
+ * The index `id` moves to one place along the row's axis; `null` across the axis, at either end
+ * (no wrapping) or for an unknown id.
+ */
+export function reorderTarget(
+  ids: readonly string[],
+  id: string,
+  direction: Direction,
+  orientation: Orientation
+): number | null {
+  const index = ids.indexOf(id)
+  if (index < 0) return null
+  const result = navigate(direction, orientation, index, ids.length)
+  return result.kind === 'tab' ? result.index : null
+}
+
+/**
+ * The gap a dragged tab drops into, as an insert-before index in the current list: before the first
+ * item whose midpoint lies past `pointer`, else after the last; `dropTarget` turns it into the index
+ * `moveItem` takes. `rects` and `pointer` are measured along the row's axis, in row order; the orientation
+ * only says which axis that was.
+ */
+export function dropIndex(
+  rects: readonly AxisRect[],
+  pointer: number,
+  _orientation: Orientation
+): number {
+  const index = rects.findIndex((r) => r.start + r.size / 2 > pointer)
+  return index < 0 ? rects.length : index
+}
+
+/**
+ * The final index for a tab at `fromIndex` dropped into `gap` (from `dropIndex` over all items, the
+ * dragged one included); `null` for either gap beside it, where the order would not change.
+ */
+export function dropTarget(gap: number, fromIndex: number): number | null {
+  if (gap === fromIndex || gap === fromIndex + 1) return null
+  return gap > fromIndex ? gap - 1 : gap
+}
+
+/**
+ * A new array with `id` moved to `toIndex`, clamped to the list; an unchanged copy for an unknown
+ * id.
+ */
+export function moveItem(ids: readonly string[], id: string, toIndex: number): string[] {
+  const result = [...ids]
+  const from = result.indexOf(id)
+  if (from < 0) return result
+  result.splice(from, 1)
+  result.splice(Math.min(Math.max(toIndex, 0), result.length), 0, id)
+  return result
 }
 
 const TOLERANCE = 1

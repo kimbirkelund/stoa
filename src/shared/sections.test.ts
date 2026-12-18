@@ -2,17 +2,22 @@ import { describe, it, expect } from 'vitest'
 import {
   DEFAULT_MIN_WIDTH,
   RESIZE_STEP,
+  SCROLL_STEP,
   clampWidth,
+  defaultDeckKeymap,
   deckLayout,
   resizeByKey,
+  resolveDeckCommand,
   restOffsets,
   revealScroll,
+  scrollDelta,
   stackSize,
   type SectionMeasure
 } from './sections'
 
 // Unit tier (TDD): the pure section-deck rules — layout, overlap and spines (RSD-1..RSD-3), resting
-// fully visible and scrolling out (RSD-4, RSD-5), pinning (RSD-6), resizing (RSD-8), reveal (RSD-9).
+// fully visible and scrolling out (RSD-4, RSD-5), pinning (RSD-6), resizing (RSD-8), reveal (RSD-9),
+// keyboard scroll (RSD-14, RSD-15).
 const SPINE = 40
 const FADE = 80
 const plain = (...widths: number[]): SectionMeasure[] => widths.map((width) => ({ width }))
@@ -242,5 +247,54 @@ describe('resizeByKey (RSD-8)', () => {
   it('is null when the width would not change', () => {
     expect(resizeByKey('ArrowLeft', { ...bounds, width: 200 })).toBeNull()
     expect(resizeByKey('Home', { ...bounds, width: 200 })).toBeNull()
+  })
+})
+
+describe('resolveDeckCommand (RSD-14, RSD-15)', () => {
+  it('resolves the default chords', () => {
+    expect(resolveDeckCommand('h')).toBe('scrollLeft')
+    expect(resolveDeckCommand('ArrowLeft')).toBe('scrollLeft')
+    expect(resolveDeckCommand('l')).toBe('scrollRight')
+    expect(resolveDeckCommand('ArrowRight')).toBe('scrollRight')
+  })
+
+  it('is null for unbound chords and for any modifier', () => {
+    expect(resolveDeckCommand('j')).toBeNull()
+    expect(resolveDeckCommand('Shift+ArrowRight')).toBeNull()
+    expect(resolveDeckCommand('Ctrl+h')).toBeNull()
+    expect(resolveDeckCommand('H')).toBeNull()
+  })
+
+  it('replaces a command’s chords entirely and keeps the other command’s defaults', () => {
+    const overrides = { scrollLeft: ['a'] }
+    expect(resolveDeckCommand('a', overrides)).toBe('scrollLeft')
+    expect(resolveDeckCommand('h', overrides)).toBeNull()
+    expect(resolveDeckCommand('ArrowLeft', overrides)).toBeNull()
+    expect(resolveDeckCommand('l', overrides)).toBe('scrollRight')
+    expect(resolveDeckCommand('ArrowRight', overrides)).toBe('scrollRight')
+  })
+
+  it('disables a command with an empty array', () => {
+    const overrides = { scrollRight: [] }
+    expect(resolveDeckCommand('l', overrides)).toBeNull()
+    expect(resolveDeckCommand('ArrowRight', overrides)).toBeNull()
+    expect(resolveDeckCommand('h', overrides)).toBe('scrollLeft')
+  })
+
+  it('does not change the default keymap', () => {
+    resolveDeckCommand('h', { scrollLeft: [] })
+    expect(defaultDeckKeymap.scrollLeft).toEqual(['h', 'ArrowLeft'])
+    expect(defaultDeckKeymap.scrollRight).toEqual(['l', 'ArrowRight'])
+  })
+})
+
+describe('scrollDelta (RSD-14, RSD-15)', () => {
+  it('is negative for scrollLeft and positive for scrollRight', () => {
+    expect(scrollDelta('scrollLeft', 40)).toBe(-40)
+    expect(scrollDelta('scrollRight', 40)).toBe(40)
+  })
+
+  it('has a default step of 40', () => {
+    expect(SCROLL_STEP).toBe(40)
   })
 })

@@ -15,10 +15,12 @@ for `C-*`/`X-*`. Terms (commands, chords, regions) are defined in [description](
 
 - **RTC-3 (event) — Move focus between tabs.** When the user issues a direction command along a
   row's axis while a tab has focus, the tab control shall move focus to the adjacent tab in that row
-  without changing the selection and without wrapping; when the user issues `first` or `last`, the
-  tab control shall move focus to the first or last tab of that row.
-- **RTC-4 (event) — Manual activation.** When the user issues `activate` while a tab has focus, the
-  tab control shall report that tab through `onSelect`; moving focus shall not select.
+  without wrapping; when the user issues `first` or `last`, the tab control shall move focus to the
+  first or last tab of that row.
+- **RTC-4 (event) — Activation follows focus.** When a movement command (RTC-3, RTC-5) moves focus to
+  a tab that is not selected, the tab control shall report that tab through `onSelect`; when the user issues
+  `activate` while a tab has focus, the tab control shall report that tab through `onSelect`; focus
+  that arrives by other means shall not select.
 - **RTC-5 (complex) — Move focus between rows and the panel.** While a tab or the panel element has
   focus, when the user issues a direction command across the row's axis, or along it past the first
   or last tab, the tab control shall move focus to the nearest of the outer row, the inner row and

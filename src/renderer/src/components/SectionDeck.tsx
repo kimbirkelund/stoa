@@ -11,13 +11,13 @@ import {
 import './SectionDeck.css'
 import {
   DEFAULT_MIN_WIDTH,
-  SCROLL_STEP,
   clampWidth,
   deckLayout,
   resizeByKey,
   resolveDeckCommand,
   revealScroll,
   scrollDelta,
+  scrollMotion,
   type DeckKeymap,
   type SectionMeasure
 } from '../../../shared/sections'
@@ -71,6 +71,19 @@ const FADE_SPINES = 2
 
 type Resize = { id: string; startX: number; startWidth: number }
 
+// A keyboard scroll under way (RSD-14): the physical key (`KeyboardEvent.code`, which unlike `key`
+// does not change with Shift or CapsLock) that drives it, its direction (-1 or 1), where and when it
+// started (ms, `performance.now()`), when the key was released (ms after the start), and the pending
+// animation frame.
+type KeyScroll = {
+  code: string
+  sign: number
+  startLeft: number
+  startedAt: number
+  releasedAt: number | null
+  frame: number
+}
+
 // Presentational deck of horizontally scrolling sections (RSD-1..RSD-13). The parent owns the
 // sections, widths and pinned state; the scroll position lives in the DOM. Placement is computed by
 // the pure layout rules and written straight to the DOM on scroll, with no render per scroll event.
@@ -87,6 +100,9 @@ export function SectionDeck({
   const resize = useRef<Resize | null>(null)
   const sectionsRef = useRef(sections)
   const observerRef = useRef<ResizeObserver | null>(null)
+  const keyScroll = useRef<KeyScroll | null>(null)
+  // Scroll keys now held, by `code` to direction, in the order they went down (RSD-16).
+  const held = useRef(new Map<string, number>())
 
   function spineWidth(root: HTMLElement): number {
     // CSS caps a spine at its section's width, so the widest one is the true width.
@@ -163,6 +179,14 @@ export function SectionDeck({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  useEffect(
+    () => () => {
+      const k = keyScroll.current
+      if (k) cancelAnimationFrame(k.frame)
+    },
+    []
+  )
+
   // RSD-9: scroll to where the section rests fully visible, and move focus into the deck, since the
   // spine that had it is hidden once the section is uncovered.
   function reveal(index: number): void {
@@ -189,8 +213,50 @@ export function SectionDeck({
     if (next !== null) onResize?.(section.id, next)
   }
 
+  function stopKeyScroll(): void {
+    if (keyScroll.current) cancelAnimationFrame(keyScroll.current.frame)
+    keyScroll.current = null
+  }
+
+  function startKeyScroll(code: string, sign: number): void {
+    const root = rootRef.current
+    if (!root) return
+    stopKeyScroll()
+    keyScroll.current = {
+      code,
+      sign,
+      startLeft: root.scrollLeft,
+      startedAt: performance.now(),
+      releasedAt: null,
+      frame: requestAnimationFrame(stepKeyScroll)
+    }
+  }
+
+  // One frame of a keyboard scroll: the pure motion says how far it has come; it ends when the motion
+  // is done or the range ends. A motion whose key was let go then gives way to the scroll key pressed
+  // last that is still held, if any (RSD-16), unless it ended at the end of the range.
+  function stepKeyScroll(now: number): void {
+    const root = rootRef.current
+    const k = keyScroll.current
+    if (!root || !k) return
+    const { distance, done } = scrollMotion(now - k.startedAt, k.releasedAt)
+    const target = k.startLeft + k.sign * distance
+    root.scrollLeft = target
+    place()
+    const atEnd = k.sign < 0 ? target <= 0 : target >= root.scrollWidth - root.clientWidth
+    if (!done && !atEnd) {
+      k.frame = requestAnimationFrame(stepKeyScroll)
+      return
+    }
+    stopKeyScroll()
+    // The end of the range ends the scroll whatever keys are held (RSD-17).
+    const resume = atEnd || k.releasedAt === null ? undefined : [...held.current].pop()
+    if (resume) startKeyScroll(resume[0], resume[1])
+  }
+
   // RSD-14, RSD-15: scroll keys act only while the deck itself has focus; any other key is left
-  // alone.
+  // alone. A key press starts the motion, in its direction; a repeat of it is consumed and does
+  // nothing more.
   function handleDeckKey(event: KeyboardEvent<HTMLElement>): void {
     if (event.target !== event.currentTarget) return
     const command = resolveDeckCommand(chordOf(event.nativeEvent), keymap)
@@ -198,8 +264,21 @@ export function SectionDeck({
     // The key is the deck's even at either end of the range.
     event.preventDefault()
     event.stopPropagation()
-    event.currentTarget.scrollBy({ left: scrollDelta(command, SCROLL_STEP), behavior: 'auto' })
-    place()
+    if (event.repeat) return
+    const sign = scrollDelta(command, 1)
+    held.current.delete(event.code)
+    held.current.set(event.code, sign)
+    startKeyScroll(event.code, sign)
+  }
+
+  // Releasing the key that drives the motion lets it end once it has covered its minimum step; any
+  // other key's release only forgets that key.
+  function handleDeckKeyUp(event: KeyboardEvent<HTMLElement>): void {
+    held.current.delete(event.code)
+    const k = keyScroll.current
+    if (k && k.releasedAt === null && event.code === k.code) {
+      k.releasedAt = performance.now() - k.startedAt
+    }
   }
 
   function handleResizeDown(section: DeckSection, event: PointerEvent<HTMLElement>): void {
@@ -243,6 +322,12 @@ export function SectionDeck({
       data-testid="section-deck"
       onScroll={place}
       onKeyDown={handleDeckKey}
+      onKeyUp={handleDeckKeyUp}
+      onBlur={(event) => {
+        if (event.target !== event.currentTarget) return
+        held.current.clear()
+        stopKeyScroll()
+      }}
     >
       <div className="section-deck__track">
         {sections.map((section, index) => {

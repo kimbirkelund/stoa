@@ -175,8 +175,11 @@ export const defaultDeckKeymap: DeckKeymap = {
   scrollRight: ['l', 'ArrowRight']
 }
 
-/** Scroll offset change of one scroll command. */
+/** Smallest scroll offset change of one scroll command: a tap moves this far. */
 export const SCROLL_STEP = 40
+
+/** Speed of keyboard scrolling in px per second; a tap of `SCROLL_STEP` takes about 110ms. */
+export const SCROLL_SPEED = 360
 
 /**
  * The command bound to exactly this chord, or `null`. An override replaces a command's chords
@@ -200,4 +203,25 @@ export function resolveDeckCommand(
 /** The scroll offset change for a command: negative for `scrollLeft`, positive for `scrollRight`. */
 export function scrollDelta(command: DeckCommand, step: number): number {
   return command === 'scrollLeft' ? -step : step
+}
+
+/** Where a keyboard scroll stands (RSD-14). */
+export interface ScrollMotion {
+  /** Distance travelled so far, px, in the direction of the command; never negative. */
+  distance: number
+  /** True once the motion has ended; no later time moves it further. */
+  done: boolean
+}
+
+/**
+ * The keyboard scroll `elapsed` ms after the key went down, at `SCROLL_SPEED`. While the key is held
+ * (`releasedAt` null) it goes on; released, it stops where it is, but not before `SCROLL_STEP`.
+ */
+export function scrollMotion(elapsed: number, releasedAt: number | null): ScrollMotion {
+  const travelled = (Math.max(0, elapsed) * SCROLL_SPEED) / 1000
+  if (releasedAt === null) return { distance: travelled, done: false }
+  const stop = Math.max(SCROLL_STEP, (Math.max(0, releasedAt) * SCROLL_SPEED) / 1000)
+  // The tolerance absorbs float rounding, so a motion timed to end exactly there is done.
+  const done = travelled >= stop - 1e-9
+  return { distance: done ? stop : travelled, done }
 }

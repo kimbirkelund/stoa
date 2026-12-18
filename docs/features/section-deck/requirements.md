@@ -50,13 +50,26 @@ in [description](description.md).
 - **RSD-10 (state) — Collapsed content is inert.** While a section is collapsed, the section deck
   shall keep its body and resize handle out of the focus order and closed to pointer input; its spine remains operable.
 - **RSD-14 (complex) — Keyboard scroll.** While the deck itself is the target of a key press, when
-  the key resolves to `scrollLeft` or `scrollRight`, the section deck shall scroll 40px in that
-  direction within its scroll range and consume the key, also at the end of the range. Whatever
+  the key resolves to `scrollLeft` or `scrollRight`, the section deck shall scroll smoothly in that
+  direction within its scroll range and consume the key, also at the end of the range. The scroll
+  shall cover at least 40px, also when the key is released sooner (unless RSD-17 ends it first), and
+  shall continue while the key is held until the key is released. A repeat of a held key shall be
+  consumed and neither restart nor step the scroll. A key is identified by the physical key, so a
+  modifier or Caps Lock changing the character it yields does not change which key is held. Whatever
   the key, the section deck shall leave unhandled a key pressed with any other target.
 - **RSD-15 (ubiquitous) — Configurable keymap.** The section deck shall resolve both scroll
   commands through a keymap merged over the default keymap per command, such that a supplied
   command replaces its default chords, an empty binding disables the command, and a key with no
   command is left unhandled and not prevented.
+
+- **RSD-16 (complex) — Latest key wins.** While a keyboard scroll is under way, when the user
+  presses the other scroll key, the section deck shall scroll in that direction instead. When the
+  user releases the key that drives the scroll while another scroll key is still held, the section
+  deck shall afterwards scroll in the direction of the most recently pressed key still held. The
+  release of any other key shall not affect the scroll.
+- **RSD-17 (complex) — Keyboard scroll stops.** While a keyboard scroll is under way, when the deck
+  loses focus or the scroll reaches the end of the scroll range in its direction, the section deck
+  shall stop it at once, whatever keys are held.
 
 ## Theming and boundaries
 

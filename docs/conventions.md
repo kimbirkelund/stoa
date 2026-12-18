@@ -45,6 +45,7 @@ Each feature has a **2-character uppercase code**, unique across all features.
 | Workspace launcher | `WL` |
 | Projects           | `PJ` |
 | Tab control        | `TC` |
+| Section deck       | `SD` |
 
 (The registry in `features/_index.md` is the source of truth; this table is
 illustrative.)

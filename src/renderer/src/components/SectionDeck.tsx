@@ -11,12 +11,17 @@ import {
 import './SectionDeck.css'
 import {
   DEFAULT_MIN_WIDTH,
+  SCROLL_STEP,
   clampWidth,
   deckLayout,
   resizeByKey,
+  resolveDeckCommand,
   revealScroll,
+  scrollDelta,
+  type DeckKeymap,
   type SectionMeasure
 } from '../../../shared/sections'
+import { chordOf } from '../../../shared/tabs'
 
 export type DeckSection = {
   id: string
@@ -51,6 +56,11 @@ export type SectionDeckProps = {
   onPinChange?: (id: string, pinned: boolean) => void
   /** Called with a section's new width; a resize handle shows only when this is given (RSD-8). */
   onResize?: (id: string, width: number) => void
+  /**
+   * Chords for `scrollLeft` and `scrollRight`, merged over the defaults per command: a supplied
+   * command replaces its default chords, an empty array disables it (RSD-15).
+   */
+  keymap?: Partial<DeckKeymap>
 }
 
 /** Spine width used until a rendered spine can be measured (a deck with every section pinned). */
@@ -69,7 +79,8 @@ export function SectionDeck({
   label,
   className,
   onPinChange,
-  onResize
+  onResize,
+  keymap
 }: SectionDeckProps): JSX.Element {
   const uid = useId()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -178,6 +189,19 @@ export function SectionDeck({
     if (next !== null) onResize?.(section.id, next)
   }
 
+  // RSD-14, RSD-15: scroll keys act only while the deck itself has focus; any other key is left
+  // alone.
+  function handleDeckKey(event: KeyboardEvent<HTMLElement>): void {
+    if (event.target !== event.currentTarget) return
+    const command = resolveDeckCommand(chordOf(event.nativeEvent), keymap)
+    if (command === null) return
+    // The key is the deck's even at either end of the range.
+    event.preventDefault()
+    event.stopPropagation()
+    event.currentTarget.scrollBy({ left: scrollDelta(command, SCROLL_STEP), behavior: 'auto' })
+    place()
+  }
+
   function handleResizeDown(section: DeckSection, event: PointerEvent<HTMLElement>): void {
     if (event.button !== 0) return
     event.preventDefault()
@@ -218,6 +242,7 @@ export function SectionDeck({
       className={className ? `section-deck ${className}` : 'section-deck'}
       data-testid="section-deck"
       onScroll={place}
+      onKeyDown={handleDeckKey}
     >
       <div className="section-deck__track">
         {sections.map((section, index) => {

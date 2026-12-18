@@ -471,16 +471,90 @@ export const InsideTabControl: Story = {
       'aria-valuenow',
       '316'
     )
-    // With the deck itself focused, the tab control must leave the arrow keys to the deck.
+    // RSD-14: with the deck itself focused, the tab control leaves the keys to the deck, which
+    // scrolls.
     tabSelect.mockClear()
     deck.focus()
-    let prevented = false
-    canvasElement.addEventListener('keydown', (e) => (prevented = e.defaultPrevented), {
-      once: true
-    })
+    await userEvent.keyboard('l')
+    await waitFor(() => expect(deck.scrollLeft).toBe(440))
+    await expect(deck).toHaveFocus()
     await userEvent.keyboard('{ArrowRight}')
+    await waitFor(() => expect(deck.scrollLeft).toBe(480))
     await expect(tabSelect).not.toHaveBeenCalled()
-    await expect(prevented).toBe(false)
+    await expect(deck).toHaveFocus()
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// Dispatches a cancelable key press at an element and reports whether it came back prevented. A
+// handler that stops propagation hides the event from listeners above it, so the event itself is
+// read.
+function pressed(target: HTMLElement, key: string): boolean {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+  target.dispatchEvent(event)
+  return event.defaultPrevented
+}
+
+// RSD-14 — with the deck focused, l and h scroll it 40px, within its range; at the end the key is
+// still consumed; scrolled by keys the sections lie as when scrolled by any other means.
+export const ScrollsByKey: Story = {
+  play: async ({ canvasElement, userEvent }) => {
+    const deck = deckOf(canvasElement)
+    deck.focus()
+    await userEvent.keyboard('l')
+    await waitFor(() => expect(deck.scrollLeft).toBe(40))
+    await userEvent.keyboard('{ArrowRight}')
+    await waitFor(() => expect(deck.scrollLeft).toBe(80))
+    await userEvent.keyboard('h')
+    await waitFor(() => expect(deck.scrollLeft).toBe(40))
+    await userEvent.keyboard('{ArrowLeft}')
+    await waitFor(() => expect(deck.scrollLeft).toBe(0))
+    await expect(pressed(deck, 'h')).toBe(true)
+    await expect(deck.scrollLeft).toBe(0)
+    for (let i = 0; i < 10; i++) await userEvent.keyboard('l')
+    await waitFor(() => expect(deck.scrollLeft).toBe(400))
+    await expect(leftsOf(canvasElement)).toEqual([0, 40, 200, 500])
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-14 — a key pressed on anything inside the deck is not the deck's: the button and the pin
+// toggle see it unprevented, and the resize handle keeps it for itself; the deck does not scroll.
+export const IgnoresKeysFromInside: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const deck = deckOf(canvasElement)
+    const button = canvas.getByRole('button', { name: 'Gamma action' })
+    button.focus()
+    await userEvent.keyboard('l')
+    await expect(pressed(button, 'l')).toBe(false)
+    await expect(deck.scrollLeft).toBe(0)
+    const pin = canvas.getByRole('button', { name: 'Pin Beta' })
+    pin.focus()
+    await userEvent.keyboard('l')
+    await expect(pressed(pin, 'l')).toBe(false)
+    await expect(deck.scrollLeft).toBe(0)
+    const handle = canvas.getByRole('separator', { name: 'Resize Beta' })
+    handle.focus()
+    await userEvent.keyboard('l')
+    await expect(pressed(handle, 'l')).toBe(false)
+    await expect(deck.scrollLeft).toBe(0)
+  }
+}
+
+// RSD-15 — a keymap replaces a command's chords and can disable one; keys with no command stay
+// unprevented.
+export const CustomKeymap: Story = {
+  args: { keymap: { scrollRight: ['d'], scrollLeft: [] } },
+  play: async ({ canvasElement, userEvent }) => {
+    const deck = deckOf(canvasElement)
+    deck.focus()
+    await userEvent.keyboard('d')
+    await waitFor(() => expect(deck.scrollLeft).toBe(40))
+    await userEvent.keyboard('l')
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(deck.scrollLeft).toBe(40)
+    await expect(pressed(deck, 'h')).toBe(false)
+    await expect(deck.scrollLeft).toBe(40)
     await scrollDeck(canvasElement, 0)
   }
 }

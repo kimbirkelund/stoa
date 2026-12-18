@@ -20,5 +20,8 @@ wiring only.
 | RSD-11      | Component   | `SectionDeck.stories.tsx`                                                            |
 | RSD-12      | Component   | `SectionDeck.stories.tsx`                                                            |
 | RSD-13      | Component   | `SectionDeck.stories.tsx` (controlled stories; no Electron access)                   |
+| RSD-14      | Unit        | `src/shared/sections.test.ts` (`scrollMotion`); wiring in component                  |
 | RSD-14      | Component   | `SectionDeck.stories.tsx`                                                            |
 | RSD-15      | Unit        | `src/shared/sections.test.ts` (`resolveDeckCommand`); wiring in component            |
+| RSD-16      | Component   | `SectionDeck.stories.tsx`                                                            |
+| RSD-17      | Component   | `SectionDeck.stories.tsx`                                                            |

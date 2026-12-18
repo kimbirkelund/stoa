@@ -2,12 +2,14 @@ import { describe, it, expect } from 'vitest'
 import {
   DEFAULT_MIN_WIDTH,
   RESIZE_STEP,
+  SCROLL_SPEED,
   SCROLL_STEP,
   clampWidth,
   defaultDeckKeymap,
   deckLayout,
   resizeByKey,
   resolveDeckCommand,
+  scrollMotion,
   restOffsets,
   revealScroll,
   scrollDelta,
@@ -296,5 +298,36 @@ describe('scrollDelta (RSD-14, RSD-15)', () => {
 
   it('has a default step of 40', () => {
     expect(SCROLL_STEP).toBe(40)
+  })
+})
+
+describe('scrollMotion (RSD-14)', () => {
+  const tap = (SCROLL_STEP / SCROLL_SPEED) * 1000
+
+  it('moves at the scroll speed while the key is held', () => {
+    expect(scrollMotion(0, null)).toEqual({ distance: 0, done: false })
+    expect(scrollMotion(500, null)).toEqual({ distance: SCROLL_SPEED / 2, done: false })
+    expect(scrollMotion(10000, null).done).toBe(false)
+  })
+
+  it('completes the step when released before it is reached', () => {
+    const half = scrollMotion(tap / 2, tap / 4)
+    expect(half.distance).toBeCloseTo(SCROLL_STEP / 2)
+    expect(half.done).toBe(false)
+    expect(scrollMotion(tap, 0)).toEqual({ distance: SCROLL_STEP, done: true })
+    expect(scrollMotion(tap * 3, 0)).toEqual({ distance: SCROLL_STEP, done: true })
+  })
+
+  it('stops where it is when released beyond the step', () => {
+    const released = tap * 4
+    const at = scrollMotion(released, released)
+    expect(at.distance).toBeCloseTo(SCROLL_STEP * 4)
+    expect(at.done).toBe(true)
+    expect(scrollMotion(released * 2, released).distance).toBeCloseTo(SCROLL_STEP * 4)
+  })
+
+  it('takes 100–150ms for a tap', () => {
+    expect(tap).toBeGreaterThanOrEqual(100)
+    expect(tap).toBeLessThanOrEqual(150)
   })
 })

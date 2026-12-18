@@ -486,22 +486,27 @@ export const InsideTabControl: Story = {
   }
 }
 
-// Dispatches a cancelable key press at an element and reports whether it came back prevented. A
-// handler that stops propagation hides the event from listeners above it, so the event itself is
-// read.
+// Dispatches a cancelable key press at an element, then its release, and reports whether the press
+// came back prevented. A handler that stops propagation hides the event from listeners above it, so
+// the event itself is read.
 function pressed(target: HTMLElement, key: string): boolean {
-  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+  const code = key.length === 1 ? `Key${key.toUpperCase()}` : key
+  const event = new KeyboardEvent('keydown', { key, code, bubbles: true, cancelable: true })
   target.dispatchEvent(event)
+  target.dispatchEvent(new KeyboardEvent('keyup', { key, code, bubbles: true, cancelable: true }))
   return event.defaultPrevented
 }
 
-// RSD-14 — with the deck focused, l and h scroll it 40px, within its range; at the end the key is
-// still consumed; scrolled by keys the sections lie as when scrolled by any other means.
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+
+// RSD-14 — with the deck focused, a tap on l or h scrolls it 40px, animated, within its range; at
+// the start the key is still consumed; sections lie as when scrolled by any other means.
 export const ScrollsByKey: Story = {
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
     deck.focus()
     await userEvent.keyboard('l')
+    await expect(deck.scrollLeft).toBeLessThan(40)
     await waitFor(() => expect(deck.scrollLeft).toBe(40))
     await userEvent.keyboard('{ArrowRight}')
     await waitFor(() => expect(deck.scrollLeft).toBe(80))
@@ -510,10 +515,149 @@ export const ScrollsByKey: Story = {
     await userEvent.keyboard('{ArrowLeft}')
     await waitFor(() => expect(deck.scrollLeft).toBe(0))
     await expect(pressed(deck, 'h')).toBe(true)
+    await pause(100)
     await expect(deck.scrollLeft).toBe(0)
-    for (let i = 0; i < 10; i++) await userEvent.keyboard('l')
-    await waitFor(() => expect(deck.scrollLeft).toBe(400))
+    for (let i = 1; i <= 10; i++) {
+      await userEvent.keyboard('l')
+      await waitFor(() => expect(deck.scrollLeft).toBe(i * 40))
+    }
     await expect(leftsOf(canvasElement)).toEqual([0, 40, 200, 500])
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-14 — holding a scroll key keeps the deck scrolling; a repeat of the key is consumed and does
+// not step it; releasing stops it where it is.
+export const ScrollsWhileHeld: Story = {
+  play: async ({ canvasElement, userEvent }) => {
+    const deck = deckOf(canvasElement)
+    deck.focus()
+    await userEvent.keyboard('{l>}')
+    await waitFor(() => expect(deck.scrollLeft).toBeGreaterThan(100))
+    const before = deck.scrollLeft
+    const repeat = new KeyboardEvent('keydown', {
+      key: 'l',
+      code: 'KeyL',
+      repeat: true,
+      bubbles: true,
+      cancelable: true
+    })
+    deck.dispatchEvent(repeat)
+    await expect(repeat.defaultPrevented).toBe(true)
+    await expect(deck.scrollLeft).toBe(before)
+    await waitFor(() => expect(deck.scrollLeft).toBeGreaterThan(before + 20))
+    await userEvent.keyboard('{/l}')
+    await pause(50)
+    const stopped = deck.scrollLeft
+    await expect(stopped).toBeGreaterThan(100)
+    await pause(200)
+    await expect(deck.scrollLeft).toBe(stopped)
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-14 — a key is told apart by its physical key: a release that yields another character, as
+// with Shift held, still ends the scroll.
+export const ReleaseWithShiftStops: Story = {
+  play: async ({ canvasElement, userEvent }) => {
+    const deck = deckOf(canvasElement)
+    deck.focus()
+    await userEvent.keyboard('{l>}')
+    await waitFor(() => expect(deck.scrollLeft).toBeGreaterThan(100))
+    deck.dispatchEvent(new KeyboardEvent('keyup', { key: 'L', code: 'KeyL', bubbles: true }))
+    await pause(50)
+    const stopped = deck.scrollLeft
+    await pause(200)
+    await expect(deck.scrollLeft).toBe(stopped)
+    await userEvent.keyboard('{/l}')
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-17 — a scroll key held down to the end of the range stops there, and the key is still
+// consumed.
+export const ScrollsToTheEnd: Story = {
+  play: async ({ canvasElement, userEvent }) => {
+    const deck = deckOf(canvasElement)
+    deck.focus()
+    await userEvent.keyboard('{l>}')
+    await waitFor(() => expect(deck.scrollLeft).toBe(500), { timeout: 4000 })
+    await expect(pressed(deck, 'l')).toBe(true)
+    await userEvent.keyboard('{/l}')
+    await expect(deck.scrollLeft).toBe(500)
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-17 — reaching the end of the range stops the scroll even with another scroll key still held:
+// a tap on l at the right end does not hand over to the held h.
+export const EndStopsDespiteHeldKey: Story = {
+  play: async ({ canvasElement, userEvent }) => {
+    const deck = deckOf(canvasElement)
+    await scrollDeck(canvasElement, 470)
+    deck.focus()
+    await userEvent.keyboard('{h>}')
+    await userEvent.keyboard('l')
+    await waitFor(() => expect(deck.scrollLeft).toBe(500))
+    await pause(250)
+    await expect(deck.scrollLeft).toBe(500)
+    await userEvent.keyboard('{/h}')
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-17 — the deck losing focus stops a scroll under way.
+export const StopsOnBlur: Story = {
+  play: async ({ canvasElement, userEvent }) => {
+    const deck = deckOf(canvasElement)
+    deck.focus()
+    await userEvent.keyboard('{l>}')
+    await waitFor(() => expect(deck.scrollLeft).toBeGreaterThan(40))
+    deck.blur()
+    await pause(50)
+    const stopped = deck.scrollLeft
+    await pause(200)
+    await expect(deck.scrollLeft).toBe(stopped)
+    await userEvent.keyboard('{/l}')
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-16 — pressing the other direction while one is held takes over; the release of the key that
+// no longer drives the scroll changes nothing, so h carries the deck all the way back to the start.
+export const LatestKeyWins: Story = {
+  play: async ({ canvasElement, userEvent }) => {
+    const deck = deckOf(canvasElement)
+    deck.focus()
+    await userEvent.keyboard('{l>}')
+    await waitFor(() => expect(deck.scrollLeft).toBeGreaterThan(100))
+    await userEvent.keyboard('{h>}')
+    await userEvent.keyboard('{/l}')
+    await waitFor(() => expect(deck.scrollLeft).toBe(0))
+    await userEvent.keyboard('{/h}')
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-16 — releasing the key that drives the scroll while an earlier one is still held resumes the
+// earlier key's direction: a tap on h during a held l scrolls left 40px, then right again.
+export const ResumesHeldKey: Story = {
+  play: async ({ canvasElement, userEvent }) => {
+    const deck = deckOf(canvasElement)
+    deck.focus()
+    await userEvent.keyboard('{l>}')
+    await waitFor(() => expect(deck.scrollLeft).toBeGreaterThan(200))
+    let lowest = Infinity
+    deck.addEventListener('scroll', () => (lowest = Math.min(lowest, deck.scrollLeft)))
+    const at = deck.scrollLeft
+    await userEvent.keyboard('h')
+    await waitFor(() => expect(lowest).toBeLessThan(at - 15))
+    await waitFor(() => expect(deck.scrollLeft).toBeGreaterThan(lowest + 40))
+    await userEvent.keyboard('{/l}')
+    await pause(50)
+    const stopped = deck.scrollLeft
+    await pause(200)
+    await expect(deck.scrollLeft).toBe(stopped)
     await scrollDeck(canvasElement, 0)
   }
 }
@@ -552,6 +696,7 @@ export const CustomKeymap: Story = {
     await waitFor(() => expect(deck.scrollLeft).toBe(40))
     await userEvent.keyboard('l')
     await userEvent.keyboard('{ArrowRight}')
+    await pause(250)
     await expect(deck.scrollLeft).toBe(40)
     await expect(pressed(deck, 'h')).toBe(false)
     await expect(deck.scrollLeft).toBe(40)

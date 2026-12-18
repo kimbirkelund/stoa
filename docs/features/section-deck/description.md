@@ -74,11 +74,14 @@ the pure module `src/shared/sections.ts`.
 ## Interaction
 
 - **Scroll** by wheel, trackpad, scrollbar, or the keyboard. While the deck itself has focus (it is
-  a tab stop), `scrollLeft` and `scrollRight` scroll it 40px per press, clamped to the scroll range
-  (see [Keymap](#keymap)). A key pressed in a section's content, a spine, a pin toggle, a resize
-  handle or a nested deck is never handled, so content receives every key. A handled key is
-  consumed even at the end of the range; a key with no command is left alone. A command disabled
-  with an empty binding leaves its keys to the browser's own scroll.
+  a tab stop), `scrollLeft` and `scrollRight` scroll it smoothly (see [Keymap](#keymap)): a tap
+  moves 40px, and holding the key keeps it moving until release, loss of focus or the end of the
+  scroll range. The latest key pressed sets the direction; when it is released while an earlier
+  scroll key is still held, that key's direction resumes. Keys are told apart by physical key, so
+  Shift or Caps Lock cannot leave a scroll running, and a key's own repeat events do nothing. A key pressed in a section's content, a spine, a pin toggle, a resize handle or a nested
+  deck is never handled, so content receives every key. A handled key is consumed even at the end
+  of the range; a key with no command is left alone. A command disabled with an empty binding leaves
+  its keys to the browser's own scroll.
 - **Pin** is opt-in: a section's header shows a pin toggle only when `onPinChange` is given.
 - **Resize** is opt-in: a section shows a resize handle on its right edge only when `onResize` is
   given. Dragging the handle reports the start width plus the pointer's travel; with the handle focused,
@@ -114,7 +117,8 @@ Default keymap:
 | `scrollLeft`  | `h`, `ArrowLeft`  |
 | `scrollRight` | `l`, `ArrowRight` |
 
-The step is fixed at 40px, applied instantly. Revealing, pinning and resizing keys are not part of
+Scrolling is driven by the deck's own animation, not by the key repeat: a tap moves 40px, in about
+110ms, and a held key moves 360px per second. Revealing, pinning and resizing keys are not part of
 the keymap.
 
 ## CSS contract

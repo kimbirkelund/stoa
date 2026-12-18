@@ -16,8 +16,11 @@ selection of the other outer tabs is the parent's job.
 
 ## Interaction model
 
-- **Manual activation.** Direction keys move focus only (roving tabindex; the selected tab is the
-  default tab stop). The `activate` command selects the focused tab.
+- **Selection follows keyboard movement.** A movement command moves focus to the adjacent, first or
+  last tab (roving tabindex; the selected tab is the default tab stop) and reports that tab through
+  `onSelect` when it is not selected. The `activate` command remains for a focused tab that is not
+  selected. The control holds no selection: a parent that ignores `onSelect` leaves the selection
+  where it was.
 - **Three focus regions:** the outer row, the inner row and the panel. A direction along a row's
   axis moves to the adjacent tab and does not wrap. A direction across the axis, or along it past
   the first or last tab, moves focus to the nearest region lying in that direction, judged from the

@@ -1,0 +1,138 @@
+# Section deck — Description
+
+The **Section deck** is a presentational React component: the parent owns the sections, their
+widths and their pinned state, and receives every change through a callback. The deck holds no
+section state and never touches Electron or IPC. The scroll position is the only state it keeps,
+and it lives in the DOM (a native horizontal scroll container).
+
+## A section
+
+| Field      | Meaning                                                            |
+| ---------- | ------------------------------------------------------------------ |
+| `id`       | Stable identity.                                                   |
+| `title`    | Shown in the section's header and on its spine.                    |
+| `icon`     | Optional; shown beside the title in the header and on the spine.   |
+| `color`    | Optional CSS colour of the header stripe and the spine background. |
+| `onColor`  | Optional CSS colour of text and icon drawn on `color`.             |
+| `pinned`   | When true the section is never covered.                            |
+| `width`    | Current width in px.                                               |
+| `minWidth` | Smallest width a resize may report; default 160.                   |
+| `maxWidth` | Largest width a resize may report; default unbounded.              |
+| `content`  | The component shown in the section.                                |
+
+The content decides its size: whoever supplies the content supplies its initial `width` and its
+`minWidth` and `maxWidth` with it. The user then resizes within those bounds, and the parent stores
+the result.
+
+## Layout model
+
+All positions are along the horizontal axis, measured from the deck's left edge. The rules live in
+the pure module `src/shared/sections.ts`.
+
+- **Natural position.** A section's natural position is the sum of the widths before it, minus the
+  scroll offset. Scrolled to the start, every section is at its natural position and none overlaps
+  another.
+- **Stack size and stack position.** The stack size of an unpinned section is the spine width (at
+  most its width); of a pinned section, its full width. A section's stack position is the sum of the
+  stack sizes of the sections before it.
+- **Rest offset.** A section sits at its natural position until it reaches its **rest offset**, then
+  stays there while later sections slide over it. Later sections are drawn above earlier ones. The
+  rest offset is the stack position minus a shift (see centring below), so it is never right of the
+  stack position.
+- **Visible width.** The distance to the next section's left edge, at most the section's width. The
+  last section is never covered.
+- **Spine.** An unpinned section is **collapsed** when its visible width is at most the spine
+  width: all that shows is its spine, a narrow full-height strip at the section's left edge with the
+  title rotated to run top to bottom and the icon above it. The spine's opacity is
+  `clamp(1 - (visible - spine) / fade, 0, 1)`, with the fade distance `fade` fixed at twice the
+  spine width: 0 while the visible width is at least spine plus fade, 1 at the spine width, linear
+  between. A pinned or uncovered section has opacity 0.
+- **Pinned.** A pinned section keeps its place in the order, takes its full width in the stack, has
+  no spine, and the next section stops at its right edge. It is pushed out left like any stack
+  entry, so a pinned section wider than the room left of a centred section is partly out of view.
+- **Centred before covered.** Before the next section covers it, a section is fully visible and
+  centred in the deck's full width. Its centred position is `max(0, (deck width - width) / 2)`; a
+  section wider than the deck counts as centred at the left edge. A section moves right to left, so
+  it passes its centred position uncovered exactly when its rest offset is not right of it. Hence,
+  with `shift = max(previous shift, stack position - min(stack position, centred position))`
+  starting at 0, the rest offset is the stack position minus `shift`. The stack never takes more
+  room than what lies left of a centred section, and the shift never decreases along the order.
+  Positions are not rounded.
+- **Last section wider than the deck.** The model rests it at offset 0, the centred position of a
+  section wider than the deck. At maximum scroll, however, a sticky element cannot pass its
+  containing block, so it sits at its natural position instead: widths `[300, 300, 500]` in a 400
+  wide deck give it a left edge of -100, and its right part is reached by scrolling. The stack
+  entries it would push are off screen either way, so the stack looks the same.
+- **Scrolling out.** A section arriving at a rest offset closer than the previous entry's stack
+  size pushes that entry left, and so on down the stack: from last to first,
+  `left = min(max(natural, rest), next left - stack size)`. Stack entries therefore leave over the
+  left edge, leftmost first.
+- **Reveal.** Activating a spine scrolls the deck to the section's natural position minus its rest
+  offset, clamped to the scroll range, so the section rests fully visible. Focus moves to
+  the deck, because the spine that had it hides once the section is uncovered.
+
+## Interaction
+
+- **Scroll** by wheel, trackpad, scrollbar, or the keyboard while the deck has focus (the deck is a
+  tab stop; the browser's own scroll keys apply).
+- **Pin** is opt-in: a section's header shows a pin toggle only when `onPinChange` is given.
+- **Resize** is opt-in: a section shows a resize handle on its right edge only when `onResize` is
+  given. Dragging the handle reports the start width plus the pointer's travel; with the handle focused,
+  `ArrowLeft` and `ArrowRight` report the width 16px narrower or wider, `Home` the minimum, and `End`
+  the maximum when there is one. Every reported width is rounded and clamped to the section's bounds
+  (the minimum wins over a smaller maximum), and a width equal to the current one is not reported.
+  The handle consumes those four keys even at a bound, so the deck does not scroll instead.
+  Only unmodified presses are consumed: a modified one, such as `Shift+ArrowRight`, is left alone so
+  app-wide shortcuts keep working. These keys are fixed, not a keymap.
+- **Collapsed content is inert.** The body and the resize handle of a collapsed section take no
+  focus and no pointer input; its spine does.
+- **Accessible names.** The deck is a `role="group"` named by its `label` prop and is a tab stop;
+  each section is a `<section>` labelled by its title (a `span`, so the deck imposes no heading
+  level); a spine is named `Show <title>`, a pin toggle `Pin <title>` with `aria-pressed`, a resize
+  handle `Resize <title>` with `aria-valuenow`, `aria-valuemin` and `aria-valuemax`.
+
+## CSS contract
+
+CSS is global, so the block name `section-deck` is unique app-wide.
+
+### Rendered structure
+
+```
+.section-deck                          data-testid="section-deck", role="group", scroll container
+  .section-deck__track
+    .section-deck__section             <section>, data-collapsed, data-pinned
+      .section-deck__spine             button (unpinned only), data-shown; icon and title
+      .section-deck__body              inert while collapsed
+        .section-deck__header
+          .section-deck__icon
+          .section-deck__title
+          .section-deck__pin           button, aria-pressed
+        .section-deck__content
+      .section-deck__resize            role="separator", focusable
+```
+
+State is styled through `data-collapsed="true"`, `data-pinned="true"` and ARIA attributes, not
+modifier classes.
+
+### Custom properties
+
+Each defaults to a theme token, so X-3 holds.
+
+| Property                          | Meaning                                        | Default                                                  |
+| --------------------------------- | ---------------------------------------------- | -------------------------------------------------------- |
+| `--section-deck-spine-width`      | width of a spine; also the unpinned stack size | `40px`                                                   |
+| `--section-deck-bg`               | background of a section                        | `var(--color-bg)`                                        |
+| `--section-deck-header-bg`        | background of a section header                 | `var(--color-surface)`                                   |
+| `--section-deck-text`             | text                                           | `var(--color-text)`                                      |
+| `--section-deck-text-muted`       | pin glyph when not pressed                     | `var(--color-text-muted)`                                |
+| `--section-deck-border`           | borders                                        | `var(--color-border)`                                    |
+| `--section-deck-section-color`    | header stripe and spine background             | `var(--color-accent)`; a section's `color` overrides     |
+| `--section-deck-section-on-color` | text on the spine                              | `var(--color-accent-text)`; `onColor` overrides          |
+| `--section-deck-focus`            | focus outline and resize handle highlight      | `var(--color-accent)`                                    |
+| `--section-deck-shadow`           | shadow a section casts on the one it covers    | `color-mix(in srgb, var(--color-text) 25%, transparent)` |
+
+The deck reads the spine width from a rendered spine (falling back to 40 when none exists); a
+hidden spine keeps its box (`visibility: hidden`) so it can be measured. The stylesheet is thus the
+single source. Properties the component writes itself carry a `--_section-deck-` prefix and are
+private. Sections are `position: sticky` with `left` at the rest offset; the push is a
+`translateX`.

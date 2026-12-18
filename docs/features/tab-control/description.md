@@ -32,6 +32,18 @@ selection of the other outer tabs is the parent's job.
   `onClose` is given; a level shows an add button only when `onAdd` is given. After a close, the
   pure helper `selectionAfterClose` picks the next tab, else the previous, else none; the control
   moves focus to that tab when the closed tab held focus.
+- **Reorder is opt-in and within a row.** Only when `onReorder(level, id, toIndex)` is given, the
+  four move commands move the focused tab one place along its row's axis (no wrapping; across the
+  axis does nothing), and a pointer drag starting after 4px of movement moves it to the drop
+  position; below 4px a press is a click. The control never reorders itself: the parent applies the
+  move (the pure helper `moveItem`). `toIndex` is the tab's index in its row after the move (its
+  final position, as `moveItem` applies it). A drop that would not change the tab's index reports
+  nothing: no `onReorder`, no announcement. `Escape` mid-drag and pointer cancel end the drag with no
+  callback; `Escape` here is fixed, not a keymap command: while a drag is in progress the control consumes it
+  (stops it propagating) to cancel the drag, and outside a drag `Escape` is untouched. Focus stays on the moved tab, and a
+  visually hidden `aria-live="polite"` region announces the move, worded by
+  `Moved <label> to position <position> of <total>` (`position` is 1-based) unless
+  `announceMove(label, position, total)` overrides it. A tab never leaves its row.
 - **Overflow scrolls.** A row that does not fit scrolls along its axis and the focused tab is
   scrolled into view. There is no overflow menu.
 
@@ -40,7 +52,7 @@ selection of the other outer tabs is the parent's job.
 Keys are data. The control handles a key only by resolving it through a keymap; no key is
 hardcoded.
 
-- **Commands:** `left`, `right`, `up`, `down`, `first`, `last`, `activate`, `close`, `add`. The
+- **Commands:** `left`, `right`, `up`, `down`, `first`, `last`, `activate`, `close`, `add`, `moveLeft`, `moveRight`, `moveUp`, `moveDown`. The
   movement commands are spatial, not next/previous, so they stay correct when CSS moves or turns a
   row.
 - **Chord format:** `[Ctrl+][Alt+][Shift+][Meta+]<key>` — modifiers in that order, `<key>` is
@@ -51,17 +63,21 @@ hardcoded.
 
 Default keymap:
 
-| Command    | Chords            |
-| ---------- | ----------------- |
-| `left`     | `h`, `ArrowLeft`  |
-| `down`     | `j`, `ArrowDown`  |
-| `up`       | `k`, `ArrowUp`    |
-| `right`    | `l`, `ArrowRight` |
-| `first`    | `Home`            |
-| `last`     | `End`             |
-| `activate` | `Enter`, `Space`  |
-| `close`    | `Delete`          |
-| `add`      | `Insert`          |
+| Command     | Chords                        |
+| ----------- | ----------------------------- |
+| `left`      | `h`, `ArrowLeft`              |
+| `down`      | `j`, `ArrowDown`              |
+| `up`        | `k`, `ArrowUp`                |
+| `right`     | `l`, `ArrowRight`             |
+| `first`     | `Home`                        |
+| `last`      | `End`                         |
+| `activate`  | `Enter`, `Space`              |
+| `close`     | `Delete`                      |
+| `add`       | `Insert`                      |
+| `moveLeft`  | `Shift+H`, `Shift+ArrowLeft`  |
+| `moveDown`  | `Shift+J`, `Shift+ArrowDown`  |
+| `moveUp`    | `Shift+K`, `Shift+ArrowUp`    |
+| `moveRight` | `Shift+L`, `Shift+ArrowRight` |
 
 The control accepts a keymap and nothing more: no settings UI, no persistence, no global shortcuts.
 The app-wide shortcut scheme is an open seed of the [Shell](../shell/requirements.md).
@@ -80,6 +96,7 @@ prop change. CSS is global, so the block name `tab-control` is unique app-wide.
       .tab-control__tab                           role="tab", button
       .tab-control__close                         button, tabindex="-1"
     .tab-control__add                             button
+    .tab-control__drop-indicator                  shown at the target gap during a drag
   .tab-control__list.tab-control__list--inner     role="tablist"
     (same children)
   .tab-control__panel                             role="tabpanel", tabindex="-1"
@@ -87,8 +104,8 @@ prop change. CSS is global, so the block name `tab-control` is unique app-wide.
 
 The close button is a sibling of the tab, not a child, because interactive content inside
 `role="tab"` is invalid; the keyboard path to close is the `close` command. Level is a BEM modifier
-(`--outer`, `--inner`); state is styled through ARIA attributes (`aria-selected`), not modifier
-classes.
+(`--outer`, `--inner`); state is styled through ARIA attributes (`aria-selected`) and `data-dragging`
+(`"true"` on the `.tab-control__item` being dragged), not modifier classes.
 
 ### Grid areas
 
@@ -115,14 +132,16 @@ keypress leaves `aria-orientation` stale until the next of either.
 
 Each defaults to a theme token, so X-3 holds; a consumer overrides the property, not the rule.
 
-| Property                    | Meaning                          | Default                   |
-| --------------------------- | -------------------------------- | ------------------------- |
-| `--tab-control-bg`          | background of the control        | `var(--color-bg)`         |
-| `--tab-control-text`        | tab text                         | `var(--color-text)`       |
-| `--tab-control-text-muted`  | unselected tab text, close glyph | `var(--color-text-muted)` |
-| `--tab-control-border`      | borders                          | `var(--color-border)`     |
-| `--tab-control-selected-bg` | background of the selected tab   | `var(--color-surface)`    |
-| `--tab-control-indicator`   | selected-tab indicator and focus | `var(--color-accent)`     |
-| `--tab-control-gap`         | gap between tabs                 | `var(--space-1)`          |
-| `--tab-control-tab-padding` | padding inside a tab             | `var(--space-2)`          |
-| `--tab-control-radius`      | corner radius                    | `var(--radius)`           |
+| Property                         | Meaning                          | Default                   |
+| -------------------------------- | -------------------------------- | ------------------------- |
+| `--tab-control-bg`               | background of the control        | `var(--color-bg)`         |
+| `--tab-control-text`             | tab text                         | `var(--color-text)`       |
+| `--tab-control-text-muted`       | unselected tab text, close glyph | `var(--color-text-muted)` |
+| `--tab-control-border`           | borders                          | `var(--color-border)`     |
+| `--tab-control-selected-bg`      | background of the selected tab   | `var(--color-surface)`    |
+| `--tab-control-indicator`        | selected-tab indicator and focus | `var(--color-accent)`     |
+| `--tab-control-gap`              | gap between tabs                 | `var(--space-1)`          |
+| `--tab-control-tab-padding`      | padding inside a tab             | `var(--space-2)`          |
+| `--tab-control-radius`           | corner radius                    | `var(--radius)`           |
+| `--tab-control-drop-indicator`   | drop indicator while dragging    | `var(--color-accent)`     |
+| `--tab-control-dragging-opacity` | opacity of the dragged item      | `0.5`                     |

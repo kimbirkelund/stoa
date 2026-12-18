@@ -20,3 +20,8 @@ wiring only.
 | RTC-11      | Component   | `TabControl.stories.tsx` (theming stories)                                      |
 | RTC-12      | Component   | `TabControl.stories.tsx`                                                        |
 | RTC-13      | Component   | `TabControl.stories.tsx` (controlled stories; no Electron access)               |
+| RTC-14      | Unit        | `src/shared/tabs.test.ts` (`reorderTarget`, `moveItem`); wiring in component    |
+| RTC-15      | Unit        | `src/shared/tabs.test.ts` (`dropIndex`, `moveItem`); drag wiring in component   |
+| RTC-16      | Component   | `TabControl.stories.tsx`                                                        |
+| RTC-17      | Component   | `TabControl.stories.tsx`                                                        |
+| RTC-18      | Component   | `TabControl.stories.tsx`                                                        |

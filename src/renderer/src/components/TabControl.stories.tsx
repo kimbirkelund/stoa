@@ -1,7 +1,7 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
 import { useRef, useState, type JSX } from 'react'
 import { expect, fn } from 'storybook/test'
-import { selectionAfterClose, type OuterTab } from '../../../shared/tabs'
+import { moveItem, selectionAfterClose, type OuterTab } from '../../../shared/tabs'
 import { TabControl, type TabControlProps } from './TabControl'
 
 const tabs: OuterTab[] = [
@@ -76,6 +76,20 @@ function Stateful(props: TabControlProps): JSX.Element {
           const node = { id: `new-${++counter.current}`, label: 'New tab', closable: true }
           if (level === 'outer') setTabs([...tabs, { ...node, tabs: [] }])
           else setTabs(tabs.map((t) => (t.id === outerId ? { ...t, tabs: [...t.tabs, node] } : t)))
+        })
+      }
+      onReorder={
+        props.onReorder &&
+        ((level, id, toIndex) => {
+          props.onReorder?.(level, id, toIndex)
+          const reorder = <T extends { id: string }>(row: T[]): T[] =>
+            moveItem(
+              row.map((t) => t.id),
+              id,
+              toIndex
+            ).map((i) => row.find((t) => t.id === i) as T)
+          if (level === 'outer') setTabs(reorder(tabs))
+          else setTabs(tabs.map((t) => (t.id === outerId ? { ...t, tabs: reorder(t.tabs) } : t)))
         })
       }
     />

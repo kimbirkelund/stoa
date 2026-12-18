@@ -64,9 +64,29 @@ for `C-*`/`X-*`. Terms (commands, chords, regions) are defined in [description](
   selection state of its own, shall report every change through a callback, and shall not access
   Electron or IPC.
 
+## Reordering
+
+- **RTC-14 (complex) — Reorder by keyboard.** Where `onReorder` is given, when the user issues
+  `moveLeft`, `moveRight`, `moveUp` or `moveDown` along a row's axis while a tab has focus, the tab
+  control shall report the tab's level, id and the index one place in that direction through
+  `onReorder`, without wrapping and without leaving the row; a move command across the axis, or past
+  the first or last tab, shall do nothing.
+- **RTC-15 (complex) — Reorder by pointer.** Where `onReorder` is given, when the user presses a tab
+  and moves the pointer 4px or more and then releases it, the tab control shall report the tab's
+  level, id and the index of the drop position within the same row through `onReorder`, except that
+  a drop that leaves the tab's index unchanged shall report nothing; a press and
+  release below 4px of movement shall select the tab as before.
+- **RTC-16 (complex) — Cancel a drag.** While a drag is in progress, when the user presses `Escape`
+  or the pointer is cancelled, the tab control shall end the drag without calling `onReorder`.
+- **RTC-17 (event) — Focus follows the moved tab.** When a tab has been moved by keyboard or by
+  drop, the tab control shall keep focus on that tab.
+- **RTC-18 (event) — Announce the move.** When a move completes, the tab control shall announce the
+  moved tab's label, new position and the row's total to assistive technology through a polite live
+  region, with wording from `announceMove`, else a default.
+
 ## Open seeds (not yet specified)
 
-- **Reordering** tabs.
+- **Moving a tab between rows**.
 - **Overflow menu** for rows that do not fit.
 - **Right-to-left** layouts.
 - **Binding to the shell's shortcut scheme** (see the [Shell](../shell/requirements.md) seeds).

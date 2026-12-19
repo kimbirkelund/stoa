@@ -47,9 +47,12 @@ export function stackSize(section: SectionMeasure, spine: number): number {
 }
 
 /**
- * Where each section comes to rest (RSD-4): its stack position, moved left by whatever lets it be
- * fully visible and centred in a deck `viewport` wide before the next section covers it (a section
- * wider than the deck counts as centred at the left edge), and by no less than the section before it.
+ * Where each section comes to rest (RSD-4): fully visible and as near to centred in a deck
+ * `viewport` wide as the pinned sections before it allow. With `wall` the right edge of the nearest
+ * pinned section before it, as that stands at rest (0 if none), a section rests at
+ * `min(max(wall, centred), fit)`, where `fit` is the furthest right it is still fully visible, and
+ * no further right than `limit`, the previous section's rest plus its stack size, so no gap opens
+ * behind a spine. It moves into a pinned section only when it would not otherwise fit.
  */
 export function restOffsets(
   sections: readonly SectionMeasure[],
@@ -57,13 +60,15 @@ export function restOffsets(
   spine: number
 ): number[] {
   const out: number[] = []
-  let stack = 0
-  let shift = 0
+  let wall = 0
+  let limit = 0
   for (const section of sections) {
     const centred = Math.max(0, (viewport - section.width) / 2)
-    shift = Math.max(shift, stack - Math.min(stack, centred))
-    out.push(stack - shift)
-    stack += stackSize(section, spine)
+    const fit = Math.max(0, viewport - section.width)
+    const rest = Math.min(Math.min(Math.max(wall, centred), fit), limit)
+    out.push(rest)
+    wall = section.pinned ? rest + section.width : Math.min(wall, rest)
+    limit = rest + stackSize(section, spine)
   }
   return out
 }
@@ -76,9 +81,12 @@ const clamp = (value: number, min: number, max: number): number =>
 
 /**
  * The placement of every section for a scroll offset. A section sits at its natural position until
- * it reaches its rest offset, then stays; the next section, arriving, pushes it left when their
- * rest offsets lie closer than its stack size (RSD-5). `fade` is the visible width beyond the spine
- * over which the spine fades in (RSD-3).
+ * it reaches its rest offset, then stays. Walking last to first, an unpinned section stops its stack
+ * size (`min(spine, width)`) short of the section after it (RSD-5); a pinned section is a wall: what
+ * lies right of it, once collapsed, slides under it instead of pushing it. A pinned section is
+ * pushed only by a pinned section after it, or by the unpushed position of a later section, which
+ * happens only when that section would not otherwise fit (RSD-6). `fade` is the visible width
+ * beyond the spine over which the spine fades in (RSD-3).
  */
 export function deckLayout(
   sections: readonly SectionMeasure[],
@@ -91,13 +99,19 @@ export function deckLayout(
   const s = clamp(scroll, 0, Math.max(0, total(sections) - viewport))
   const out = new Array<SectionPlacement>(sections.length)
   let natural = total(sections)
-  let nextLeft = Infinity
+  // `soft` is where the next section starts. `hard` is the least unpushed position (base) of the
+  // later sections, up to and including the next pinned section's left, which a pinned section
+  // must clear.
+  let soft = Infinity
+  let hard = Infinity
   for (let i = sections.length - 1; i >= 0; i--) {
     const section = sections[i]
     natural -= section.width
     const base = Math.max(natural - s, rests[i])
-    const left = Math.min(base, nextLeft - stackSize(section, spine))
-    const visible = Math.min(section.width, nextLeft - left)
+    const left = section.pinned
+      ? Math.min(base, hard - section.width)
+      : Math.min(base, soft - stackSize(section, spine))
+    const visible = Math.min(section.width, soft - left)
     const strip = Math.min(spine, section.width)
     const covered = !section.pinned && visible < section.width
     out[i] = {
@@ -108,7 +122,8 @@ export function deckLayout(
       spineOpacity: !covered ? 0 : fade <= 0 ? 1 : clamp(1 - (visible - strip) / fade, 0, 1),
       collapsed: covered && visible <= strip
     }
-    nextLeft = left
+    hard = section.pinned ? left : Math.min(hard, base)
+    soft = left
   }
   return out
 }

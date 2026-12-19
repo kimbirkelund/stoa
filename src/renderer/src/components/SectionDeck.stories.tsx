@@ -218,8 +218,9 @@ export const TogglesPin: Story = {
     await expect(args.onPinChange).toHaveBeenLastCalledWith('b', true)
     await expect(pin).toHaveAttribute('aria-pressed', 'true')
     await scrollDeck(canvasElement, 500)
-    // Gamma rests centred at 200 and pushes pinned Beta and Alpha out left.
-    await expect(leftsOf(canvasElement)).toEqual([-140, -100, 200, 400])
+    // Pinned Beta is a wall: Gamma rests against its right edge at 340, and Alpha's spine stays
+    // beside Beta instead of being pushed out.
+    await expect(leftsOf(canvasElement)).toEqual([0, 40, 340, 400])
     await scrollDeck(canvasElement, 0)
     await userEvent.click(canvas.getByRole('button', { name: 'Pin Beta' }))
     await expect(args.onPinChange).toHaveBeenLastCalledWith('b', false)

@@ -47,26 +47,39 @@ the pure module `src/shared/sections.ts`.
   `clamp(1 - (visible - spine) / fade, 0, 1)`, with the fade distance `fade` fixed at twice the
   spine width: 0 while the visible width is at least spine plus fade, 1 at the spine width, linear
   between. A pinned or uncovered section has opacity 0.
+- **Priority.** When the deck's width runs out, from highest priority: the section coming to rest
+  is fully visible; pinned sections are fully visible; the section coming to rest is centred;
+  spines are visible. A lower priority gives way to a higher one.
 - **Pinned.** A pinned section keeps its place in the order, takes its full width in the stack, has
-  no spine, and the next section stops at its right edge. It is pushed out left like any stack
-  entry, so a pinned section wider than the room left of a centred section is partly out of view.
-- **Centred before covered.** Before the next section covers it, a section is fully visible and
-  centred in the deck's full width. Its centred position is `max(0, (deck width - width) / 2)`; a
-  section wider than the deck counts as centred at the left edge. A section moves right to left, so
-  it passes its centred position uncovered exactly when its rest offset is not right of it. Hence,
-  with `shift = max(previous shift, stack position - min(stack position, centred position))`
-  starting at 0, the rest offset is the stack position minus `shift`. The stack never takes more
-  room than what lies left of a centred section, and the shift never decreases along the order.
-  Positions are not rounded.
+  no spine, and is never covered. It is a wall for what lies to its right: a collapsed section
+  right of it, when pushed, slides under it and disappears there, and does not push it. A pinned
+  section is pushed out over the left edge only when a later section could not otherwise be fully
+  visible in the deck, so a pinned section stays in view for as long as possible. Spines left of a
+  pinned section move only when the pinned section itself is pushed.
+- **Centred before covered.** Before the next section covers it, a section is fully visible and as
+  near to centred in the deck's full width as the pinned sections before it allow. With
+  `centred = max(0, (deck width - width) / 2)` and `fit = max(0, deck width - width)`, the rest
+  offset is `min(min(max(wall, centred), fit), limit)`. A section wider than the deck counts as
+  centred at the left edge. The `limit` is the previous section's rest offset plus its stack size
+  (0 for the first section), so no gap opens behind a spine. The `wall` is the right edge, at rest,
+  of the nearest pinned section before this one, 0 when there is none: after a pinned section
+  `wall = rest + width`, after an unpinned one `wall = min(wall, rest)`. A section therefore rests
+  as near to centred as the pinned sections before it allow, and moves into them only when it would
+  not fit. With no pinned section the wall is 0 and the rest offset is the stack position minus a
+  shift that never decreases along the order. Positions are not rounded.
 - **Last section wider than the deck.** The model rests it at offset 0, the centred position of a
   section wider than the deck. At maximum scroll, however, a sticky element cannot pass its
   containing block, so it sits at its natural position instead: widths `[300, 300, 500]` in a 400
   wide deck give it a left edge of -100, and its right part is reached by scrolling. The stack
   entries it would push are off screen either way, so the stack looks the same.
-- **Scrolling out.** A section arriving at a rest offset closer than the previous entry's stack
-  size pushes that entry left, and so on down the stack: from last to first,
-  `left = min(max(natural, rest), next left - stack size)`. Stack entries therefore leave over the
-  left edge, leftmost first.
+- **Scrolling out.** A section arriving closer than the previous entry's stack size pushes that
+  collapsed entry left, and so on down the stack, each keeping its stack size. Walking from last
+  to first with `base = max(natural, rest)`, and carrying `soft` and `hard`, both starting at
+  infinity: an unpinned section has `left = min(base, soft - stack size)`, then
+  `hard = min(hard, base)` and `soft = left`; a pinned section has `left = min(base, hard - width)`,
+  then `hard = left` and `soft = left`. Collapsed entries therefore leave over the left edge,
+  leftmost first, or slide under a pinned section to their left; a pinned section leaves over the
+  left edge only when a later section could not otherwise be fully visible.
 - **Reveal.** Activating a spine scrolls the deck to the section's natural position minus its rest
   offset, clamped to the scroll range, so the section rests fully visible. Focus moves to
   the deck, because the spine that had it hides once the section is uncovered.
@@ -148,21 +161,23 @@ modifier classes.
 
 Each defaults to a theme token, so X-3 holds.
 
-| Property                          | Meaning                                        | Default                                                  |
-| --------------------------------- | ---------------------------------------------- | -------------------------------------------------------- |
-| `--section-deck-spine-width`      | width of a spine; also the unpinned stack size | `40px`                                                   |
-| `--section-deck-bg`               | background of a section                        | `var(--color-bg)`                                        |
-| `--section-deck-header-bg`        | background of a section header                 | `var(--color-surface)`                                   |
-| `--section-deck-text`             | text                                           | `var(--color-text)`                                      |
-| `--section-deck-text-muted`       | pin glyph when not pressed                     | `var(--color-text-muted)`                                |
-| `--section-deck-border`           | borders                                        | `var(--color-border)`                                    |
-| `--section-deck-section-color`    | header stripe and spine background             | `var(--color-accent)`; a section's `color` overrides     |
-| `--section-deck-section-on-color` | text on the spine                              | `var(--color-accent-text)`; `onColor` overrides          |
-| `--section-deck-focus`            | focus outline and resize handle highlight      | `var(--color-accent)`                                    |
-| `--section-deck-shadow`           | shadow a section casts on the one it covers    | `color-mix(in srgb, var(--color-text) 25%, transparent)` |
+| Property                          | Meaning                                                         | Default                                                  |
+| --------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------- |
+| `--section-deck-spine-width`      | width of a spine; also the unpinned stack size                  | `40px`                                                   |
+| `--section-deck-bg`               | background of a section                                         | `var(--color-bg)`                                        |
+| `--section-deck-header-bg`        | background of a section header                                  | `var(--color-surface)`                                   |
+| `--section-deck-text`             | text                                                            | `var(--color-text)`                                      |
+| `--section-deck-text-muted`       | pin glyph when not pressed                                      | `var(--color-text-muted)`                                |
+| `--section-deck-border`           | borders                                                         | `var(--color-border)`                                    |
+| `--section-deck-section-color`    | header stripe and spine background                              | `var(--color-accent)`; a section's `color` overrides     |
+| `--section-deck-section-on-color` | text on the spine                                               | `var(--color-accent-text)`; `onColor` overrides          |
+| `--section-deck-focus`            | focus outline and resize handle highlight                       | `var(--color-accent)`                                    |
+| `--section-deck-shadow`           | shadow a section casts on the sections beside it that it covers | `color-mix(in srgb, var(--color-text) 25%, transparent)` |
 
 The deck reads the spine width from a rendered spine (falling back to 40 when none exists); a
 hidden spine keeps its box (`visibility: hidden`) so it can be measured. The stylesheet is thus the
 single source. Properties the component writes itself carry a `--_section-deck-` prefix and are
 private. Sections are `position: sticky` with `left` at the rest offset; the push is a
-`translateX`.
+`translateX`. A pinned section (`data-pinned="true"`) has `z-index: 1`, so it paints above the
+unpinned sections that slide under it, and casts a shadow to its right as well as to its left (the first section casts none to its left), from
+the same `--section-deck-shadow` property.

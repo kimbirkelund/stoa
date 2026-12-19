@@ -17,20 +17,25 @@ in [description](description.md).
   less than its width, and that width is at most the spine width plus the fade distance, the section deck shall show that section's spine, carrying its title and
   icon on its colour, at an opacity rising linearly from 0 at that width to 1 at the spine width;
   otherwise it shall hide the spine.
-- **RSD-4 (ubiquitous) — Centred and fully visible before covered.** The section deck shall bring
-  each section to rest fully visible and centred in the deck's full width (at the deck's left edge
-  when wider than the deck) before the next section covers it: the section's rest offset shall be
-  its stack position minus a shift that is the larger of the previous section's shift and the
-  stack position less the lesser of the stack position and the centred position.
-- **RSD-5 (state) — Stack scrolls out left.** While a section lies closer to the previous stack entry
-  than that entry's stack size, the section deck shall push that entry, and so on down the stack, out
-  over the deck's left edge, leftmost first, each keeping its stack size.
+- **RSD-4 (ubiquitous) — Fully visible and centred before covered.** The section deck shall bring
+  each section to rest fully visible and as near to centred in the deck's full width as the pinned
+  sections before it allow, before the next section covers it: the section's rest offset shall be
+  the least of three values: the larger of the wall and the centred position; the fit; and the
+  limit. The centred position is half of the deck width less the section width, at least 0. The fit
+  is the deck width less the section width, at least 0. The wall is the right edge, at rest, of the
+  nearest pinned section before it, or 0 when there is none. The limit is the previous section's
+  rest offset plus its stack size, or 0 for the first section.
+- **RSD-5 (state) — Collapsed sections move left keeping their stack size.** While a section lies
+  closer to the previous stack entry than that entry's stack size, the section deck shall push that
+  entry left, keeping its stack size, and so on down the stack to the nearest pinned section, out
+  over the deck's left edge or under that pinned section.
 
 ## Pinning
 
 - **RSD-6 (state) — Pinned sections are not covered.** While a section is pinned, the section deck
-  shall stop the next section at that section's right edge, show no spine for it, and still move it
-  out left under RSD-5.
+  shall not cover it, show no spine for it and paint it above the sections that slide under it, and
+  shall move it out left over the deck's left edge only when a later section could not otherwise be
+  fully visible in the deck.
 - **RSD-7 (complex) — Pin toggle.** Where `onPinChange` is given, the section deck shall show a pin
   toggle in each section's header reflecting its pinned state, and when the user activates it,
   shall report the section's id and the opposite state through `onPinChange`.

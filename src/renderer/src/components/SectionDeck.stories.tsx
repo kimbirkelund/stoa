@@ -209,6 +209,35 @@ export const PinnedSection: Story = {
   }
 }
 
+// RSD-5, RSD-6 — a collapsed spine slides under the pinned section before it instead of pushing
+// it, and the pinned section paints above it.
+export const PinnedWallHidesSpine: Story = {
+  args: { sections: sections.map((s) => (s.id === 'a' ? { ...s, pinned: true } : s)) },
+  play: async ({ canvasElement }) => {
+    await scrollDeck(canvasElement, 500)
+    await expect(leftsOf(canvasElement)).toEqual([0, 260, 300, 400])
+    const deck = deckOf(canvasElement).getBoundingClientRect()
+    const pinned = sectionOf(canvasElement, 'a').getBoundingClientRect()
+    await expect(Math.round(pinned.right - deck.left)).toBe(300)
+    const hit = document.elementFromPoint(deck.left + 280, deck.top + deck.height / 2)
+    await expect(sectionOf(canvasElement, 'a').contains(hit)).toBe(true)
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-6 — a pinned section moves out left when a later section must fit in a narrow deck.
+export const PinnedGivesWay: Story = {
+  decorators: [sized(500)],
+  args: {
+    sections: sections.slice(0, 3).map((s) => (s.id === 'a' ? { ...s, pinned: true } : s))
+  },
+  play: async ({ canvasElement }) => {
+    await scrollDeck(canvasElement, 200)
+    await expect(leftsOf(canvasElement)).toEqual([-100, 200, 400])
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
 // RSD-7 — the pin toggle reports the opposite state and reflects the parent's answer.
 export const TogglesPin: Story = {
   play: async ({ args, canvas, canvasElement, userEvent }) => {

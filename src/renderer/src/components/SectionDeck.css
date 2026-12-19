@@ -27,7 +27,8 @@
 }
 
 /* Sticky holds a section at its rest offset; the transform applies the push. Later sections come
-   later in the document and so paint above earlier ones. */
+   later in the document and so paint above earlier ones, except pinned ones, which paint above the
+   sections that slide under them. */
 .section-deck__section {
   position: sticky;
   left: var(--_section-deck-rest, 0px);
@@ -45,6 +46,20 @@
 .section-deck__section:first-child {
   border-left: 0;
   box-shadow: none;
+}
+
+.section-deck__section[data-pinned='true'] {
+  z-index: 1;
+  box-shadow:
+    -6px 0 12px -6px
+      var(--section-deck-shadow, color-mix(in srgb, var(--color-text) 25%, transparent)),
+    6px 0 12px -6px
+      var(--section-deck-shadow, color-mix(in srgb, var(--color-text) 25%, transparent));
+}
+
+.section-deck__section[data-pinned='true']:first-child {
+  box-shadow: 6px 0 12px -6px
+    var(--section-deck-shadow, color-mix(in srgb, var(--color-text) 25%, transparent));
 }
 
 .section-deck__body {

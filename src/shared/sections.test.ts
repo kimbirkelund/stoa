@@ -23,6 +23,12 @@ import {
 const SPINE = 40
 const FADE = 80
 const plain = (...widths: number[]): SectionMeasure[] => widths.map((width) => ({ width }))
+/** Sections from a spec like `P300 300`: a `P` prefix pins the section. */
+const spec = (text: string): SectionMeasure[] =>
+  text
+    .split(' ')
+    .map((s) => (s.startsWith('P') ? { width: +s.slice(1), pinned: true } : { width: +s }))
+const rests = (text: string, viewport: number): number[] => restOffsets(spec(text), viewport, SPINE)
 const lefts = (sections: SectionMeasure[], viewport: number, scroll: number): number[] =>
   deckLayout(sections, viewport, scroll, SPINE, FADE).map((p) => p.left)
 
@@ -46,12 +52,20 @@ describe('restOffsets (RSD-4)', () => {
   })
 
   it('counts a pinned section at its full width', () => {
-    expect(restOffsets([{ width: 300, pinned: true }, ...plain(300, 300)], 700, SPINE)).toEqual([
-      0, 200, 200
-    ])
-    expect(
-      restOffsets([{ width: 300, pinned: true }, ...plain(300, 300, 300)], 1000, SPINE)
-    ).toEqual([0, 300, 340, 350])
+    expect(rests('P300 300 300', 700)).toEqual([0, 300, 300])
+    expect(rests('P300 300 300 300', 700)).toEqual([0, 300, 300, 300])
+    expect(rests('P300 300 300 300', 1000)).toEqual([0, 300, 340, 350])
+  })
+
+  it('moves a pinned section out only when a section would not fit beside it (RSD-4)', () => {
+    expect(rests('P300 300 300', 500)).toEqual([0, 200, 200])
+    expect(rests('P500 300', 400)).toEqual([0, 100])
+  })
+
+  it('keeps the walls of later pinned sections apart (RSD-4)', () => {
+    expect(rests('300 P300 300 300', 700)).toEqual([0, 40, 340, 340])
+    expect(rests('300 P300 300 300', 500)).toEqual([0, 40, 200, 200])
+    expect(rests('P200 300 P200 300 300', 900)).toEqual([0, 200, 240, 440, 440])
   })
 
   it('rests a section no further right than its centred position', () => {
@@ -121,7 +135,7 @@ describe('deckLayout', () => {
   })
 
   it('shows no spine on a pinned section pushed partly out (RSD-6)', () => {
-    const layout = deckLayout(pinnedFirst(300, 300), 700, 200, SPINE, FADE)
+    const layout = deckLayout(pinnedFirst(300, 300), 500, 200, SPINE, FADE)
     expect(layout[0]).toMatchObject({ left: -100, spineOpacity: 0, collapsed: false })
   })
 
@@ -157,8 +171,38 @@ describe('deckLayout', () => {
     expect(layout[0]).toMatchObject({ visible: 300, spineOpacity: 0, collapsed: false })
   })
 
-  it('moves a pinned section out left at its full width (RSD-6)', () => {
-    expect(lefts(pinnedFirst(300, 300), 700, 200)).toEqual([-100, 200, 400])
+  it('keeps a pinned section in view while a later section can still fit (RSD-6)', () => {
+    const layout = deckLayout(spec('P300 300 300'), 700, 200, SPINE, FADE)
+    expect(layout.map((p) => p.left)).toEqual([0, 300, 400])
+    expect(layout[0].push).toBe(0)
+  })
+
+  it('slides a collapsed spine under the pinned section before it (RSD-5, RSD-6)', () => {
+    const four = spec('P300 300 300 300')
+    expect(lefts(four, 700, 200)).toEqual([0, 300, 400, 700])
+    expect(lefts(four, 700, 300)).toEqual([0, 260, 300, 600])
+    expect(lefts(four, 700, 500)).toEqual([0, 260, 300, 400])
+    expect(lefts(spec('P300 300 300 300'), 1000, 200)).toEqual([0, 300, 400, 700])
+  })
+
+  it('moves a pinned section out left only when a later section must fit (RSD-6)', () => {
+    const three = spec('P300 300 300')
+    expect(lefts(three, 500, 200)).toEqual([-100, 200, 400])
+    expect(lefts(three, 500, 400)).toEqual([-100, 160, 200])
+    const layout = deckLayout(three, 500, 200, SPINE, FADE)
+    expect(layout[0]).toMatchObject({ spineOpacity: 0, collapsed: false })
+    expect(lefts(spec('P500 300'), 400, 400)).toEqual([-400, 100])
+  })
+
+  it('lays out a pinned section in the middle of the stack (RSD-5, RSD-6)', () => {
+    const four = spec('300 P300 300 300')
+    expect(lefts(four, 700, 500)).toEqual([0, 40, 340, 400])
+    expect(lefts(four, 500, 400)).toEqual([-140, -100, 200, 500])
+    expect(lefts(four, 500, 700)).toEqual([-140, -100, 160, 200])
+  })
+
+  it('stops each section at the nearest pinned wall (RSD-6)', () => {
+    expect(lefts(spec('P200 300 P200 300 300'), 900, 400)).toEqual([0, 200, 240, 440, 600])
   })
 
   it('clamps a scroll offset outside the range', () => {

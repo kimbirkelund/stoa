@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   DEFAULT_MIN_WIDTH,
   RESIZE_STEP,
+  REVEAL_MS,
   SCROLL_SPEED,
   SCROLL_STEP,
   clampWidth,
@@ -9,11 +10,14 @@ import {
   deckLayout,
   focusTarget,
   focusedAfterChange,
+  isFullyVisible,
   resizeByKey,
   resolveDeckCommand,
+  revealMotion,
   scrollMotion,
   restOffsets,
   revealScroll,
+  revealTarget,
   scrollDelta,
   stackSize,
   type SectionMeasure
@@ -21,7 +25,8 @@ import {
 
 // Unit tier (TDD): the pure section-deck rules — layout, overlap and spines (RSD-1..RSD-3), resting
 // fully visible and scrolling out (RSD-4, RSD-5), pinning (RSD-6), resizing (RSD-8), reveal (RSD-9),
-// keyboard scroll and keymap (RSD-14, RSD-15), the focused section (RSD-18, RSD-21, RSD-22, RSD-24).
+// keyboard scroll and keymap (RSD-14, RSD-15), the focused section (RSD-18, RSD-21, RSD-22, RSD-24)
+// and bringing it into view (RSD-26, RSD-27).
 const SPINE = 40
 const FADE = 80
 const plain = (...widths: number[]): SectionMeasure[] => widths.map((width) => ({ width }))
@@ -224,24 +229,132 @@ describe('deckLayout', () => {
 describe('revealScroll (RSD-9)', () => {
   const four = plain(300, 300, 300, 300)
 
-  it('is the offset at which the section comes to rest', () => {
-    expect(revealScroll(four, 0, 700, SPINE)).toBe(0)
-    expect(revealScroll(four, 1, 700, SPINE)).toBe(260)
-    const layout = deckLayout(four, 700, 260, SPINE, FADE)
-    expect(layout[1]).toMatchObject({ left: 40, visible: 300 })
-  })
-
-  it('accounts for a section that rests left of its stack position', () => {
-    expect(revealScroll(four, 3, 400, SPINE)).toBe(800)
+  it('is the offset at which the section sits in the middle of the deck', () => {
+    expect(revealScroll(four, 1, 700, SPINE)).toBe(100)
+    expect(revealScroll(four, 2, 700, SPINE)).toBe(400)
+    expect(deckLayout(four, 700, 400, SPINE, FADE)[2]).toMatchObject({ left: 200, visible: 300 })
   })
 
   it('is clamped to the scroll range', () => {
+    expect(revealScroll(four, 0, 700, SPINE)).toBe(0)
     expect(revealScroll(four, 3, 700, SPINE)).toBe(500)
+  })
+
+  it('puts the section beside a pinned section that reaches past the middle', () => {
+    const sections = spec('P300 300 300 300')
+    expect(revealScroll(sections, 2, 700, SPINE)).toBe(300)
+    expect(lefts(sections, 700, 300)).toEqual([0, 260, 300, 600])
+  })
+
+  it('puts the section over a pinned section only when it would not fit beside it', () => {
+    const sections = spec('P300 300 300')
+    expect(revealScroll(sections, 1, 500, SPINE)).toBe(100)
+    expect(lefts(sections, 500, 100)).toEqual([-100, 200, 500])
+  })
+
+  it('puts a section wider than the deck at the left edge', () => {
+    expect(revealScroll(plain(300, 900, 300), 1, 700, SPINE)).toBe(300)
   })
 
   it('is 0 for an unknown index', () => {
     expect(revealScroll(four, 7, 700, SPINE)).toBe(0)
     expect(revealScroll(four, -1, 700, SPINE)).toBe(0)
+  })
+})
+
+describe('isFullyVisible (RSD-26)', () => {
+  /** Which sections are fully visible at a scroll offset. */
+  const visible = (text: string, viewport: number, scroll: number): boolean[] =>
+    spec(text).map((_, i) => isFullyVisible(spec(text), i, viewport, scroll, SPINE))
+
+  it('is false for a section cut off by the deck edge, covered or collapsed', () => {
+    expect(visible('300 300 300 300', 700, 0)).toEqual([true, true, false, false])
+    expect(visible('300 300 300 300', 700, 100)).toEqual([false, true, false, false])
+    expect(visible('300 300 300 300', 700, 500)).toEqual([false, false, true, true])
+  })
+
+  it('is true for a pinned section with others under it, false once it is pushed out', () => {
+    expect(visible('300 P300 300 300', 700, 500)).toEqual([false, true, false, true])
+    expect(visible('P300 300 300', 500, 100)).toEqual([false, true, false])
+  })
+
+  it('is false for a section no wider than a spine that lies under a pinned one', () => {
+    expect(lefts(spec('P300 30 300 300'), 500, 200)[1]).toBe(170)
+    expect(visible('P300 30 300 300', 500, 200)[1]).toBe(false)
+  })
+
+  it('takes a section wider than the deck as visible while it fills the deck', () => {
+    const at = (scroll: number): boolean => visible('300 900 300', 700, scroll)[1]
+    expect([200, 300, 500, 600].map(at)).toEqual([false, true, true, false])
+  })
+
+  it('tolerates a scroll offset rounded by less than a pixel', () => {
+    expect(visible('300 300 300 300', 700, 199.5)[2]).toBe(true)
+    expect(visible('300 300 300 300', 700, 198)[2]).toBe(false)
+  })
+
+  it('is false for an unknown index', () => {
+    expect(isFullyVisible(plain(300), 1, 700, 0, SPINE)).toBe(false)
+    expect(isFullyVisible(plain(300), -1, 700, 0, SPINE)).toBe(false)
+  })
+})
+
+describe('revealTarget (RSD-26)', () => {
+  const four = plain(300, 300, 300, 300)
+
+  it('is null for a section that is fully visible, centred or not', () => {
+    expect(revealTarget(four, 1, 700, 0, SPINE)).toBeNull()
+    expect(revealTarget(four, 2, 700, 500, SPINE)).toBeNull()
+  })
+
+  it('is the reveal offset otherwise', () => {
+    expect(revealTarget(four, 2, 700, 0, SPINE)).toBe(400)
+    expect(revealTarget(four, 1, 700, 500, SPINE)).toBe(100)
+  })
+
+  it.each([
+    '300 300 300 300',
+    'P300 300 300 300',
+    '300 P300 300 P200 300',
+    'P300 P300 P300',
+    '300 900 300',
+    'P300 900 300',
+    '300 P900 300',
+    '300 900',
+    '30 P300 30 300',
+    '200 200'
+  ])('is null once a section of %s has been revealed, so nothing scrolls twice', (text) => {
+    const sections = spec(text)
+    for (const viewport of [320, 400, 500, 701, 1000]) {
+      sections.forEach((_, i) => {
+        const scroll = revealScroll(sections, i, viewport, SPINE)
+        expect([viewport, i, revealTarget(sections, i, viewport, scroll, SPINE)]).toEqual([
+          viewport,
+          i,
+          null
+        ])
+      })
+    }
+  })
+})
+
+describe('revealMotion (RSD-27)', () => {
+  it('runs from the start to the target, slowing down, in either direction', () => {
+    expect(revealMotion(100, 500, 0)).toEqual({ left: 100, done: false })
+    const half = revealMotion(100, 500, REVEAL_MS / 2)
+    expect(half.left).toBeGreaterThan(300)
+    expect(half.left).toBeLessThan(500)
+    expect(half.done).toBe(false)
+    expect(revealMotion(500, 100, REVEAL_MS / 2).left).toBeCloseTo(600 - half.left)
+  })
+
+  it('ends exactly on the target', () => {
+    expect(revealMotion(100, 433.5, REVEAL_MS)).toEqual({ left: 433.5, done: true })
+    expect(revealMotion(100, 433.5, REVEAL_MS * 9)).toEqual({ left: 433.5, done: true })
+  })
+
+  it('stays at the start for a time before it', () => {
+    expect(revealMotion(100, 500, -5)).toEqual({ left: 100, done: false })
   })
 })
 

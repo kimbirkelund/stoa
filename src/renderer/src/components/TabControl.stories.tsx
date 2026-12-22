@@ -136,11 +136,18 @@ export const Default: Story = {
   }
 }
 
-const press = (target: HTMLElement, key: string): KeyboardEvent => {
-  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+const press = (
+  target: HTMLElement,
+  key: string,
+  mods: Pick<KeyboardEventInit, 'ctrlKey' | 'shiftKey'> = {}
+): KeyboardEvent => {
+  const event = new KeyboardEvent('keydown', { key, ...mods, bubbles: true, cancelable: true })
   target.dispatchEvent(event)
   return event
 }
+
+const shift = { shiftKey: true }
+const ctrl = { ctrlKey: true }
 
 // RTC-2 — clicking a tab selects it at either level.
 export const SelectsByPointer: Story = {
@@ -161,202 +168,244 @@ export const SelectsByPointer: Story = {
   }
 }
 
-// RTC-3, RTC-4 — h/l, the arrows, Home and End move focus along a row, stop at the ends and select
-// the tab they land on, at both levels; the panel's name follows.
-export const SelectsByMovementAlongRow: Story = {
+// RTC-3, RTC-19 — Shift+L/H and Shift+K/J step the selection of the outer and inner row from the
+// focused panel, stop at both ends (where the key is still prevented) and leave focus on the panel.
+export const SelectsByKey: Story = {
   play: async ({ args, canvas, userEvent }) => {
-    const selected = async (el: HTMLElement, value: boolean): Promise<void> =>
-      expect(el).toHaveAttribute('aria-selected', String(value))
     const panel = canvas.getByRole('tabpanel')
-    const one = canvas.getByRole('tab', { name: 'Project one' })
-    const two = canvas.getByRole('tab', { name: 'Project two' })
-    const three = canvas.getByRole('tab', { name: 'Project three' })
-    one.focus()
-    await userEvent.keyboard('l')
-    await expect(two).toHaveFocus()
-    await expect(args.onSelect).toHaveBeenLastCalledWith('outer', 'p2')
-    await selected(two, true)
-    await selected(one, false)
-    await expect(panel).toHaveAccessibleName('Logs')
-    await userEvent.keyboard('{ArrowRight}')
-    await expect(three).toHaveFocus()
-    await expect(args.onSelect).toHaveBeenLastCalledWith('outer', 'p3')
-    await selected(three, true)
-    await expect(panel).toHaveAccessibleName('Project three')
-    await userEvent.keyboard('l')
-    await expect(three).toHaveFocus()
-    await expect(args.onSelect).toHaveBeenCalledTimes(2)
-    await userEvent.keyboard('h')
-    await expect(two).toHaveFocus()
-    await expect(args.onSelect).toHaveBeenLastCalledWith('outer', 'p2')
-    await userEvent.keyboard('{ArrowLeft}')
-    await expect(one).toHaveFocus()
-    await expect(args.onSelect).toHaveBeenLastCalledWith('outer', 'p1')
-    await userEvent.keyboard('h')
-    await expect(one).toHaveFocus()
-    await expect(args.onSelect).toHaveBeenCalledTimes(4)
-    await userEvent.keyboard('{End}')
-    await expect(three).toHaveFocus()
-    await expect(args.onSelect).toHaveBeenLastCalledWith('outer', 'p3')
-    await selected(three, true)
-    await userEvent.keyboard('{Home}')
-    await expect(one).toHaveFocus()
-    await expect(args.onSelect).toHaveBeenLastCalledWith('outer', 'p1')
-    await selected(one, true)
-    await selected(three, false)
-    await expect(args.onSelect).toHaveBeenCalledTimes(6)
-    await expect(panel).toHaveAccessibleName('Shell')
-
-    const shell = canvas.getByRole('tab', { name: 'Shell' })
-    const editor = canvas.getByRole('tab', { name: 'Editor' })
-    shell.focus()
-    await userEvent.keyboard('l')
-    await expect(editor).toHaveFocus()
+    const selected = async (name: string): Promise<void> =>
+      expect(canvas.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true')
+    panel.focus()
+    await userEvent.keyboard('{Shift>}K{/Shift}')
     await expect(args.onSelect).toHaveBeenLastCalledWith('inner', 'p1-b')
-    await selected(editor, true)
-    await selected(shell, false)
+    await selected('Editor')
     await expect(panel).toHaveAccessibleName('Editor')
-    await userEvent.keyboard('l')
-    await expect(editor).toHaveFocus()
-    await expect(args.onSelect).toHaveBeenCalledTimes(7)
-    await userEvent.keyboard('h')
-    await expect(shell).toHaveFocus()
-    await expect(args.onSelect).toHaveBeenLastCalledWith('inner', 'p1-a')
-    await userEvent.keyboard('{ArrowRight}')
-    await expect(editor).toHaveFocus()
-    await expect(args.onSelect).toHaveBeenLastCalledWith('inner', 'p1-b')
-    await userEvent.keyboard('{ArrowLeft}')
-    await expect(shell).toHaveFocus()
-    await expect(args.onSelect).toHaveBeenLastCalledWith('inner', 'p1-a')
-    await userEvent.keyboard('{End}')
-    await expect(editor).toHaveFocus()
-    await expect(args.onSelect).toHaveBeenLastCalledWith('inner', 'p1-b')
-    await userEvent.keyboard('{Home}')
-    await expect(shell).toHaveFocus()
-    await expect(args.onSelect).toHaveBeenLastCalledWith('inner', 'p1-a')
-    await selected(shell, true)
-    await expect(args.onSelect).toHaveBeenCalledTimes(12)
-    await expect(panel).toHaveAccessibleName('Shell')
-  }
-}
-
-// RTC-4 — focus that arrives by other means does not select; Enter and Space then select the
-// focused tab.
-export const ActivatesByKey: Story = {
-  play: async ({ args, canvas, userEvent }) => {
-    const two = canvas.getByRole('tab', { name: 'Project two' })
-    two.focus()
-    await expect(args.onSelect).not.toHaveBeenCalled()
-    await expect(two).toHaveAttribute('aria-selected', 'false')
-    await userEvent.keyboard('{Enter}')
-    await expect(args.onSelect).toHaveBeenCalledWith('outer', 'p2')
+    await userEvent.keyboard('{Shift>}K{/Shift}')
     await expect(args.onSelect).toHaveBeenCalledTimes(1)
-    const three = canvas.getByRole('tab', { name: 'Project three' })
-    three.focus()
-    await expect(args.onSelect).toHaveBeenCalledTimes(1)
-    await userEvent.keyboard(' ')
-    await expect(args.onSelect).toHaveBeenCalledWith('outer', 'p3')
+    await expect(press(panel, 'K', shift).defaultPrevented).toBe(true)
+    await userEvent.keyboard('{Shift>}J{/Shift}')
+    await expect(args.onSelect).toHaveBeenLastCalledWith('inner', 'p1-a')
+    await selected('Shell')
+    await userEvent.keyboard('{Shift>}J{/Shift}')
+    await expect(press(panel, 'J', shift).defaultPrevented).toBe(true)
     await expect(args.onSelect).toHaveBeenCalledTimes(2)
+
+    await userEvent.keyboard('{Shift>}L{/Shift}')
+    await expect(args.onSelect).toHaveBeenLastCalledWith('outer', 'p2')
+    await selected('Project two')
+    await userEvent.keyboard('{Shift>}L{/Shift}')
+    await expect(args.onSelect).toHaveBeenLastCalledWith('outer', 'p3')
+    await userEvent.keyboard('{Shift>}L{/Shift}')
+    await expect(args.onSelect).toHaveBeenCalledTimes(4)
+    await expect(press(panel, 'L', shift).defaultPrevented).toBe(true)
+    await userEvent.keyboard('{Shift>}H{/Shift}')
+    await expect(args.onSelect).toHaveBeenLastCalledWith('outer', 'p2')
+    await userEvent.keyboard('{Shift>}H{/Shift}')
+    await expect(args.onSelect).toHaveBeenLastCalledWith('outer', 'p1')
+    await userEvent.keyboard('{Shift>}H{/Shift}')
+    await expect(press(panel, 'H', shift).defaultPrevented).toBe(true)
+    await expect(args.onSelect).toHaveBeenCalledTimes(6)
+    await selected('Project one')
+    await expect(panel).toHaveFocus()
   }
 }
 
-// RTC-4, RTC-5 — moving between the rows and the panel lands on tabs that are already selected, so
-// nothing is reported.
-export const MovingBetweenRegionsDoesNotSelect: Story = {
+// RTC-19 — with `wrap`, next, previous and move commands continue from the other end.
+export const WrapsAtRowEnds: Story = {
+  args: { wrap: true, onReorder: fn() },
   play: async ({ args, canvas, userEvent }) => {
-    canvas.getByRole('tab', { name: 'Project one' }).focus()
-    await userEvent.keyboard('j')
-    await expect(canvas.getByRole('tab', { name: 'Shell' })).toHaveFocus()
-    await userEvent.keyboard('j')
-    await expect(canvas.getByRole('tabpanel')).toHaveFocus()
-    await userEvent.keyboard('k')
-    await expect(canvas.getByRole('tab', { name: 'Shell' })).toHaveFocus()
-    await userEvent.keyboard('k')
-    await expect(canvas.getByRole('tab', { name: 'Project one' })).toHaveFocus()
+    canvas.getByRole('tabpanel').focus()
+    await userEvent.keyboard('{Shift>}J{/Shift}')
+    await expect(args.onSelect).toHaveBeenLastCalledWith('inner', 'p1-b')
+    await userEvent.keyboard('{Shift>}K{/Shift}')
+    await expect(args.onSelect).toHaveBeenLastCalledWith('inner', 'p1-a')
+    await userEvent.keyboard('{Control>}j{/Control}')
+    await expect(args.onReorder).toHaveBeenLastCalledWith('inner', 'p1-a', 1)
+    await userEvent.keyboard('{Control>}k{/Control}')
+    await expect(args.onReorder).toHaveBeenLastCalledWith('inner', 'p1-a', 0)
+
+    await userEvent.keyboard('{Control>}h{/Control}')
+    await expect(args.onReorder).toHaveBeenLastCalledWith('outer', 'p1', 2)
+    await userEvent.keyboard('{Control>}l{/Control}')
+    await expect(args.onReorder).toHaveBeenLastCalledWith('outer', 'p1', 0)
+    await userEvent.keyboard('{Shift>}H{/Shift}')
+    await expect(args.onSelect).toHaveBeenLastCalledWith('outer', 'p3')
+    await userEvent.keyboard('{Shift>}L{/Shift}')
+    await expect(args.onSelect).toHaveBeenLastCalledWith('outer', 'p1')
+  }
+}
+
+// RTC-19 — in a row of one tab, `wrap` lands on the same tab: nothing is reported, the key is
+// prevented.
+export const WrapInSingleTabRow: Story = {
+  args: { wrap: true, selectedOuterId: 'p2', selectedInnerId: 'p2-a', onReorder: fn() },
+  play: async ({ args, canvas }) => {
+    const panel = canvas.getByRole('tabpanel')
+    panel.focus()
+    await expect(press(panel, 'K', shift).defaultPrevented).toBe(true)
+    await expect(press(panel, 'J', shift).defaultPrevented).toBe(true)
+    await expect(press(panel, 'k', ctrl).defaultPrevented).toBe(true)
+    await expect(press(panel, 'j', ctrl).defaultPrevented).toBe(true)
     await expect(args.onSelect).not.toHaveBeenCalled()
+    await expect(args.onReorder).not.toHaveBeenCalled()
   }
 }
 
-// RTC-4 — entering an inner row that has no selected tab selects its first tab.
-export const EnteringRowWithoutSelectionSelects: Story = {
-  args: { selectedOuterId: 'p1', selectedInnerId: null },
+// RTC-20 — with no inner tabs the inner commands do nothing and are not prevented.
+export const InnerCommandsWithoutInnerTabs: Story = {
+  args: { selectedOuterId: 'p3', selectedInnerId: null, onReorder: fn() },
+  play: async ({ args, canvas }) => {
+    const panel = canvas.getByRole('tabpanel')
+    panel.focus()
+    await expect(press(panel, 'K', shift).defaultPrevented).toBe(false)
+    await expect(press(panel, 'J', shift).defaultPrevented).toBe(false)
+    await expect(press(panel, 'k', ctrl).defaultPrevented).toBe(false)
+    await expect(press(panel, 'j', ctrl).defaultPrevented).toBe(false)
+    await expect(args.onSelect).not.toHaveBeenCalled()
+    await expect(args.onReorder).not.toHaveBeenCalled()
+  }
+}
+
+// RTC-20 — an inner row without a selected tab: the inner commands, close and add have nothing to
+// act on.
+export const CommandsWithoutSelection: Story = {
+  args: { selectedInnerId: null, onReorder: fn() },
+  play: async ({ args, canvas }) => {
+    const panel = canvas.getByRole('tabpanel')
+    panel.focus()
+    await expect(press(panel, 'K', shift).defaultPrevented).toBe(false)
+    await expect(press(panel, 'k', ctrl).defaultPrevented).toBe(false)
+    await expect(press(panel, 'Delete').defaultPrevented).toBe(false)
+    await expect(press(panel, 'Insert').defaultPrevented).toBe(false)
+    await expect(args.onSelect).not.toHaveBeenCalled()
+    await expect(args.onReorder).not.toHaveBeenCalled()
+    await expect(args.onClose).not.toHaveBeenCalled()
+    await expect(args.onAdd).not.toHaveBeenCalled()
+  }
+}
+
+// RTC-5 — an element in the panel that carries data-normal-mode has its keys handled; an unmarked
+// input keeps them, even inside a marked element.
+export const KeysFromPanelContent: Story = {
+  args: {
+    children: (
+      <>
+        <div data-normal-mode="" tabIndex={0} role="group" aria-label="Marked">
+          <input aria-label="Inside marked" />
+        </div>
+        <input aria-label="Notes" />
+      </>
+    )
+  },
   play: async ({ args, canvas, userEvent }) => {
-    canvas.getByRole('tab', { name: 'Project one' }).focus()
-    await userEvent.keyboard('j')
-    const shell = canvas.getByRole('tab', { name: 'Shell' })
-    await expect(shell).toHaveFocus()
+    for (const name of ['Notes', 'Inside marked']) {
+      const input = canvas.getByLabelText(name)
+      await userEvent.click(input)
+      await userEvent.keyboard('{Shift>}L{/Shift}')
+      await expect(input).toHaveValue('L')
+      await expect(press(input, 'L', shift).defaultPrevented).toBe(false)
+      await expect(press(input, 'Delete').defaultPrevented).toBe(false)
+    }
+    await expect(args.onSelect).not.toHaveBeenCalled()
+    await expect(args.onClose).not.toHaveBeenCalled()
+
+    const marked = canvas.getByRole('group', { name: 'Marked' })
+    marked.focus()
+    await userEvent.keyboard('{Shift>}L{/Shift}')
     await expect(args.onSelect).toHaveBeenCalledTimes(1)
-    await expect(args.onSelect).toHaveBeenCalledWith('inner', 'p1-a')
-    await expect(shell).toHaveAttribute('aria-selected', 'true')
+    await expect(args.onSelect).toHaveBeenCalledWith('outer', 'p2')
+    await expect(marked).toHaveFocus()
+    await expect(press(marked, 'L', shift).defaultPrevented).toBe(true)
   }
 }
 
-// RTC-5 — in the default layout j/k move between the rows and the panel element; keys typed in the
-// panel's content are left alone.
-export const MovesBetweenRegions: Story = {
+// RTC-12 — a press on a tab, a close or add button, or the row itself acts without moving focus.
+export const PointerLeavesFocus: Story = {
   args: { children: <input aria-label="Notes" /> },
-  play: async ({ canvas, userEvent }) => {
-    canvas.getByRole('tab', { name: 'Project one' }).focus()
-    await userEvent.keyboard('j')
-    await expect(canvas.getByRole('tab', { name: 'Shell' })).toHaveFocus()
-    await userEvent.keyboard('j')
-    await expect(canvas.getByRole('tabpanel')).toHaveFocus()
-    await userEvent.keyboard('k')
-    await expect(canvas.getByRole('tab', { name: 'Shell' })).toHaveFocus()
-    await userEvent.keyboard('k')
-    await expect(canvas.getByRole('tab', { name: 'Project one' })).toHaveFocus()
-
+  play: async ({ args, canvas, userEvent }) => {
     const input = canvas.getByLabelText('Notes')
     await userEvent.click(input)
-    await userEvent.keyboard('k')
+    await userEvent.click(canvas.getByRole('tab', { name: 'Editor' }))
+    await expect(args.onSelect).toHaveBeenLastCalledWith('inner', 'p1-b')
     await expect(input).toHaveFocus()
-    await expect(input).toHaveValue('k')
-    await expect(press(input, 'k').defaultPrevented).toBe(false)
+    await userEvent.click(canvas.getByRole('button', { name: 'Close Editor' }))
+    await expect(args.onClose).toHaveBeenLastCalledWith('inner', 'p1-b')
+    await expect(input).toHaveFocus()
+    await userEvent.click(canvas.getByRole('button', { name: 'Add tab to Projects' }))
+    await expect(args.onAdd).toHaveBeenLastCalledWith('outer')
+    await expect(input).toHaveFocus()
+    await userEvent.click(canvas.getByRole('tablist', { name: 'Projects' }))
+    await expect(input).toHaveFocus()
   }
 }
 
-// RTC-6 — the close button closes the tab, and focus moves to the neighbour.
+// RTC-12 — Tab reaches the panel first and then leaves: no tab, close or add button is a tab stop.
+export const PanelIsTheOnlyTabStop: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const panel = canvas.getByRole('tabpanel')
+    await userEvent.tab()
+    await expect(panel).toHaveFocus()
+    await userEvent.tab()
+    await expect(panel).not.toHaveFocus()
+    await expect(
+      canvasElement.querySelector('.tab-control')?.contains(document.activeElement)
+    ).toBe(false)
+    for (const el of canvasElement.querySelectorAll<HTMLElement>('.tab-control__list, button')) {
+      await expect(el.tabIndex).toBe(-1)
+    }
+  }
+}
+
+// RTC-6 — the close button closes the tab.
 export const ClosesByButton: Story = {
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Close Shell' }))
     await expect(args.onClose).toHaveBeenCalledWith('inner', 'p1-a')
     await expect(canvas.queryByRole('tab', { name: 'Shell' })).toBeNull()
-    await expect(canvas.getByRole('tab', { name: 'Editor' })).toHaveFocus()
   }
 }
 
-// RTC-6 — Delete closes the focused tab and focus lands on its neighbour.
+// RTC-6, RTC-12 — Delete closes the active tab: the selected inner tab, or the selected outer tab
+// once it has no inner tabs. The control itself selects nothing and focus stays on the panel.
 export const ClosesByKey: Story = {
   play: async ({ args, canvas, userEvent }) => {
-    canvas.getByRole('tab', { name: 'Shell' }).focus()
+    const panel = canvas.getByRole('tabpanel')
+    panel.focus()
     await userEvent.keyboard('{Delete}')
-    await expect(args.onClose).toHaveBeenCalledWith('inner', 'p1-a')
-    await expect(canvas.getByRole('tab', { name: 'Editor' })).toHaveFocus()
-  }
-}
-
-// RTC-6 — closing the focused tab by key reports onClose; the control itself selects nothing.
-export const ClosesByKeyDoesNotSelect: Story = {
-  play: async ({ args, canvas, userEvent }) => {
-    canvas.getByRole('tab', { name: 'Shell' }).focus()
+    await expect(args.onClose).toHaveBeenLastCalledWith('inner', 'p1-a')
+    await expect(canvas.queryByRole('tab', { name: 'Shell' })).toBeNull()
     await userEvent.keyboard('{Delete}')
-    await expect(args.onClose).toHaveBeenCalledWith('inner', 'p1-a')
-    await expect(canvas.getByRole('tab', { name: 'Editor' })).toHaveFocus()
+    await expect(args.onClose).toHaveBeenLastCalledWith('inner', 'p1-b')
+    await expect(press(panel, 'Delete').defaultPrevented).toBe(true)
+    await expect(args.onClose).toHaveBeenLastCalledWith('outer', 'p1')
+    await expect(args.onClose).toHaveBeenCalledTimes(3)
     await expect(args.onSelect).not.toHaveBeenCalled()
+    await expect(panel).toHaveFocus()
   }
 }
 
-// RTC-6 — a non-closable tab has no close button and Delete does nothing.
+// RTC-6, RTC-20 — a non-closable tab has no close button and Delete is left alone.
 export const NoCloseWhenNotClosable: Story = {
-  play: async ({ args, canvas, userEvent }) => {
+  args: { selectedOuterId: 'p3', selectedInnerId: null },
+  play: async ({ args, canvas }) => {
     await expect(canvas.queryByRole('button', { name: 'Close Project three' })).toBeNull()
-    canvas.getByRole('tab', { name: 'Project three' }).focus()
-    await userEvent.keyboard('{Delete}')
+    const panel = canvas.getByRole('tabpanel')
+    panel.focus()
+    await expect(press(panel, 'Delete').defaultPrevented).toBe(false)
     await expect(args.onClose).not.toHaveBeenCalled()
   }
 }
 
-// RTC-7 — the add button and the Insert key add at the focused level; no button without onAdd.
+// RTC-6, RTC-20 — without onClose a closable tab has no close button and Delete is left alone.
+export const NoCloseWithoutCallback: Story = {
+  args: { onClose: undefined },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('button', { name: /^Close/ })).toBeNull()
+    await expect(press(canvas.getByRole('tabpanel'), 'Delete').defaultPrevented).toBe(false)
+  }
+}
+
+// RTC-7 — the add button adds at its level.
 export const AddsByButton: Story = {
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Add tab to Views' }))
@@ -365,57 +414,55 @@ export const AddsByButton: Story = {
   }
 }
 
-// RTC-7 — Insert adds at the level of the focused tab.
+// RTC-7 — Insert adds at the level of the active tab.
 export const AddsByKey: Story = {
   play: async ({ args, canvas, userEvent }) => {
-    canvas.getByRole('tab', { name: 'Project one' }).focus()
-    await userEvent.keyboard('{Insert}')
-    await expect(args.onAdd).toHaveBeenCalledWith('outer')
-    canvas.getByRole('tab', { name: 'Editor' }).focus()
+    const panel = canvas.getByRole('tabpanel')
+    panel.focus()
     await userEvent.keyboard('{Insert}')
     await expect(args.onAdd).toHaveBeenLastCalledWith('inner')
+    await userEvent.click(canvas.getByRole('tab', { name: 'Project three' }))
+    await expect(press(panel, 'Insert').defaultPrevented).toBe(true)
+    await expect(args.onAdd).toHaveBeenLastCalledWith('outer')
+    await expect(args.onAdd).toHaveBeenCalledTimes(2)
+    await expect(panel).toHaveFocus()
   }
 }
 
-// RTC-7 — without onAdd there is no add button.
+// RTC-7, RTC-20 — without onAdd there is no add button and Insert is left alone.
 export const NoAddWithoutCallback: Story = {
   args: { onAdd: undefined },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('button', { name: /^Add tab/ })).toBeNull()
+    await expect(press(canvas.getByRole('tabpanel'), 'Insert').defaultPrevented).toBe(false)
   }
 }
 
-// RTC-4, RTC-8 — a custom keymap: rebound movement keys move focus and select, replaced defaults
-// do not, an empty binding disables, and an unbound key is not prevented.
+// RTC-8 — a custom keymap: a rebound command works, its replaced default does not, an empty binding
+// disables, and an unbound key is not prevented.
 export const CustomKeymap: Story = {
-  args: { keymap: { left: ['a'], right: ['d'], close: [], add: ['Ctrl+n'] } },
+  args: { keymap: { nextOuter: ['d'], close: [], add: ['Ctrl+n'] } },
   play: async ({ args, canvas, userEvent }) => {
-    const two = canvas.getByRole('tab', { name: 'Project two' })
-    two.focus()
+    const panel = canvas.getByRole('tabpanel')
+    panel.focus()
     await userEvent.keyboard('d')
-    await expect(canvas.getByRole('tab', { name: 'Project three' })).toHaveFocus()
-    await expect(args.onSelect).toHaveBeenLastCalledWith('outer', 'p3')
-    await userEvent.keyboard('a')
-    await expect(two).toHaveFocus()
     await expect(args.onSelect).toHaveBeenLastCalledWith('outer', 'p2')
-    await userEvent.keyboard('l')
-    await expect(two).toHaveFocus()
-    await userEvent.keyboard('{ArrowRight}')
-    await expect(two).toHaveFocus()
-    await expect(args.onSelect).toHaveBeenCalledTimes(2)
+    await expect(press(panel, 'L', shift).defaultPrevented).toBe(false)
+    await expect(args.onSelect).toHaveBeenCalledTimes(1)
+    await userEvent.keyboard('{Shift>}H{/Shift}')
+    await expect(args.onSelect).toHaveBeenLastCalledWith('outer', 'p1')
 
     await userEvent.keyboard('{Control>}n{/Control}')
-    await expect(args.onAdd).toHaveBeenCalledWith('outer')
+    await expect(args.onAdd).toHaveBeenCalledWith('inner')
 
-    await userEvent.keyboard('{Delete}')
+    await expect(press(panel, 'Delete').defaultPrevented).toBe(false)
     await expect(args.onClose).not.toHaveBeenCalled()
-    await expect(press(two, 'Delete').defaultPrevented).toBe(false)
-    await expect(press(two, 'x').defaultPrevented).toBe(false)
-    await expect(press(two, 'd').defaultPrevented).toBe(true)
+    await expect(press(panel, 'x').defaultPrevented).toBe(false)
+    await expect(press(panel, 'ArrowRight').defaultPrevented).toBe(false)
   }
 }
 
-// RTC-12 — roles, names and states of the ARIA tabs pattern.
+// RTC-12 — roles, names and states; the panel is the tab stop.
 export const AriaRolesAndStates: Story = {
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole('tablist', { name: 'Projects' })).toBeInTheDocument()
@@ -429,30 +476,15 @@ export const AriaRolesAndStates: Story = {
       'aria-selected',
       'false'
     )
-    await expect(canvas.getByRole('tab', { name: 'Editor' })).toHaveAttribute('tabindex', '-1')
-    await expect(shell).toHaveAttribute('tabindex', '0')
+    await expect(panel).toHaveAttribute('tabindex', '0')
     await userEvent.click(canvas.getByRole('tab', { name: 'Project three' }))
     await expect(canvas.getByRole('tabpanel')).toHaveAccessibleName('Project three')
   }
 }
 
-// RTC-8 — with `activate` rebound, Enter and Space no longer select (not even by the native button
-// click) and the new chord does.
-export const ActivateRebound: Story = {
-  args: { keymap: { activate: ['a'] } },
-  play: async ({ args, canvas, userEvent }) => {
-    canvas.getByRole('tab', { name: 'Project two' }).focus()
-    await userEvent.keyboard('{Enter}')
-    await userEvent.keyboard(' ')
-    await expect(args.onSelect).not.toHaveBeenCalled()
-    await userEvent.keyboard('a')
-    await expect(args.onSelect).toHaveBeenCalledWith('outer', 'p2')
-    await userEvent.click(canvas.getByRole('tab', { name: 'Project three' }))
-    await expect(args.onSelect).toHaveBeenLastCalledWith('outer', 'p3')
-  }
-}
-
 // RTC-5 — a control nested in the panel handles its own keys; the outer one leaves them alone.
+const nestedSelect = fn()
+
 export const NestedControl: Story = {
   args: {
     children: (
@@ -465,16 +497,21 @@ export const NestedControl: Story = {
         selectedInnerId={null}
         outerLabel="Nested outer"
         innerLabel="Nested inner"
-        onSelect={fn()}
-      />
+        onSelect={nestedSelect}
+      >
+        <div data-normal-mode="" tabIndex={0} role="group" aria-label="Nested marked" />
+      </TabControl>
     )
   },
-  play: async ({ canvas, userEvent }) => {
-    canvas.getByRole('tab', { name: 'Nested A' }).focus()
-    await userEvent.keyboard('l')
-    await expect(canvas.getByRole('tab', { name: 'Nested B' })).toHaveFocus()
-    await userEvent.keyboard('{Home}')
-    await expect(canvas.getByRole('tab', { name: 'Nested A' })).toHaveFocus()
+  play: async ({ args, canvas, userEvent }) => {
+    nestedSelect.mockClear()
+    canvas.getByRole('tabpanel', { name: 'Nested A' }).focus()
+    await userEvent.keyboard('{Shift>}L{/Shift}')
+    await expect(nestedSelect).toHaveBeenCalledWith('outer', 'n2')
+    canvas.getByRole('group', { name: 'Nested marked' }).focus()
+    await userEvent.keyboard('{Shift>}L{/Shift}')
+    await expect(nestedSelect).toHaveBeenCalledTimes(2)
+    await expect(args.onSelect).not.toHaveBeenCalled()
   }
 }
 
@@ -494,7 +531,8 @@ function withCss(className: string, css: string, width = 'auto'): Decorator {
 
 const rectOf = (el: HTMLElement): DOMRect => el.getBoundingClientRect()
 
-// RTC-4, RTC-5, RTC-9, RTC-10 — outer row vertical on the left, inner row horizontal on top.
+// RTC-3, RTC-9, RTC-10 — outer row vertical on the left, inner row horizontal on top; the keys keep
+// their meaning.
 export const LayoutOuterLeft: Story = {
   decorators: [
     withCss(
@@ -513,25 +551,17 @@ export const LayoutOuterLeft: Story = {
     await expect(outer).toHaveAttribute('aria-orientation', 'vertical')
     await expect(inner).toHaveAttribute('aria-orientation', 'horizontal')
 
-    canvas.getByRole('tab', { name: 'Project one' }).focus()
-    await userEvent.keyboard('j')
-    await expect(canvas.getByRole('tab', { name: 'Project two' })).toHaveFocus()
+    canvas.getByRole('tabpanel').focus()
+    await userEvent.keyboard('{Shift>}L{/Shift}')
     await expect(args.onSelect).toHaveBeenLastCalledWith('outer', 'p2')
-    await userEvent.keyboard('k')
-    await expect(canvas.getByRole('tab', { name: 'Project one' })).toHaveFocus()
+    await userEvent.keyboard('{Shift>}H{/Shift}')
     await expect(args.onSelect).toHaveBeenLastCalledWith('outer', 'p1')
-
-    canvas.getByRole('tab', { name: 'Shell' }).focus()
-    await userEvent.keyboard('h')
-    await expect(canvas.getByRole('tab', { name: 'Project one' })).toHaveFocus()
-    await userEvent.keyboard('l')
-    await expect(canvas.getByRole('tab', { name: 'Shell' })).toHaveFocus()
-    await userEvent.keyboard('j')
-    await expect(canvas.getByRole('tabpanel')).toHaveFocus()
+    await userEvent.keyboard('{Shift>}K{/Shift}')
+    await expect(args.onSelect).toHaveBeenLastCalledWith('inner', 'p1-b')
   }
 }
 
-// RTC-5, RTC-9, RTC-10 — both rows below the panel.
+// RTC-9, RTC-10 — both rows below the panel.
 export const LayoutRowsAtBottom: Story = {
   decorators: [
     withCss(
@@ -539,7 +569,7 @@ export const LayoutRowsAtBottom: Story = {
       `--tab-control-areas: 'panel' 'outer' 'inner'; --tab-control-rows: 1fr auto auto;`
     )
   ],
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas }) => {
     const outer = canvas.getByRole('tablist', { name: 'Projects' })
     const inner = canvas.getByRole('tablist', { name: 'Views' })
     const panel = canvas.getByRole('tabpanel')
@@ -547,18 +577,10 @@ export const LayoutRowsAtBottom: Story = {
     await expect(rectOf(outer).bottom).toBeLessThanOrEqual(rectOf(inner).top + 1)
     await expect(outer).toHaveAttribute('aria-orientation', 'horizontal')
     await expect(inner).toHaveAttribute('aria-orientation', 'horizontal')
-
-    canvas.getByRole('tab', { name: 'Project one' }).focus()
-    await userEvent.keyboard('j')
-    await expect(canvas.getByRole('tab', { name: 'Shell' })).toHaveFocus()
-    await userEvent.keyboard('k')
-    await expect(canvas.getByRole('tab', { name: 'Project one' })).toHaveFocus()
-    await userEvent.keyboard('k')
-    await expect(canvas.getByRole('tabpanel')).toHaveFocus()
   }
 }
 
-// RTC-5, RTC-9, RTC-10 — both rows vertical, side by side, left of the panel.
+// RTC-9, RTC-10 — both rows vertical, side by side, left of the panel.
 export const LayoutBothVertical: Story = {
   decorators: [
     withCss(
@@ -568,7 +590,7 @@ export const LayoutBothVertical: Story = {
        --tab-control-inner-orientation: vertical;`
     )
   ],
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas }) => {
     const outer = canvas.getByRole('tablist', { name: 'Projects' })
     const inner = canvas.getByRole('tablist', { name: 'Views' })
     const panel = canvas.getByRole('tabpanel')
@@ -576,18 +598,6 @@ export const LayoutBothVertical: Story = {
     await expect(rectOf(inner).right).toBeLessThanOrEqual(rectOf(panel).left + 1)
     await expect(outer).toHaveAttribute('aria-orientation', 'vertical')
     await expect(inner).toHaveAttribute('aria-orientation', 'vertical')
-
-    canvas.getByRole('tab', { name: 'Shell' }).focus()
-    await userEvent.keyboard('j')
-    await expect(canvas.getByRole('tab', { name: 'Editor' })).toHaveFocus()
-    await userEvent.keyboard('k')
-    await expect(canvas.getByRole('tab', { name: 'Shell' })).toHaveFocus()
-    await userEvent.keyboard('l')
-    await expect(canvas.getByRole('tabpanel')).toHaveFocus()
-    await userEvent.keyboard('h')
-    await expect(canvas.getByRole('tab', { name: 'Shell' })).toHaveFocus()
-    await userEvent.keyboard('h')
-    await expect(canvas.getByRole('tab', { name: 'Project one' })).toHaveFocus()
   }
 }
 
@@ -630,22 +640,19 @@ export const NoTabs: Story = {
   }
 }
 
-// RTC-1, RTC-5 — an outer tab with no inner tabs labels the panel and the empty row is skipped.
+// RTC-1 — an outer tab with no inner tabs labels the panel and shows an empty inner row.
 export const OuterTabWithoutInnerTabs: Story = {
   args: { selectedOuterId: 'p3', selectedInnerId: null },
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas }) => {
     await expect(canvas.getByRole('tabpanel')).toHaveAccessibleName('Project three')
     await expect(
       canvas.getByRole('tablist', { name: 'Views' }).querySelectorAll('[role=tab]')
     ).toHaveLength(0)
-    canvas.getByRole('tab', { name: 'Project three' }).focus()
-    await userEvent.keyboard('j')
-    await expect(canvas.getByRole('tabpanel')).toHaveFocus()
   }
 }
 
-// Overflow rule (description.md, "Overflow scrolls") — a row that does not fit scrolls, and focusing
-// the last tab scrolls it into view.
+// RTC-21 — a row that does not fit scrolls, and
+// selecting a tab scrolls it into view in its row, in both directions.
 export const OverflowingRow: Story = {
   args: {
     tabs: Array.from({ length: 30 }, (_, i) => ({
@@ -653,19 +660,81 @@ export const OverflowingRow: Story = {
       label: `Tab number ${i}`,
       tabs: []
     })),
+    wrap: true,
     selectedOuterId: 't0',
     selectedInnerId: null
   },
   decorators: [withCss('overflow-row', '', '320px')],
+  parameters: {
+    a11y: {
+      config: {
+        rules: [
+          { id: 'aria-required-children', enabled: false },
+          // Rows never take focus by design (RTC-12); the keyboard scrolls one by selecting a tab.
+          { id: 'scrollable-region-focusable', enabled: false }
+        ]
+      }
+    }
+  },
   play: async ({ canvas, userEvent }) => {
     const list = canvas.getByRole('tablist', { name: 'Projects' })
     await expect(list.scrollWidth).toBeGreaterThan(list.clientWidth)
-    canvas.getByRole('tab', { name: 'Tab number 0' }).focus()
-    await userEvent.keyboard('{End}')
+    canvas.getByRole('tabpanel').focus()
+    await userEvent.keyboard('{Shift>}H{/Shift}')
     const last = canvas.getByRole('tab', { name: 'Tab number 29' })
-    await expect(last).toHaveFocus()
+    await expect(last).toHaveAttribute('aria-selected', 'true')
     await expect(rectOf(last).right).toBeLessThanOrEqual(rectOf(list).right + 1)
     await expect(list.scrollLeft).toBeGreaterThan(0)
+    await userEvent.keyboard('{Shift>}L{/Shift}')
+    const first = canvas.getByRole('tab', { name: 'Tab number 0' })
+    await expect(rectOf(first).left).toBeGreaterThanOrEqual(rectOf(list).left - 1)
+  }
+}
+
+// RTC-21 — the same for an inner row made vertical by CSS; a re-render that leaves the selection alone
+// leaves the row where the user scrolled it.
+export const OverflowingInnerRowVertical: Story = {
+  args: {
+    wrap: true,
+    tabs: [
+      {
+        id: 'p1',
+        label: 'Project one',
+        tabs: Array.from({ length: 30 }, (_, i) => ({ id: `v${i}`, label: `View number ${i}` }))
+      }
+    ],
+    selectedOuterId: 'p1',
+    selectedInnerId: 'v0'
+  },
+  decorators: [
+    withCss(
+      'overflow-inner-vertical',
+      `--tab-control-areas: 'outer inner panel'; --tab-control-columns: auto auto 1fr;
+       --tab-control-rows: 1fr; --tab-control-inner-orientation: vertical;`
+    )
+  ],
+  parameters: OverflowingRow.parameters,
+  play: async ({ args, canvas, userEvent }) => {
+    const list = canvas.getByRole('tablist', { name: 'Views' })
+    const shows = async (name: string): Promise<void> => {
+      const tab = canvas.getByRole('tab', { name })
+      await expect(tab).toHaveAttribute('aria-selected', 'true')
+      await expect(rectOf(tab).top).toBeGreaterThanOrEqual(rectOf(list).top - 1)
+      await expect(rectOf(tab).bottom).toBeLessThanOrEqual(rectOf(list).bottom + 1)
+    }
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
+    canvas.getByRole('tabpanel').focus()
+    await userEvent.keyboard('{Shift>}J{/Shift}')
+    await shows('View number 29')
+    await userEvent.keyboard('{Shift>}K{/Shift}')
+    await shows('View number 0')
+
+    list.scrollTop = 200
+    await expect(list.scrollTop).toBe(200)
+    await userEvent.click(canvas.getByRole('button', { name: 'Add tab to Projects' }))
+    await expect(args.onAdd).toHaveBeenCalledWith('outer')
+    await expect(canvas.getByRole('tab', { name: 'New tab' })).toBeInTheDocument()
+    await expect(list.scrollTop).toBe(200)
   }
 }
 
@@ -695,130 +764,90 @@ async function dragTab(
   ])
 }
 
-// RTC-14, RTC-17 — the default move keys reorder within a horizontal row at both levels, stop at
-// the ends, ignore the cross axis and keep focus on the moved tab.
+// RTC-14, RTC-19, RTC-12 — Ctrl+h/l and Ctrl+j/k move the selected tab of the outer and inner row,
+// stop at both ends (where the key is still prevented) and leave focus on the panel.
 export const ReordersByKey: Story = {
   args: { onReorder: fn() },
   play: async ({ args, canvas, userEvent }) => {
     const outer = canvas.getByRole('tablist', { name: 'Projects' })
-    const one = canvas.getByRole('tab', { name: 'Project one' })
-    one.focus()
-    await userEvent.keyboard('{Shift>}L{/Shift}')
+    const inner = canvas.getByRole('tablist', { name: 'Views' })
+    const panel = canvas.getByRole('tabpanel')
+    panel.focus()
+    await userEvent.keyboard('{Control>}l{/Control}')
     await expect(args.onReorder).toHaveBeenLastCalledWith('outer', 'p1', 1)
     await expect(orderOf(outer)).toEqual(['Project two', 'Project one', 'Project three'])
-    await expect(canvas.getByRole('tab', { name: 'Project one' })).toHaveFocus()
-    await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}')
+    await userEvent.keyboard('{Control>}l{/Control}')
     await expect(orderOf(outer)).toEqual(['Project two', 'Project three', 'Project one'])
-    await expect(canvas.getByRole('tab', { name: 'Project one' })).toHaveFocus()
-    await userEvent.keyboard('{Shift>}L{/Shift}')
-    await userEvent.keyboard('{Shift>}J{/Shift}')
-    await userEvent.keyboard('{Shift>}{ArrowUp}{/Shift}')
+    await expect(press(panel, 'l', ctrl).defaultPrevented).toBe(true)
     await expect(args.onReorder).toHaveBeenCalledTimes(2)
-    await expect(orderOf(outer)).toEqual(['Project two', 'Project three', 'Project one'])
-    await expect(canvas.getByRole('tab', { name: 'Project one' })).toHaveFocus()
+    await userEvent.keyboard('{Control>}h{/Control}')
+    await expect(args.onReorder).toHaveBeenLastCalledWith('outer', 'p1', 1)
+    await userEvent.keyboard('{Control>}h{/Control}')
+    await expect(orderOf(outer)).toEqual(['Project one', 'Project two', 'Project three'])
+    await expect(press(panel, 'h', ctrl).defaultPrevented).toBe(true)
+    await expect(args.onReorder).toHaveBeenCalledTimes(4)
 
-    const inner = canvas.getByRole('tablist', { name: 'Views' })
-    canvas.getByRole('tab', { name: 'Shell' }).focus()
-    await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}')
+    await userEvent.keyboard('{Control>}k{/Control}')
     await expect(args.onReorder).toHaveBeenLastCalledWith('inner', 'p1-a', 1)
     await expect(orderOf(inner)).toEqual(['Editor', 'Shell'])
-    await expect(canvas.getByRole('tab', { name: 'Shell' })).toHaveFocus()
-    await userEvent.keyboard('{Shift>}H{/Shift}')
+    await expect(press(panel, 'k', ctrl).defaultPrevented).toBe(true)
+    await expect(args.onReorder).toHaveBeenCalledTimes(5)
+    await userEvent.keyboard('{Control>}j{/Control}')
     await expect(args.onReorder).toHaveBeenLastCalledWith('inner', 'p1-a', 0)
     await expect(orderOf(inner)).toEqual(['Shell', 'Editor'])
-    await userEvent.keyboard('{Shift>}H{/Shift}')
-    await expect(args.onReorder).toHaveBeenCalledTimes(4)
-    await expect(canvas.getByRole('tab', { name: 'Shell' })).toHaveFocus()
+    await expect(press(panel, 'j', ctrl).defaultPrevented).toBe(true)
+    await expect(args.onReorder).toHaveBeenCalledTimes(6)
+    await expect(args.onSelect).not.toHaveBeenCalled()
+    await expect(panel).toHaveFocus()
   }
 }
 
-// RTC-14, RTC-17 — in rows made vertical by CSS alone, up and down reorder and left and right do
-// nothing.
-export const ReordersByKeyVertical: Story = {
-  args: { onReorder: fn() },
-  decorators: [
-    withCss(
-      'reorder-vertical',
-      `--tab-control-areas: 'outer inner panel'; --tab-control-columns: auto auto 1fr;
-       --tab-control-rows: 1fr; --tab-control-outer-orientation: vertical;
-       --tab-control-inner-orientation: vertical;`
-    )
-  ],
-  play: async ({ args, canvas, userEvent }) => {
-    const outer = canvas.getByRole('tablist', { name: 'Projects' })
-    canvas.getByRole('tab', { name: 'Project three' }).focus()
-    await userEvent.keyboard('{Shift>}K{/Shift}')
-    await expect(args.onReorder).toHaveBeenLastCalledWith('outer', 'p3', 1)
-    await expect(orderOf(outer)).toEqual(['Project one', 'Project three', 'Project two'])
-    await expect(canvas.getByRole('tab', { name: 'Project three' })).toHaveFocus()
-    await userEvent.keyboard('{Shift>}{ArrowUp}{/Shift}')
-    await expect(orderOf(outer)).toEqual(['Project three', 'Project one', 'Project two'])
-    await userEvent.keyboard('{Shift>}K{/Shift}')
-    await userEvent.keyboard('{Shift>}L{/Shift}')
-    await userEvent.keyboard('{Shift>}{ArrowLeft}{/Shift}')
-    await expect(args.onReorder).toHaveBeenCalledTimes(2)
-    await expect(canvas.getByRole('tab', { name: 'Project three' })).toHaveFocus()
-
-    const inner = canvas.getByRole('tablist', { name: 'Views' })
-    canvas.getByRole('tab', { name: 'Shell' }).focus()
-    await userEvent.keyboard('{Shift>}J{/Shift}')
-    await expect(args.onReorder).toHaveBeenLastCalledWith('inner', 'p1-a', 1)
-    await expect(orderOf(inner)).toEqual(['Editor', 'Shell'])
-    await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}')
-    await expect(args.onReorder).toHaveBeenCalledTimes(3)
-    await expect(canvas.getByRole('tab', { name: 'Shell' })).toHaveFocus()
-  }
-}
-
-// RTC-14 — remapped move chords work, replaced defaults do not, and an empty binding disables.
+// RTC-8, RTC-14 — remapped move chords work, replaced defaults do not, and an empty binding disables.
 export const ReorderKeymapRemapped: Story = {
-  args: { onReorder: fn(), keymap: { moveRight: ['Ctrl+ArrowRight'], moveLeft: [] } },
+  args: {
+    onReorder: fn(),
+    keymap: { moveOuterNext: ['Ctrl+ArrowRight'], moveOuterPrevious: [] }
+  },
   play: async ({ args, canvas, userEvent }) => {
     const outer = canvas.getByRole('tablist', { name: 'Projects' })
-    canvas.getByRole('tab', { name: 'Project one' }).focus()
-    await userEvent.keyboard('{Shift>}L{/Shift}')
+    const panel = canvas.getByRole('tabpanel')
+    panel.focus()
+    await expect(press(panel, 'l', ctrl).defaultPrevented).toBe(false)
     await expect(args.onReorder).not.toHaveBeenCalled()
     await userEvent.keyboard('{Control>}{ArrowRight}{/Control}')
     await expect(args.onReorder).toHaveBeenLastCalledWith('outer', 'p1', 1)
     await expect(orderOf(outer)).toEqual(['Project two', 'Project one', 'Project three'])
-    await expect(canvas.getByRole('tab', { name: 'Project one' })).toHaveFocus()
-    await userEvent.keyboard('{Shift>}H{/Shift}')
+    await expect(press(panel, 'h', ctrl).defaultPrevented).toBe(false)
     await expect(args.onReorder).toHaveBeenCalledTimes(1)
   }
 }
 
-// RTC-14 — without onReorder a move chord neither reorders nor is prevented.
+// RTC-14, RTC-20 — without onReorder a move chord neither reorders nor is prevented.
 export const NoReorderWithoutCallback: Story = {
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas }) => {
     const outer = canvas.getByRole('tablist', { name: 'Projects' })
-    const one = canvas.getByRole('tab', { name: 'Project one' })
-    one.focus()
-    await userEvent.keyboard('{Shift>}L{/Shift}')
+    const panel = canvas.getByRole('tabpanel')
+    panel.focus()
+    await expect(press(panel, 'l', ctrl).defaultPrevented).toBe(false)
+    await expect(press(panel, 'k', ctrl).defaultPrevented).toBe(false)
     await expect(orderOf(outer)).toEqual(['Project one', 'Project two', 'Project three'])
-    await expect(one).toHaveFocus()
-    const event = new KeyboardEvent('keydown', {
-      key: 'L',
-      shiftKey: true,
-      bubbles: true,
-      cancelable: true
-    })
-    one.dispatchEvent(event)
-    await expect(event.defaultPrevented).toBe(false)
   }
 }
 
 // RTC-15 — dragging a tab in a horizontal row drops it into the gap under the pointer, forwards
-// and backwards, without selecting it.
+// and backwards, without selecting it or moving focus.
 export const ReordersByDrag: Story = {
   args: { onReorder: fn() },
   play: async ({ args, canvas, userEvent }) => {
     const outer = canvas.getByRole('tablist', { name: 'Projects' })
     const tab = (name: string): HTMLElement => canvas.getByRole('tab', { name })
     const item = (name: string): DOMRect => rectOf(tab(name).parentElement as HTMLElement)
+    const panel = canvas.getByRole('tabpanel')
+    panel.focus()
     await dragTab(userEvent, tab('Project one'), item('Project three').left + 1)
     await expect(args.onReorder).toHaveBeenLastCalledWith('outer', 'p1', 1)
     await expect(orderOf(outer)).toEqual(['Project two', 'Project one', 'Project three'])
-    await expect(tab('Project one')).toHaveFocus()
+    await expect(panel).toHaveFocus()
     await dragTab(userEvent, tab('Project one'), item('Project three').right + 20)
     await expect(args.onReorder).toHaveBeenLastCalledWith('outer', 'p1', 2)
     await expect(orderOf(outer)).toEqual(['Project two', 'Project three', 'Project one'])
@@ -916,8 +945,8 @@ export const AnnouncesMove: Story = {
   args: { onReorder: fn() },
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(liveRegion(canvasElement)).toHaveTextContent('')
-    canvas.getByRole('tab', { name: 'Project one' }).focus()
-    await userEvent.keyboard('{Shift>}L{/Shift}')
+    canvas.getByRole('tabpanel').focus()
+    await userEvent.keyboard('{Control>}l{/Control}')
     await expect(liveRegion(canvasElement)).toHaveTextContent(
       'Moved Project one to position 2 of 3'
     )
@@ -927,29 +956,30 @@ export const AnnouncesMove: Story = {
 // RTC-18 — announceMove supplies the wording.
 export const AnnouncesMoveCustom: Story = {
   args: {
+    selectedInnerId: 'p1-b',
     onReorder: fn(),
     announceMove: (label: string, position: number, total: number) =>
       `${label} is now ${position}/${total}`
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    canvas.getByRole('tab', { name: 'Editor' }).focus()
-    await userEvent.keyboard('{Shift>}H{/Shift}')
+    canvas.getByRole('tabpanel').focus()
+    await userEvent.keyboard('{Control>}j{/Control}')
     await expect(liveRegion(canvasElement)).toHaveTextContent('Editor is now 1/2')
   }
 }
 
 // RTC-18 — moving back and forth announces each move again, even when the text repeats.
 export const AnnouncesRepeatedMove: Story = {
-  args: { onReorder: fn() },
+  args: { selectedOuterId: 'p2', selectedInnerId: 'p2-a', onReorder: fn() },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    canvas.getByRole('tab', { name: 'Project two' }).focus()
-    await userEvent.keyboard('{Shift>}L{/Shift}')
+    canvas.getByRole('tabpanel').focus()
+    await userEvent.keyboard('{Control>}l{/Control}')
     const first = liveRegion(canvasElement).firstElementChild
     await expect(liveRegion(canvasElement)).toHaveTextContent(
       'Moved Project two to position 3 of 3'
     )
-    await userEvent.keyboard('{Shift>}H{/Shift}')
-    await userEvent.keyboard('{Shift>}L{/Shift}')
+    await userEvent.keyboard('{Control>}h{/Control}')
+    await userEvent.keyboard('{Control>}l{/Control}')
     await expect(liveRegion(canvasElement)).toHaveTextContent(
       'Moved Project two to position 3 of 3'
     )
@@ -962,15 +992,15 @@ export const IgnoredMoveNotAnnounced: Story = {
   args: { onReorder: fn() },
   render: (args) => <TabControl {...args} />,
   play: async ({ args, canvas, canvasElement, userEvent }) => {
-    canvas.getByRole('tab', { name: 'Project one' }).focus()
-    await userEvent.keyboard('{Shift>}L{/Shift}')
+    canvas.getByRole('tabpanel').focus()
+    await userEvent.keyboard('{Control>}l{/Control}')
     await expect(args.onReorder).toHaveBeenCalledWith('outer', 'p1', 1)
     await expect(liveRegion(canvasElement)).toHaveTextContent('')
   }
 }
 
-// RTC-17, RTC-18 — a parent that applies the move later (a store, IPC) after an unrelated render
-// still gets focus on the moved tab and the announcement.
+// RTC-18 — a parent that applies the move later (a store, IPC) after an unrelated render still gets
+// the announcement.
 function Deferred(props: TabControlProps): JSX.Element {
   const [tabs, setTabs] = useState(props.tabs)
   const [tick, setTick] = useState(0)
@@ -1000,14 +1030,14 @@ export const DeferredParentApply: Story = {
   render: (args) => <Deferred {...args} />,
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const outer = canvas.getByRole('tablist', { name: 'Projects' })
-    canvas.getByRole('tab', { name: 'Project one' }).focus()
-    await userEvent.keyboard('{Shift>}L{/Shift}')
+    canvas.getByRole('tabpanel').focus()
+    await userEvent.keyboard('{Control>}l{/Control}')
     await expect(args.onReorder).toHaveBeenCalledWith('outer', 'p1', 1)
     await expect(liveRegion(canvasElement)).toHaveTextContent('')
     await waitFor(() =>
       expect(orderOf(outer)).toEqual(['Project two', 'Project one', 'Project three'])
     )
-    await expect(canvas.getByRole('tab', { name: 'Project one' })).toHaveFocus()
+    await expect(canvas.getByRole('tabpanel')).toHaveFocus()
     await expect(liveRegion(canvasElement)).toHaveTextContent(
       'Moved Project one to position 2 of 3'
     )

@@ -11,28 +11,24 @@ import {
 } from 'react'
 import './TabControl.css'
 import {
+  activeTab,
   chordOf,
   dropIndex,
   dropTarget,
   mergeKeymap,
-  navigate,
   parseOrientation,
-  regionInDirection,
   reorderTarget,
   resolveCommand,
-  selectionAfterClose,
-  type Direction,
+  stepSelection,
   type AxisRect,
+  type Delta,
   type Keymap,
+  type Level,
   type Orientation,
   type OuterTab,
-  type Region,
   type TabCommand,
   type TabNode
 } from '../../../shared/tabs'
-
-type Level = 'outer' | 'inner'
-type RegionId = Level | 'panel'
 
 export type TabControlProps = {
   /** The outer tabs; each owns the inner row shown while it is selected (RTC-1). */
@@ -47,14 +43,13 @@ export type TabControlProps = {
   innerLabel: string
   /** Overrides merged over the default keymap per command; an empty array disables (RTC-8). */
   keymap?: Partial<Keymap>
+  /** Next, previous and move commands wrap at the row ends instead of stopping (RTC-19). */
+  wrap?: boolean
   /** Extra class on the root, for consumer layout and theming (RTC-10, RTC-11). */
   className?: string
   /** Content of the panel. */
   children?: ReactNode
-  /**
-   * Called when a tab is selected: by pointer, by the `activate` command, or by a movement command
-   * that lands on a tab that is not selected (RTC-2, RTC-4).
-   */
+  /** Called when a tab is selected: by pointer or by a next or previous command (RTC-2, RTC-3). */
   onSelect: (level: Level, id: string) => void
   /** Called to close a tab; a close button shows only when this is given (RTC-6). */
   onClose?: (level: Level, id: string) => void
@@ -72,11 +67,16 @@ export type TabControlProps = {
 const defaultAnnounceMove = (label: string, position: number, total: number): string =>
   `Moved ${label} to position ${position} of ${total}`
 
-const MOVES: Partial<Record<TabCommand, Direction>> = {
-  moveLeft: 'left',
-  moveRight: 'right',
-  moveUp: 'up',
-  moveDown: 'down'
+/** The commands that act on the selected tab of a level: which level, which way, select or move. */
+const STEPS: Partial<Record<TabCommand, { level: Level; delta: Delta; move: boolean }>> = {
+  previousOuter: { level: 'outer', delta: -1, move: false },
+  nextOuter: { level: 'outer', delta: 1, move: false },
+  previousInner: { level: 'inner', delta: -1, move: false },
+  nextInner: { level: 'inner', delta: 1, move: false },
+  moveOuterPrevious: { level: 'outer', delta: -1, move: true },
+  moveOuterNext: { level: 'outer', delta: 1, move: true },
+  moveInnerPrevious: { level: 'inner', delta: -1, move: true },
+  moveInnerNext: { level: 'inner', delta: 1, move: true }
 }
 
 /** Pointer travel from the press, in px, before a press on a tab becomes a drag (RTC-15). */
@@ -89,9 +89,20 @@ type Pending = { level: Level; id: string; toIndex: number; order: string }
 
 const orderKey = (row: readonly TabNode[]): string => JSON.stringify(row.map((t) => t.id))
 
-const DIRECTIONS: readonly string[] = ['left', 'right', 'up', 'down']
+// Scrolls only the row: scrollIntoView would also scroll the containers around the control.
+function scrollIntoRow(list: HTMLElement, item: HTMLElement): void {
+  const l = list.getBoundingClientRect()
+  const r = item.getBoundingClientRect()
+  // How far to scroll so [start, end] shows within [min, max]; an item that is too long shows its start.
+  const shift = (start: number, end: number, min: number, max: number): number =>
+    start < min ? start - min : end > max ? Math.min(end - max, start - min) : 0
+  const left = l.left + list.clientLeft
+  const top = l.top + list.clientTop
+  list.scrollLeft += shift(r.left, r.right, left, left + list.clientWidth)
+  list.scrollTop += shift(r.top, r.bottom, top, top + list.clientHeight)
+}
 
-// Presentational two-level tab control (RTC-1..RTC-13). The parent owns all state; keys are
+// Presentational two-level tab control (RTC-1..RTC-21). The parent owns all state; keys are
 // resolved only through the keymap; orientation is read from CSS custom properties.
 export function TabControl({
   tabs,
@@ -100,6 +111,7 @@ export function TabControl({
   outerLabel,
   innerLabel,
   keymap,
+  wrap = false,
   className,
   children,
   onSelect,
@@ -113,10 +125,11 @@ export function TabControl({
   const outerRef = useRef<HTMLDivElement>(null)
   const innerRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
-  const keyActivation = useRef(false)
   const press = useRef<Press | null>(null)
   const suppressClick = useRef(false)
   const pendingMove = useRef<Pending | null>(null)
+  /** Per level, the selection its row last scrolled to. */
+  const shownSelection = useRef<Record<Level, string | null>>({ outer: null, inner: null })
   const announcerRef = useRef<HTMLDivElement>(null)
   const [drag, setDragState] = useState<Drag | null>(null)
   // The latest drag, readable by a pointerup that arrives before React re-renders.
@@ -141,6 +154,18 @@ export function TabControl({
     }
   }
 
+  function tabElement(level: Level, id: string): HTMLElement | null {
+    return (
+      rootRef.current?.querySelector<HTMLElement>(`[id="${CSS.escape(tabId(level, id))}"]`) ?? null
+    )
+  }
+
+  function cancelDrag(): void {
+    if (press.current?.dragging) suppressClick.current = true
+    press.current = null
+    setDrag(null)
+  }
+
   // RTC-9: read on every render and write straight to the DOM, so aria-orientation follows the
   // stylesheet without a state round trip.
   useLayoutEffect(() => {
@@ -149,10 +174,9 @@ export function TabControl({
     innerRef.current?.setAttribute('aria-orientation', next.inner)
   })
 
-  // RTC-17, RTC-18: a reported move waits, across unrelated renders, until its row's order changes,
-  // so a parent may apply it later. Then only if the row shows the move is the moved tab refocused
-  // and the move announced; a parent that ignores or alters it gets neither. A newer move or a
-  // pointerdown replaces it.
+  // RTC-18: a reported move waits, across unrelated renders, until its row's order changes,
+  // so a parent may apply it later. Then the move is announced only if the row shows it; a
+  // parent that ignores or alters it gets no announcement. A newer move or a pointerdown replaces it.
   useLayoutEffect(() => {
     const pending = pendingMove.current
     if (pending === null) return
@@ -161,12 +185,29 @@ export function TabControl({
     pendingMove.current = null
     const tab = row[pending.toIndex]
     if (tab?.id !== pending.id) return
-    const el = tabElement(pending.level, pending.id)
-    if (el && document.activeElement !== el) el.focus()
     // A fresh node each time, so an identical message is announced again.
     const message = document.createElement('span')
     message.textContent = announceMove(tab.label, pending.toIndex + 1, row.length)
     announcerRef.current?.replaceChildren(message)
+  })
+
+  // RTC-21: a row scrolls to its selected tab when that selection changes, and only then, so a row the user
+  // has scrolled stays put.
+  useLayoutEffect(() => {
+    const show = (level: Level, list: HTMLElement | null, id: string | null, key: string): void => {
+      if (shownSelection.current[level] === key) return
+      const item = id === null ? null : tabElement(level, id)?.parentElement
+      if (id !== null && !item) return
+      shownSelection.current[level] = key
+      if (list && item) scrollIntoRow(list, item)
+    }
+    show('outer', outerRef.current, selectedOuterId, JSON.stringify([selectedOuterId]))
+    show(
+      'inner',
+      innerRef.current,
+      selectedInnerId,
+      JSON.stringify([selectedOuterId, selectedInnerId])
+    )
   })
 
   // A drag ends when its tab leaves the row (removed by the parent, or the inner row swapped).
@@ -194,135 +235,49 @@ export function TabControl({
     return () => window.removeEventListener('keydown', onKey, true)
   }, [dragActive])
 
-  function tabElement(level: Level, id: string): HTMLElement | null {
-    return (
-      rootRef.current?.querySelector<HTMLElement>(`[id="${CSS.escape(tabId(level, id))}"]`) ?? null
-    )
-  }
-
-  function enter(region: RegionId): void {
-    if (region === 'panel') {
-      panelRef.current?.focus()
-      return
-    }
-    const row = rows[region]
-    const target = row.find((t) => t.id === selected[region]) ?? row[0]
-    if (target) focusTab(region, target.id)
-  }
-
-  // A movement command lands on a tab: focus it first, then report it when it is not selected
-  // (RTC-4). The parent re-rendering the inner row leaves focus where it is.
-  function focusTab(level: Level, id: string): void {
-    tabElement(level, id)?.focus()
-    if (selected[level] !== id) onSelect(level, id)
-  }
-
-  function regionRects(): Region[] {
-    const out: Region[] = []
-    const add = (id: RegionId, el: HTMLElement | null): void => {
-      if (el) out.push({ id, rect: el.getBoundingClientRect() })
-    }
-    add('outer', outerRef.current)
-    add('inner', innerRef.current)
-    add('panel', panelRef.current)
-    return out
-  }
-
-  // The source rectangle is the row's extent along the movement axis and the focused tab's extent
-  // across it, so a stretched row still leads to the region beside the tab; the panel uses its own.
-  function moveToRegion(from: RegionId, direction: Direction, tab?: HTMLElement): void {
-    const all = regionRects()
-    const region = all.find((r) => r.id === from)
-    if (!region) return
-    let rect = region.rect
-    if (tab) {
-      const t = tab.getBoundingClientRect()
-      rect =
-        direction === 'left' || direction === 'right'
-          ? { left: rect.left, right: rect.right, top: t.top, bottom: t.bottom }
-          : { top: rect.top, bottom: rect.bottom, left: t.left, right: t.right }
-    }
-    const source = { id: from, rect }
-    const candidates = all.filter(
-      (r) => r.id !== from && (r.id === 'panel' || rows[r.id as Level].length > 0)
-    )
-    const target = regionInDirection(source.rect, candidates, direction)
-    if (target) enter(target.id as RegionId)
-  }
-
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     const target = event.target as HTMLElement
-    const panel = panelRef.current
-    const onPanel = target === panel
-    const level = target.dataset.level as Level | undefined
-    const isTab = target.getAttribute('role') === 'tab' && level !== undefined
-    if (!onPanel && !isTab) return
+    // RTC-5: only the panel element itself and elements that opt in; other content keeps its keys.
+    if (target !== panelRef.current && !target.hasAttribute('data-normal-mode')) return
     // RTC-5: a control nested in the panel handles its own keys.
     if (target.closest('.tab-control') !== rootRef.current) return
-    // A native button turns Enter/Space into a click; only the keymap may select by key (RTC-8).
-    if (isTab && (event.key === 'Enter' || event.key === ' ')) keyActivation.current = true
 
     const command = resolveCommand(
       keymap === undefined ? mergeKeymap() : mergeKeymap(keymap),
       chordOf(event.nativeEvent)
     )
     if (command === null) return
-    // Reordering is opt-in (RTC-14): without onReorder a move chord is left alone.
-    const move = MOVES[command]
-    if (move !== undefined && (onReorder === undefined || !isTab)) return
-    const isDirection = DIRECTIONS.includes(command)
-    if (onPanel && !isDirection) return
-    event.preventDefault()
 
-    if (onPanel) {
-      moveToRegion('panel', command as Direction)
+    // RTC-20: a command that cannot act returns before preventDefault.
+    const step = STEPS[command]
+    if (step === undefined) {
+      const active = activeTab(selectedOuterId, selectedInnerId, innerTabs)
+      const tab = active && rows[active.level].find((t) => t.id === active.id)
+      if (!active || !tab) return
+      if (command === 'close' && onClose && tab.closable) {
+        event.preventDefault()
+        onClose(active.level, active.id)
+      } else if (command === 'add' && onAdd) {
+        event.preventDefault()
+        onAdd(active.level)
+      }
       return
     }
-    const lvl = level as Level
-    const row = rows[lvl]
-    const id = target.dataset.id as string
-    const index = row.findIndex((t) => t.id === id)
 
-    switch (command) {
-      case 'left':
-      case 'right':
-      case 'up':
-      case 'down': {
-        const orientation = readOrientations()[lvl]
-        const result = navigate(command, orientation, index, row.length)
-        if (result.kind === 'tab') focusTab(lvl, row[result.index].id)
-        else moveToRegion(lvl, command, target)
-        break
-      }
-      case 'first':
-        if (row[0]) focusTab(lvl, row[0].id)
-        break
-      case 'last':
-        if (row.length > 0) focusTab(lvl, row[row.length - 1].id)
-        break
-      case 'activate':
-        onSelect(lvl, id)
-        break
-      case 'close':
-        if (onClose && row[index]?.closable) closeTab(lvl, id)
-        break
-      case 'add':
-        onAdd?.(lvl)
-        break
-      case 'moveLeft':
-      case 'moveRight':
-      case 'moveUp':
-      case 'moveDown': {
-        if (move === undefined) break
-        const toIndex = reorderTarget(
-          row.map((t) => t.id),
-          id,
-          move,
-          readOrientations()[lvl]
-        )
-        if (toIndex !== null) reorder(lvl, id, toIndex)
-        break
-      }
+    const { level, delta, move } = step
+    const ids = rows[level].map((t) => t.id)
+    const id = selected[level]
+    if (id === null || !ids.includes(id)) return
+    // Reordering is opt-in (RTC-14): without onReorder a move chord is left alone.
+    if (move && onReorder === undefined) return
+    // Prevented even when the command stops at the end of the row (RTC-19).
+    event.preventDefault()
+    if (move) {
+      const toIndex = reorderTarget(ids, id, delta, wrap)
+      if (toIndex !== null) reorder(level, id, toIndex)
+    } else {
+      const next = stepSelection(ids, id, delta, wrap)
+      if (next !== null) onSelect(level, next)
     }
   }
 
@@ -382,14 +337,7 @@ export function TabControl({
     else cancelDrag()
   }
 
-  function cancelDrag(): void {
-    if (press.current?.dragging) suppressClick.current = true
-    press.current = null
-    setDrag(null)
-  }
-
   function handlePointerDown(level: Level, id: string, event: PointerEvent<HTMLElement>): void {
-    keyActivation.current = false
     suppressClick.current = false
     pendingMove.current = null
     press.current =
@@ -438,33 +386,11 @@ export function TabControl({
     setDrag(null)
     // Recomputed from the release itself, against the row as it is now.
     const drop = locate(level, id, event)
-    tabElement(level, id)?.focus()
     if (drop?.toIndex != null) reorder(level, id, drop.toIndex)
-  }
-
-  function closeTab(level: Level, id: string): void {
-    const item = tabElement(level, id)?.parentElement
-    const held = item?.contains(document.activeElement) === true
-    if (held) {
-      const next = selectionAfterClose(
-        rows[level].map((t) => t.id),
-        id
-      )
-      if (next !== null) tabElement(level, next)?.focus()
-    }
-    onClose?.(level, id)
-  }
-
-  function handleFocus(event: React.FocusEvent<HTMLDivElement>): void {
-    const target = event.target as HTMLElement
-    if (target.getAttribute('role') === 'tab') {
-      target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-    }
   }
 
   function renderRow(level: Level, ref: React.RefObject<HTMLDivElement | null>): JSX.Element {
     const row = rows[level]
-    const stop = row.find((t) => t.id === selected[level]) ?? row[0]
     const label = level === 'outer' ? outerLabel : innerLabel
     return (
       <div
@@ -472,6 +398,10 @@ export function TabControl({
         role="tablist"
         aria-label={label}
         className={`tab-control__list tab-control__list--${level}`}
+        // RTC-12: nothing in a row takes focus. The explicit -1 keeps the browser from making an
+        // overflowing row a tab stop, and preventing mousedown keeps a press from moving focus.
+        tabIndex={-1}
+        onMouseDown={(event) => event.preventDefault()}
         onPointerMove={(event) => handlePointerMove(level, event)}
         onPointerUp={(event) => handlePointerUp(level, event)}
         onPointerCancel={cancelDrag}
@@ -492,11 +422,9 @@ export function TabControl({
                 role="tab"
                 id={tabId(level, tab.id)}
                 className="tab-control__tab"
-                data-level={level}
-                data-id={tab.id}
                 aria-selected={isSelected}
                 aria-controls={panelId}
-                tabIndex={tab === stop ? 0 : -1}
+                tabIndex={-1}
                 onPointerDown={(event) => handlePointerDown(level, tab.id, event)}
                 onClick={() => {
                   // A drag that ended or was cancelled on this tab is not a click (RTC-15).
@@ -504,7 +432,7 @@ export function TabControl({
                     suppressClick.current = false
                     return
                   }
-                  if (!keyActivation.current) onSelect(level, tab.id)
+                  onSelect(level, tab.id)
                 }}
               >
                 {tab.label}
@@ -515,7 +443,7 @@ export function TabControl({
                   className="tab-control__close"
                   tabIndex={-1}
                   aria-label={`Close ${tab.label}`}
-                  onClick={() => closeTab(level, tab.id)}
+                  onClick={() => onClose(level, tab.id)}
                 >
                   <span aria-hidden="true">×</span>
                 </button>
@@ -527,6 +455,7 @@ export function TabControl({
           <button
             type="button"
             className="tab-control__add"
+            tabIndex={-1}
             aria-label={`Add tab to ${label}`}
             onClick={() => onAdd(level)}
           >
@@ -556,16 +485,6 @@ export function TabControl({
       className={className ? `tab-control ${className}` : 'tab-control'}
       data-testid="tab-control"
       onKeyDown={handleKeyDown}
-      onKeyUp={() => {
-        // Space clicks after keyup, so clear once that click has been dispatched.
-        setTimeout(() => {
-          keyActivation.current = false
-        })
-      }}
-      onBlur={() => {
-        keyActivation.current = false
-      }}
-      onFocus={handleFocus}
     >
       {renderRow('outer', outerRef)}
       {renderRow('inner', innerRef)}
@@ -573,7 +492,7 @@ export function TabControl({
         ref={panelRef}
         id={panelId}
         role="tabpanel"
-        tabIndex={-1}
+        tabIndex={0}
         aria-labelledby={labelledBy}
         className="tab-control__panel"
       >

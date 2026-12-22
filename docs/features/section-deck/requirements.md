@@ -51,30 +51,62 @@ in [description](description.md).
 ## Navigation
 
 - **RSD-9 (event) — Reveal from spine.** When the user activates a spine, the section deck shall
-  scroll to the offset at which that section rests, clamped to the scroll range, and move focus to the deck.
+  scroll to the offset at which that section rests, clamped to the scroll range, make it the focused
+  section and move focus to its section element.
 - **RSD-10 (state) — Collapsed content is inert.** While a section is collapsed, the section deck
   shall keep its body and resize handle out of the focus order and closed to pointer input; its spine remains operable.
-- **RSD-14 (complex) — Keyboard scroll.** While the deck itself is the target of a key press, when
-  the key resolves to `scrollLeft` or `scrollRight`, the section deck shall scroll smoothly in that
-  direction within its scroll range and consume the key, also at the end of the range. The scroll
-  shall cover at least 40px, also when the key is released sooner (unless RSD-17 ends it first), and
-  shall continue while the key is held until the key is released. A repeat of a held key shall be
-  consumed and neither restart nor step the scroll. A key is identified by the physical key, so a
-  modifier or Caps Lock changing the character it yields does not change which key is held. Whatever
-  the key, the section deck shall leave unhandled a key pressed with any other target.
-- **RSD-15 (ubiquitous) — Configurable keymap.** The section deck shall resolve both scroll
-  commands through a keymap merged over the default keymap per command, such that a supplied
-  command replaces its default chords, an empty binding disables the command, and a key with no
-  command is left unhandled and not prevented.
-
+- **RSD-18 (ubiquitous) — One focused section.** The section deck shall have exactly one focused
+  section whenever it has any section, initially the first, and shall keep the same section focused,
+  by id, when it renders again.
+- **RSD-19 (ubiquitous) — Roving tab stop.** The section deck shall make the focused section's
+  element a tab stop, shall keep every other section element focusable but out of the tab order, and
+  shall not make the deck's root element a tab stop.
+- **RSD-20 (ubiquitous) — Normal mode.** The section deck shall mark every section element with the
+  attribute `data-normal-mode`, so that an enclosing tab control accepts keys from it (RTC-5).
+- **RSD-21 (complex) — Move focus by keyboard.** While a section element of the deck is the target of
+  a key press, when the key resolves to `focusPrevious` or `focusNext`, the section deck shall make
+  the section before or after the focused section the focused section, reveal it by scrolling as in
+  RSD-9, also when it is collapsed, then move focus to its section element, and consume the key. It
+  shall do so once per key event, repeats of a held key included.
+- **RSD-22 (complex) — Stop or wrap at the ends.** While `wrap` is `false`, which is the default, when
+  a focus command would pass the first or last section, the section deck shall leave the focused
+  section unchanged and consume the key; while `wrap` is `true`, it shall continue from the other end,
+  except that in a deck of one section it shall leave the focused section unchanged and consume the
+  key.
+- **RSD-23 (event) — Adopt the section that focus enters.** When focus enters a section, on its
+  element or anything inside it and by any means, the section deck shall make that section the
+  focused section and leave focus where it is.
+- **RSD-25 (event) — Click focuses the section.** When the user clicks a part of a section that is
+  not in an element that can take focus, the section deck shall move focus to the section element,
+  also when the section's content overflows: the deck's own content scroller shall not take focus
+  from a click. Selecting text with the mouse shall keep working.
+- **RSD-24 (event) — Focused section removed.** When the focused section is removed, the section deck
+  shall make the section now at its index the focused section, or the last section when there is none
+  at that index. If the removed section's element or anything inside it had focus, the section deck
+  shall reveal the new focused section by scrolling as in RSD-9, then move focus to its element;
+  otherwise it shall leave focus where it is and not scroll.
+- **RSD-14 (complex) — Keyboard scroll.** While a section element of the deck is the target of a key
+  press, when the key resolves to `scrollLeft` or `scrollRight`, the section deck shall scroll
+  smoothly in that direction within its scroll range and consume the key, also at the end of the
+  range. The scroll shall cover at least 40px, also when the key is released sooner (unless RSD-17
+  ends it first), and shall continue while the key is held until the key is released. A repeat of a
+  held key shall be consumed and neither restart nor step the scroll. A key is identified by the
+  physical key, so a modifier or Caps Lock changing the character it yields does not change which
+  key is held. Whatever the key, the section deck shall leave unhandled a key pressed with any other
+  target, such as an element inside a section or a section of a nested deck.
+- **RSD-15 (ubiquitous) — Configurable keymap.** The section deck shall resolve its focus and scroll
+  commands through a keymap merged over the default keymap per command, such that a supplied command
+  replaces its default chords, an empty binding disables the command, and a key with no command is
+  left unhandled, neither prevented nor stopped. The default keymap shall bind `focusPrevious` to
+  `h` and `focusNext` to `l`, and shall leave `scrollLeft` and `scrollRight` unbound.
 - **RSD-16 (complex) — Latest key wins.** While a keyboard scroll is under way, when the user
   presses the other scroll key, the section deck shall scroll in that direction instead. When the
   user releases the key that drives the scroll while another scroll key is still held, the section
   deck shall afterwards scroll in the direction of the most recently pressed key still held. The
   release of any other key shall not affect the scroll.
-- **RSD-17 (complex) — Keyboard scroll stops.** While a keyboard scroll is under way, when the deck
-  loses focus or the scroll reaches the end of the scroll range in its direction, the section deck
-  shall stop it at once, whatever keys are held.
+- **RSD-17 (complex) — Keyboard scroll stops.** While a keyboard scroll is under way, when the
+  section element that has focus loses it, also to another section, or the scroll reaches the end of
+  the scroll range in its direction, the section deck shall stop it at once, whatever keys are held.
 
 ## Theming and boundaries
 
@@ -86,13 +118,17 @@ in [description](description.md).
   group, each section as a region named by its title, each spine and pin toggle as a named button,
   and each resize handle as a named separator carrying its current, minimum and maximum width.
 - **RSD-13 (ubiquitous) — Electron-free and controlled.** The section deck shall hold no section,
-  width or pinned state of its own, shall report every change through a callback, and shall not
-  access Electron or IPC.
+  width or pinned state of its own, shall report every change to them through a callback, shall keep
+  the focused section as internal state, and shall not access Electron or IPC.
 
 ## Open seeds (not yet specified)
 
 - **Configurable keymap** for revealing, pinning and resizing (see the
   [Tab control](../tab-control/description.md) keymap model).
+- **Vertical scroll by keyboard**: `j` and `k` scrolling the focused section's content. Both keys are
+  unbound until then.
+- **Insert mode** that hands keys to the focused section's content, entered with `i`, which is unbound
+  until then.
 - **Configurable fade distance** (fixed at twice the spine width for now).
 - **Reordering, adding and closing sections.**
 - **Vertical decks** and **right-to-left** layouts.

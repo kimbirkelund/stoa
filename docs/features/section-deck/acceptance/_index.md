@@ -25,3 +25,11 @@ wiring only.
 | RSD-15      | Unit        | `src/shared/sections.test.ts` (`resolveDeckCommand`); wiring in component            |
 | RSD-16      | Component   | `SectionDeck.stories.tsx`                                                            |
 | RSD-17      | Component   | `SectionDeck.stories.tsx`                                                            |
+| RSD-18      | Unit        | `src/shared/sections.test.ts` (focused id after a list change); wiring in component  |
+| RSD-19      | Component   | `SectionDeck.stories.tsx`                                                            |
+| RSD-20      | Component   | `SectionDeck.stories.tsx` (deck inside a tab control)                                |
+| RSD-21      | Unit        | `src/shared/sections.test.ts` (`focusTarget`); reveal and focus in component         |
+| RSD-22      | Unit        | `src/shared/sections.test.ts` (`focusTarget`); wiring in component                   |
+| RSD-23      | Component   | `SectionDeck.stories.tsx`                                                            |
+| RSD-24      | Unit        | `src/shared/sections.test.ts` (focused id on removal); reveal and focus in component |
+| RSD-25      | Component   | `SectionDeck.stories.tsx`                                                            |

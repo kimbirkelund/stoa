@@ -117,6 +117,20 @@ const leftsOf = (root: HTMLElement): number[] => {
 const focusSection = (root: HTMLElement, id: string): void =>
   sectionOf(root, id).focus({ preventScroll: true })
 
+// Section `id` has DOM focus and is the deck's only tab stop (RSD-18, RSD-19).
+async function expectFocused(root: HTMLElement, id: string): Promise<void> {
+  await waitFor(() => expect(tabStopsOf(root)).toEqual([id]))
+  await expect(sectionOf(root, id)).toHaveFocus()
+}
+
+// Ids of the outer deck's sections in the tab order; a nested deck's are not among them.
+const tabStopsOf = (root: HTMLElement): (string | undefined)[] =>
+  [
+    ...deckOf(root).querySelectorAll<HTMLElement>(
+      ':scope > * > .section-deck__section[tabindex="0"]'
+    )
+  ].map((el) => el.dataset.id)
+
 const spineOf = (root: HTMLElement, id: string): HTMLElement =>
   sectionOf(root, id).querySelector('.section-deck__spine') as HTMLElement
 
@@ -346,7 +360,8 @@ export const NoResizeWithoutCallback: Story = {
   }
 }
 
-// RSD-9 — activating a spine, by pointer or by key, scrolls its section back to rest fully visible.
+// RSD-9 — activating a spine, by pointer or by key, scrolls its section back to rest fully visible and
+// focuses its element.
 export const RevealsFromSpine: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
@@ -355,14 +370,14 @@ export const RevealsFromSpine: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Show Beta' }))
     await waitFor(() => expect(deck.scrollLeft).toBe(260))
     await expect(leftsOf(canvasElement)).toEqual([0, 40, 340, 640])
-    await expect(sectionOf(canvasElement, 'b')).toHaveFocus()
+    await expectFocused(canvasElement, 'b')
 
     await scrollDeck(canvasElement, 500)
     canvas.getByRole('button', { name: 'Show Beta' }).focus()
     await userEvent.keyboard('{Enter}')
     await waitFor(() => expect(deck.scrollLeft).toBe(260))
     await expect(leftsOf(canvasElement)).toEqual([0, 40, 340, 640])
-    await expect(sectionOf(canvasElement, 'b')).toHaveFocus()
+    await expectFocused(canvasElement, 'b')
     await scrollDeck(canvasElement, 0)
   }
 }
@@ -462,10 +477,9 @@ export const NoSections: Story = {
 
 const tabSelect = fn()
 
-// The deck as the content of a tab control's panel: it fills the panel and scrolls inside it, and
-// keys pressed in the deck are left to it.
+// The deck as the content of a tab control's panel: it fills the panel and scrolls inside it,
+// keeps the keys it has commands for, and leaves the tab control its chords.
 export const InsideTabControl: Story = {
-  args: { keymap: scrollKeymap },
   render: (args) => (
     <TabControl
       tabs={[
@@ -476,7 +490,8 @@ export const InsideTabControl: Story = {
             { id: 'v1', label: 'Work' },
             { id: 'v2', label: 'Review' }
           ]
-        }
+        },
+        { id: 'p2', label: 'Project two', tabs: [] }
       ]}
       selectedOuterId="p1"
       selectedInnerId="v1"
@@ -515,17 +530,16 @@ export const InsideTabControl: Story = {
       'aria-valuenow',
       '316'
     )
-    // RSD-14: with a section focused, the tab control leaves the keys to the deck, which
-    // scrolls.
+    // RSD-21: with a section focused, l moves section focus and the tab control does not react.
     tabSelect.mockClear()
-    focusSection(canvasElement, 'a')
+    focusSection(canvasElement, 'b')
     await userEvent.keyboard('l')
-    await waitFor(() => expect(deck.scrollLeft).toBe(440))
-    await expect(sectionOf(canvasElement, 'a')).toHaveFocus()
-    await userEvent.keyboard('{ArrowRight}')
-    await waitFor(() => expect(deck.scrollLeft).toBe(480))
+    await expectFocused(canvasElement, 'c')
     await expect(tabSelect).not.toHaveBeenCalled()
-    await expect(sectionOf(canvasElement, 'a')).toHaveFocus()
+    // RSD-20: the tab control's own chord, unknown to the deck, reaches it from the section.
+    await userEvent.keyboard('{Shift>}L{/Shift}')
+    await expect(tabSelect.mock.calls).toEqual([['outer', 'p2']])
+    await expectFocused(canvasElement, 'c')
     await scrollDeck(canvasElement, 0)
   }
 }
@@ -539,6 +553,11 @@ function pressed(target: HTMLElement, key: string): boolean {
   target.dispatchEvent(event)
   target.dispatchEvent(new KeyboardEvent('keyup', { key, code, bubbles: true, cancelable: true }))
   return event.defaultPrevented
+}
+
+// Lets the deck's animation run: a keyboard scroll under way moves it on every frame.
+async function frames(count: number): Promise<void> {
+  for (let i = 0; i < count; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
 }
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
@@ -716,45 +735,298 @@ export const ResumesHeldKey: Story = {
   }
 }
 
-// RSD-14 — a key pressed on anything inside the deck is not the deck's: the button and the pin
-// toggle see it unprevented, and the resize handle keeps it for itself; the deck does not scroll.
+// RSD-14 — a key pressed on anything inside a section is not the deck's, whether it is bound to
+// moving focus or to scrolling: it comes back unprevented, focus stays and the deck does not scroll.
 export const IgnoresKeysFromInside: Story = {
-  args: { keymap: scrollKeymap },
+  args: { keymap: { scrollLeft: ['a'], scrollRight: ['d'] } },
   play: async ({ canvas, canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
-    const button = canvas.getByRole('button', { name: 'Gamma action' })
-    button.focus()
-    await userEvent.keyboard('l')
-    await expect(pressed(button, 'l')).toBe(false)
-    await expect(deck.scrollLeft).toBe(0)
-    const pin = canvas.getByRole('button', { name: 'Pin Beta' })
-    pin.focus()
-    await userEvent.keyboard('l')
-    await expect(pressed(pin, 'l')).toBe(false)
-    await expect(deck.scrollLeft).toBe(0)
-    const handle = canvas.getByRole('separator', { name: 'Resize Beta' })
-    handle.focus()
-    await userEvent.keyboard('l')
-    await expect(pressed(handle, 'l')).toBe(false)
-    await expect(deck.scrollLeft).toBe(0)
+    const inside = [
+      { element: canvas.getByRole('button', { name: 'Gamma action' }), section: 'c' },
+      { element: canvas.getByRole('button', { name: 'Pin Beta' }), section: 'b' },
+      { element: canvas.getByRole('separator', { name: 'Resize Beta' }), section: 'b' }
+    ]
+    for (const { element, section } of inside) {
+      element.focus({ preventScroll: true })
+      for (const key of ['h', 'l', 'd']) {
+        await userEvent.keyboard(key)
+        await expect(pressed(element, key)).toBe(false)
+      }
+      await frames(3)
+      await expect(element).toHaveFocus()
+      await expect(tabStopsOf(canvasElement)).toEqual([section])
+      await expect(deck.scrollLeft).toBe(0)
+    }
   }
 }
 
 // RSD-15 — a keymap replaces a command's chords and can disable one; keys with no command stay
 // unprevented.
 export const CustomKeymap: Story = {
-  args: { keymap: { focusPrevious: [], focusNext: [], scrollRight: ['d'], scrollLeft: [] } },
+  args: { keymap: { focusPrevious: [], focusNext: ['n'], scrollRight: ['d'] } },
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
     focusSection(canvasElement, 'a')
+    await userEvent.keyboard('n')
+    await expectFocused(canvasElement, 'b')
+    await expect(deck.scrollLeft).toBe(260)
     await userEvent.keyboard('d')
-    await waitFor(() => expect(deck.scrollLeft).toBe(40))
-    await userEvent.keyboard('l')
-    await userEvent.keyboard('{ArrowRight}')
-    await pause(250)
-    await expect(deck.scrollLeft).toBe(40)
-    await expect(pressed(sectionOf(canvasElement, 'a'), 'h')).toBe(false)
-    await expect(deck.scrollLeft).toBe(40)
+    await waitFor(() => expect(deck.scrollLeft).toBe(300))
+    for (const key of ['h', 'l', 'ArrowLeft', 'ArrowRight']) {
+      await expect(pressed(sectionOf(canvasElement, 'b'), key)).toBe(false)
+    }
+    await frames(3)
+    await expectFocused(canvasElement, 'b')
+    await expect(deck.scrollLeft).toBe(300)
     await scrollDeck(canvasElement, 0)
+  }
+}
+
+// Dispatches a repeat of a held key where focus is.
+function repeatKey(key: string): KeyboardEvent {
+  const code = `Key${key.toUpperCase()}`
+  const init = { key, code, repeat: true, bubbles: true, cancelable: true }
+  const event = new KeyboardEvent('keydown', init)
+  document.activeElement?.dispatchEvent(event)
+  return event
+}
+
+// RSD-18, RSD-19, RSD-21 — the first section is focused to begin with and the only tab stop; l and h
+// move focus one section on or back, once per key event, repeats included.
+export const MovesFocusByKey: Story = {
+  play: async ({ canvasElement, userEvent }) => {
+    await expect(deckOf(canvasElement)).not.toHaveAttribute('tabindex')
+    await expect(tabStopsOf(canvasElement)).toEqual(['a'])
+    focusSection(canvasElement, 'a')
+    await userEvent.keyboard('l')
+    await expectFocused(canvasElement, 'b')
+    await expect(repeatKey('l').defaultPrevented).toBe(true)
+    await expectFocused(canvasElement, 'c')
+    await expect(repeatKey('l').defaultPrevented).toBe(true)
+    await expectFocused(canvasElement, 'd')
+    await userEvent.keyboard('h')
+    await expectFocused(canvasElement, 'c')
+    await expect(repeatKey('h').defaultPrevented).toBe(true)
+    await expectFocused(canvasElement, 'b')
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-22 — without wrap, focus stops at both ends and the key is still consumed.
+export const FocusStopsAtEnds: Story = {
+  play: async ({ canvasElement }) => {
+    focusSection(canvasElement, 'a')
+    await expect(pressed(sectionOf(canvasElement, 'a'), 'h')).toBe(true)
+    await expectFocused(canvasElement, 'a')
+    focusSection(canvasElement, 'd')
+    await expect(pressed(sectionOf(canvasElement, 'd'), 'l')).toBe(true)
+    await expectFocused(canvasElement, 'd')
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-22 — with wrap, focus goes on from the other end, revealing the section there.
+export const FocusWraps: Story = {
+  args: { wrap: true },
+  play: async ({ canvasElement, userEvent }) => {
+    const deck = deckOf(canvasElement)
+    focusSection(canvasElement, 'a')
+    await userEvent.keyboard('h')
+    await expectFocused(canvasElement, 'd')
+    await expect(deck.scrollLeft).toBe(500)
+    await userEvent.keyboard('l')
+    await expectFocused(canvasElement, 'a')
+    await expect(deck.scrollLeft).toBe(0)
+  }
+}
+
+// RSD-21 — moving focus reveals the section: one beyond the right edge is scrolled in, a collapsed
+// one is opened.
+export const FocusReveals: Story = {
+  play: async ({ canvasElement, userEvent }) => {
+    const deck = deckOf(canvasElement)
+    await expect(leftsOf(canvasElement)[3]).toBeGreaterThanOrEqual(deck.clientWidth)
+    focusSection(canvasElement, 'c')
+    await expect(deck.scrollLeft).toBe(0)
+    await userEvent.keyboard('l')
+    await expectFocused(canvasElement, 'd')
+    await expect(leftsOf(canvasElement)[3]).toBe(deck.clientWidth - 300)
+
+    const alpha = sectionOf(canvasElement, 'a')
+    await expect(alpha).toHaveAttribute('data-collapsed', 'true')
+    focusSection(canvasElement, 'b')
+    await userEvent.keyboard('h')
+    await expectFocused(canvasElement, 'a')
+    await expect(alpha).not.toHaveAttribute('data-collapsed')
+    await expect(alpha.querySelector('.section-deck__body')).not.toHaveAttribute('inert')
+    await expect(leftsOf(canvasElement)).toEqual([0, 300, 600, 900])
+  }
+}
+
+// RSD-23 — a click on a control in a section makes that section the focused one and leaves focus on
+// the control.
+export const ContentFocusAdoptsSection: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const action = canvas.getByRole('button', { name: 'Gamma action' })
+    await userEvent.click(action)
+    await waitFor(() => expect(tabStopsOf(canvasElement)).toEqual(['c']))
+    await expect(action).toHaveFocus()
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// The browser's own pointer, which the story tests can drive: only it shows what a click focuses.
+// Outside the tests, as in the showcase, there is none, and the simulated one stands in so that the
+// story still plays; it picks what to focus by its own rules and so proves nothing about RSD-25.
+async function pointerOr<T>(simulated: T): Promise<T | typeof import('vitest/browser').userEvent> {
+  if (!('__vitest_browser__' in window)) return simulated
+  return (await import('vitest/browser')).userEvent
+}
+
+// RSD-25 — a click on plain text focuses the section element, also when the content overflows, so
+// the deck's keys work from there; text can still be selected with the mouse.
+export const ClickFocusesSection: Story = {
+  args: {
+    sections: sections.map((s) => ({
+      ...s,
+      content: (
+        <div style={{ height: 900 }}>
+          <p>{s.title} text</p>
+        </div>
+      )
+    }))
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const pointer = await pointerOr(userEvent)
+    const words = canvas.getByText('Beta text')
+    const scroller = words.closest('.section-deck__content') as HTMLElement
+    await expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
+    await pointer.click(words)
+    await expectFocused(canvasElement, 'b')
+    await pointer.tripleClick(words)
+    await expect(getSelection()?.toString().trim()).toBe('Beta text')
+    await expectFocused(canvasElement, 'b')
+    await userEvent.keyboard('l')
+    await expectFocused(canvasElement, 'c')
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-17, RSD-21 — moving focus ends a keyboard scroll although its key is still held: the deck stays
+// where the reveal put it.
+export const FocusMoveEndsScroll: Story = {
+  args: { keymap: { scrollLeft: ['a'], scrollRight: ['d'] } },
+  play: async ({ canvasElement, userEvent }) => {
+    const deck = deckOf(canvasElement)
+    focusSection(canvasElement, 'a')
+    await userEvent.keyboard('{d>}')
+    await waitFor(() => expect(deck.scrollLeft).toBeGreaterThan(20))
+    await userEvent.keyboard('l')
+    await expectFocused(canvasElement, 'b')
+    await expect(repeatKey('d').defaultPrevented).toBe(true)
+    await frames(5)
+    await expect(deck.scrollLeft).toBe(260)
+    await userEvent.keyboard('{/d}')
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// A deck whose parent removes sections, from buttons outside it.
+function Removable(props: SectionDeckProps): JSX.Element {
+  const [sections, setSections] = useState(props.sections)
+  return (
+    <>
+      {props.sections.map(({ id, title }) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => setSections((all) => all.filter((s) => s.id !== id))}
+        >
+          Remove {title}
+        </button>
+      ))}
+      <SectionDeck {...props} sections={sections} />
+    </>
+  )
+}
+
+// RSD-24 — the focused section is removed while its element has focus: the section now at its index
+// is revealed and focused. `click()` presses the button without moving focus to it.
+export const RemovesFocusedSection: Story = {
+  render: (args) => <Removable {...args} />,
+  play: async ({ canvas, canvasElement }) => {
+    focusSection(canvasElement, 'b')
+    canvas.getByRole('button', { name: 'Remove Beta' }).click()
+    await expectFocused(canvasElement, 'c')
+    // Three sections are left, 900px in a 700px deck, so the reveal ends at the end of the range.
+    await expect(deckOf(canvasElement).scrollLeft).toBe(200)
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-24 — the same with focus on a control inside the removed section.
+export const RemovesSectionWithFocusInside: Story = {
+  render: (args) => <Removable {...args} />,
+  play: async ({ canvas, canvasElement }) => {
+    canvas.getByRole('button', { name: 'Gamma action' }).focus({ preventScroll: true })
+    canvas.getByRole('button', { name: 'Remove Gamma' }).click()
+    await expectFocused(canvasElement, 'd')
+    await expect(deckOf(canvasElement).scrollLeft).toBe(200)
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-24 — with focus outside the deck, only the tab stop moves: focus and the scroll offset stay.
+export const RemovesSectionWithoutFocus: Story = {
+  render: (args) => <Removable {...args} />,
+  play: async ({ canvas, canvasElement }) => {
+    focusSection(canvasElement, 'b')
+    const outside = canvas.getByRole('button', { name: 'Remove Alpha' })
+    outside.focus()
+    await scrollDeck(canvasElement, 100)
+    canvas.getByRole('button', { name: 'Remove Beta' }).click()
+    await waitFor(() => expect(tabStopsOf(canvasElement)).toEqual(['c']))
+    await expect(outside).toHaveFocus()
+    await expect(deckOf(canvasElement).scrollLeft).toBe(100)
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-14, RSD-22, RSD-23 — focus entering a deck nested in a section makes that section the outer
+// deck's focused one; the inner deck's keys, also at its ends, move nothing in the outer deck.
+export const NestedDeck: Story = {
+  args: {
+    sections: sections.map((s) =>
+      s.id === 'b'
+        ? {
+            ...s,
+            content: (
+              <SectionDeck
+                label="Inner sections"
+                sections={[
+                  { id: 'x', title: 'Inner one', width: 200, content: text('One') },
+                  { id: 'y', title: 'Inner two', width: 200, content: text('Two') }
+                ]}
+              />
+            )
+          }
+        : s
+    )
+  },
+  play: async ({ canvasElement, userEvent }) => {
+    const deck = deckOf(canvasElement)
+    const step = async (key: string, focused: string): Promise<void> => {
+      await userEvent.keyboard(key)
+      await expect(sectionOf(canvasElement, focused)).toHaveFocus()
+      await expect(tabStopsOf(canvasElement)).toEqual(['b'])
+      await expect(deck.scrollLeft).toBe(0)
+    }
+    await expect(tabStopsOf(canvasElement)).toEqual(['a'])
+    focusSection(canvasElement, 'x')
+    await waitFor(() => expect(tabStopsOf(canvasElement)).toEqual(['b']))
+    await step('h', 'x')
+    await step('l', 'y')
+    await step('l', 'y')
+    await step('h', 'x')
   }
 }

@@ -57,8 +57,11 @@ export type SectionDeckProps = {
   /** Called with a section's new width; a resize handle shows only when this is given (RSD-8). */
   onResize?: (id: string, width: number) => void
   /**
-   * Chords for `scrollLeft` and `scrollRight`, merged over the defaults per command: a supplied
-   * command replaces its default chords, an empty array disables it (RSD-15).
+   * Chords per command, merged over the defaults: a supplied command replaces its default chords, an
+   * empty array disables it. The scroll commands have no default chords (RSD-15).
+   * A chord bound to several commands goes to the first of `focusPrevious`, `focusNext`,
+   * `scrollLeft`, `scrollRight`, so reusing `h` and `l` for scrolling means emptying or rebinding the
+   * focus commands.
    */
   keymap?: Partial<DeckKeymap>
 }
@@ -260,7 +263,7 @@ export function SectionDeck({
   function handleDeckKey(event: KeyboardEvent<HTMLElement>): void {
     if (event.target !== event.currentTarget) return
     const command = resolveDeckCommand(chordOf(event.nativeEvent), keymap)
-    if (command === null) return
+    if (command !== 'scrollLeft' && command !== 'scrollRight') return
     // The key is the deck's even at either end of the range.
     event.preventDefault()
     event.stopPropagation()

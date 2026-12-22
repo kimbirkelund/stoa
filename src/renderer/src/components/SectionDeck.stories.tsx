@@ -90,6 +90,15 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+// The scroll commands have no default keys (RSD-15); the scroll stories bind them to these, taking h
+// and l from the focus commands.
+const scrollKeymap: SectionDeckProps['keymap'] = {
+  focusPrevious: [],
+  focusNext: [],
+  scrollLeft: ['h', 'ArrowLeft'],
+  scrollRight: ['l', 'ArrowRight']
+}
+
 const deckOf = (root: HTMLElement): HTMLElement =>
   root.querySelector('[data-testid="section-deck"]') as HTMLElement
 
@@ -452,6 +461,7 @@ const tabSelect = fn()
 // The deck as the content of a tab control's panel: it fills the panel and scrolls inside it, and
 // keys pressed in the deck are left to it.
 export const InsideTabControl: Story = {
+  args: { keymap: scrollKeymap },
   render: (args) => (
     <TabControl
       tabs={[
@@ -532,6 +542,7 @@ const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 // RSD-14 — with the deck focused, a tap on l or h scrolls it 40px, animated, within its range; at
 // the start the key is still consumed; sections lie as when scrolled by any other means.
 export const ScrollsByKey: Story = {
+  args: { keymap: scrollKeymap },
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
     deck.focus()
@@ -559,6 +570,7 @@ export const ScrollsByKey: Story = {
 // RSD-14 — holding a scroll key keeps the deck scrolling; a repeat of the key is consumed and does
 // not step it; releasing stops it where it is.
 export const ScrollsWhileHeld: Story = {
+  args: { keymap: scrollKeymap },
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
     deck.focus()
@@ -589,6 +601,7 @@ export const ScrollsWhileHeld: Story = {
 // RSD-14 — a key is told apart by its physical key: a release that yields another character, as
 // with Shift held, still ends the scroll.
 export const ReleaseWithShiftStops: Story = {
+  args: { keymap: scrollKeymap },
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
     deck.focus()
@@ -607,6 +620,7 @@ export const ReleaseWithShiftStops: Story = {
 // RSD-17 — a scroll key held down to the end of the range stops there, and the key is still
 // consumed.
 export const ScrollsToTheEnd: Story = {
+  args: { keymap: scrollKeymap },
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
     deck.focus()
@@ -622,6 +636,7 @@ export const ScrollsToTheEnd: Story = {
 // RSD-17 — reaching the end of the range stops the scroll even with another scroll key still held:
 // a tap on l at the right end does not hand over to the held h.
 export const EndStopsDespiteHeldKey: Story = {
+  args: { keymap: scrollKeymap },
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
     await scrollDeck(canvasElement, 470)
@@ -638,6 +653,7 @@ export const EndStopsDespiteHeldKey: Story = {
 
 // RSD-17 — the deck losing focus stops a scroll under way.
 export const StopsOnBlur: Story = {
+  args: { keymap: scrollKeymap },
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
     deck.focus()
@@ -656,6 +672,7 @@ export const StopsOnBlur: Story = {
 // RSD-16 — pressing the other direction while one is held takes over; the release of the key that
 // no longer drives the scroll changes nothing, so h carries the deck all the way back to the start.
 export const LatestKeyWins: Story = {
+  args: { keymap: scrollKeymap },
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
     deck.focus()
@@ -672,6 +689,7 @@ export const LatestKeyWins: Story = {
 // RSD-16 — releasing the key that drives the scroll while an earlier one is still held resumes the
 // earlier key's direction: a tap on h during a held l scrolls left 40px, then right again.
 export const ResumesHeldKey: Story = {
+  args: { keymap: scrollKeymap },
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
     deck.focus()
@@ -695,6 +713,7 @@ export const ResumesHeldKey: Story = {
 // RSD-14 — a key pressed on anything inside the deck is not the deck's: the button and the pin
 // toggle see it unprevented, and the resize handle keeps it for itself; the deck does not scroll.
 export const IgnoresKeysFromInside: Story = {
+  args: { keymap: scrollKeymap },
   play: async ({ canvas, canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
     const button = canvas.getByRole('button', { name: 'Gamma action' })

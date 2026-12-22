@@ -7,6 +7,8 @@ import {
   clampWidth,
   defaultDeckKeymap,
   deckLayout,
+  focusTarget,
+  focusedAfterChange,
   resizeByKey,
   resolveDeckCommand,
   scrollMotion,
@@ -19,7 +21,7 @@ import {
 
 // Unit tier (TDD): the pure section-deck rules — layout, overlap and spines (RSD-1..RSD-3), resting
 // fully visible and scrolling out (RSD-4, RSD-5), pinning (RSD-6), resizing (RSD-8), reveal (RSD-9),
-// keyboard scroll (RSD-14, RSD-15).
+// keyboard scroll and keymap (RSD-14, RSD-15), the focused section (RSD-18, RSD-21, RSD-22, RSD-24).
 const SPINE = 40
 const FADE = 80
 const plain = (...widths: number[]): SectionMeasure[] => widths.map((width) => ({ width }))
@@ -296,41 +298,123 @@ describe('resizeByKey (RSD-8)', () => {
   })
 })
 
-describe('resolveDeckCommand (RSD-14, RSD-15)', () => {
+describe('resolveDeckCommand (RSD-14, RSD-15, RSD-21)', () => {
   it('resolves the default chords', () => {
-    expect(resolveDeckCommand('h')).toBe('scrollLeft')
-    expect(resolveDeckCommand('ArrowLeft')).toBe('scrollLeft')
-    expect(resolveDeckCommand('l')).toBe('scrollRight')
-    expect(resolveDeckCommand('ArrowRight')).toBe('scrollRight')
+    expect(resolveDeckCommand('h')).toBe('focusPrevious')
+    expect(resolveDeckCommand('l')).toBe('focusNext')
+  })
+
+  it('leaves the scroll commands unbound by default', () => {
+    expect(defaultDeckKeymap.scrollLeft).toEqual([])
+    expect(defaultDeckKeymap.scrollRight).toEqual([])
   })
 
   it('is null for unbound chords and for any modifier', () => {
-    expect(resolveDeckCommand('j')).toBeNull()
-    expect(resolveDeckCommand('Shift+ArrowRight')).toBeNull()
-    expect(resolveDeckCommand('Ctrl+h')).toBeNull()
-    expect(resolveDeckCommand('H')).toBeNull()
+    for (const chord of ['j', 'k', 'i', 'ArrowLeft', 'ArrowRight', 'Shift+L', 'Ctrl+h', 'H']) {
+      expect(resolveDeckCommand(chord)).toBeNull()
+    }
+  })
+
+  it('binds the scroll commands through an override and keeps the focus defaults', () => {
+    const overrides = { scrollLeft: ['ArrowLeft'], scrollRight: ['ArrowRight', 'd'] }
+    expect(resolveDeckCommand('ArrowLeft', overrides)).toBe('scrollLeft')
+    expect(resolveDeckCommand('ArrowRight', overrides)).toBe('scrollRight')
+    expect(resolveDeckCommand('d', overrides)).toBe('scrollRight')
+    expect(resolveDeckCommand('h', overrides)).toBe('focusPrevious')
+    expect(resolveDeckCommand('l', overrides)).toBe('focusNext')
   })
 
   it('replaces a command’s chords entirely and keeps the other command’s defaults', () => {
-    const overrides = { scrollLeft: ['a'] }
-    expect(resolveDeckCommand('a', overrides)).toBe('scrollLeft')
+    const overrides = { focusPrevious: ['a'] }
+    expect(resolveDeckCommand('a', overrides)).toBe('focusPrevious')
     expect(resolveDeckCommand('h', overrides)).toBeNull()
-    expect(resolveDeckCommand('ArrowLeft', overrides)).toBeNull()
-    expect(resolveDeckCommand('l', overrides)).toBe('scrollRight')
-    expect(resolveDeckCommand('ArrowRight', overrides)).toBe('scrollRight')
+    expect(resolveDeckCommand('l', overrides)).toBe('focusNext')
   })
 
   it('disables a command with an empty array', () => {
-    const overrides = { scrollRight: [] }
+    const overrides = { focusNext: [] }
     expect(resolveDeckCommand('l', overrides)).toBeNull()
-    expect(resolveDeckCommand('ArrowRight', overrides)).toBeNull()
-    expect(resolveDeckCommand('h', overrides)).toBe('scrollLeft')
+    expect(resolveDeckCommand('h', overrides)).toBe('focusPrevious')
+  })
+
+  it('gives a chord bound to several commands to the focus command', () => {
+    expect(resolveDeckCommand('h', { scrollLeft: ['h'] })).toBe('focusPrevious')
   })
 
   it('does not change the default keymap', () => {
-    resolveDeckCommand('h', { scrollLeft: [] })
-    expect(defaultDeckKeymap.scrollLeft).toEqual(['h', 'ArrowLeft'])
-    expect(defaultDeckKeymap.scrollRight).toEqual(['l', 'ArrowRight'])
+    resolveDeckCommand('h', { focusPrevious: [], scrollLeft: ['h'] })
+    expect(defaultDeckKeymap).toEqual({
+      focusPrevious: ['h'],
+      focusNext: ['l'],
+      scrollLeft: [],
+      scrollRight: []
+    })
+  })
+})
+
+describe('focusTarget (RSD-21, RSD-22)', () => {
+  const ids = ['a', 'b', 'c']
+
+  it('is the section before or after the focused one', () => {
+    expect(focusTarget(ids, 'b', -1, false)).toBe('a')
+    expect(focusTarget(ids, 'b', 1, false)).toBe('c')
+  })
+
+  it('is null past either end without wrap', () => {
+    expect(focusTarget(ids, 'a', -1, false)).toBeNull()
+    expect(focusTarget(ids, 'c', 1, false)).toBeNull()
+  })
+
+  it('continues from the other end with wrap', () => {
+    expect(focusTarget(ids, 'a', -1, true)).toBe('c')
+    expect(focusTarget(ids, 'c', 1, true)).toBe('a')
+    expect(focusTarget(ids, 'a', 1, true)).toBe('b')
+  })
+
+  it.each([false, true])('is null when there is nothing to move to (wrap %s)', (wrap) => {
+    for (const delta of [-1, 1] as const) {
+      expect(focusTarget([], null, delta, wrap)).toBeNull()
+      expect(focusTarget([], 'a', delta, wrap)).toBeNull()
+      expect(focusTarget(['a'], 'a', delta, wrap)).toBeNull()
+      expect(focusTarget(ids, 'x', delta, wrap)).toBeNull()
+      expect(focusTarget(ids, null, delta, wrap)).toBeNull()
+    }
+  })
+})
+
+describe('focusedAfterChange (RSD-18, RSD-24)', () => {
+  const ids = ['a', 'b', 'c']
+
+  it('starts on the first section', () => {
+    expect(focusedAfterChange([], ids, null)).toBe('a')
+    expect(focusedAfterChange([], ['a'], null)).toBe('a')
+  })
+
+  it('keeps the focused section, by id, when others are added, removed or reordered', () => {
+    expect(focusedAfterChange(ids, ids, 'b')).toBe('b')
+    expect(focusedAfterChange(ids, ['x', 'a', 'b', 'c'], 'b')).toBe('b')
+    expect(focusedAfterChange(ids, ['b', 'c'], 'b')).toBe('b')
+    expect(focusedAfterChange(ids, ['c', 'a', 'b'], 'b')).toBe('b')
+  })
+
+  it('moves to the section now at the index of a removed first or middle section', () => {
+    expect(focusedAfterChange(ids, ['b', 'c'], 'a')).toBe('b')
+    expect(focusedAfterChange(ids, ['a', 'c'], 'b')).toBe('c')
+  })
+
+  it('moves to the last section when there is none at the index', () => {
+    expect(focusedAfterChange(ids, ['a', 'b'], 'c')).toBe('b')
+    expect(focusedAfterChange(ids, ['a'], 'c')).toBe('a')
+  })
+
+  it('is null when all sections are removed', () => {
+    expect(focusedAfterChange(ids, [], 'b')).toBeNull()
+    expect(focusedAfterChange(['a'], [], 'a')).toBeNull()
+    expect(focusedAfterChange([], [], null)).toBeNull()
+  })
+
+  it('falls back to the first section for an id that was never in the list', () => {
+    expect(focusedAfterChange(ids, ids, 'x')).toBe('a')
   })
 })
 

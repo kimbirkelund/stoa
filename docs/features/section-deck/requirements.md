@@ -50,9 +50,25 @@ in [description](description.md).
 
 ## Navigation
 
-- **RSD-9 (event) — Reveal from spine.** When the user activates a spine, the section deck shall
-  scroll to the offset at which that section rests, clamped to the scroll range, make it the focused
-  section and move focus to its section element.
+- **RSD-9 (event) — Reveal from spine.** When the user activates a spine, the section deck shall make
+  that section the focused section, move focus to its section element and reveal it (RSD-26).
+- **RSD-26 (complex) — Reveal only when needed, to the middle.** When the section deck reveals a
+  section that is fully visible, it shall not scroll for it. When it reveals any other section, it
+  shall scroll to the offset at which that section is in the middle of the deck's full width, or as
+  near to the middle as the pinned sections before it allow (RSD-4), clamped to the scroll range. A
+  section is fully visible when no part of it is cut off by the deck's edges or covered by another
+  section; a section wider than the deck counts as fully visible while it fills the deck, and its
+  middle position is the deck's left edge. While a reveal is under way, the section deck shall judge
+  the next one by the offset at which the one under way will end, and shall scroll on to the new
+  offset if there is one.
+- **RSD-27 (complex) — Smooth reveal.** When a reveal scrolls the deck, the section deck shall move
+  focus at once, without waiting for the scroll, and shall scroll smoothly over 200ms, except that
+  while the user prefers reduced motion it shall jump. While a reveal is under way, when the
+  deck is scrolled by the user or by a scroll key (RSD-14) and that scroll began after the reveal, the
+  section deck shall end the reveal where it is. What is left of a scroll that began before the
+  reveal, such as trackpad momentum, shall neither end the reveal nor move the deck off its end.
+  When the sections or the deck's width change during a reveal, the section deck shall go on to the
+  offset at which the section now belongs.
 - **RSD-10 (state) — Collapsed content is inert.** While a section is collapsed, the section deck
   shall keep its body and resize handle out of the focus order and closed to pointer input; its spine remains operable.
 - **RSD-18 (ubiquitous) — One focused section.** The section deck shall have exactly one focused
@@ -65,9 +81,9 @@ in [description](description.md).
   attribute `data-normal-mode`, so that an enclosing tab control accepts keys from it (RTC-5).
 - **RSD-21 (complex) — Move focus by keyboard.** While a section element of the deck is the target of
   a key press, when the key resolves to `focusPrevious` or `focusNext`, the section deck shall make
-  the section before or after the focused section the focused section, reveal it by scrolling as in
-  RSD-9, also when it is collapsed, then move focus to its section element, and consume the key. It
-  shall do so once per key event, repeats of a held key included.
+  the section before or after the focused section the focused section, move focus to its
+  section element, also when it is collapsed, reveal it (RSD-26), and consume the key. It shall do so
+  once per key event, repeats of a held key included.
 - **RSD-22 (complex) — Stop or wrap at the ends.** While `wrap` is `false`, which is the default, when
   a focus command would pass the first or last section, the section deck shall leave the focused
   section unchanged and consume the key; while `wrap` is `true`, it shall continue from the other end,
@@ -83,7 +99,7 @@ in [description](description.md).
 - **RSD-24 (event) — Focused section removed.** When the focused section is removed, the section deck
   shall make the section now at its index the focused section, or the last section when there is none
   at that index. If the removed section's element or anything inside it had focus, the section deck
-  shall reveal the new focused section by scrolling as in RSD-9, then move focus to its element;
+  shall move focus to the new focused section's element and reveal it (RSD-26);
   otherwise it shall leave focus where it is and not scroll.
 - **RSD-14 (complex) — Keyboard scroll.** While a section element of the deck is the target of a key
   press, when the key resolves to `scrollLeft` or `scrollRight`, the section deck shall scroll

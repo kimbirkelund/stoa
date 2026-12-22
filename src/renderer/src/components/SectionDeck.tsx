@@ -8,7 +8,8 @@ import {
   type JSX,
   type KeyboardEvent,
   type PointerEvent,
-  type ReactNode
+  type ReactNode,
+  type WheelEvent
 } from 'react'
 import './SectionDeck.css'
 import {
@@ -20,6 +21,8 @@ import {
   resizeByKey,
   resolveDeckCommand,
   revealScroll,
+  revealMotion,
+  revealTarget,
   scrollDelta,
   scrollMotion,
   type DeckKeymap,
@@ -93,7 +96,25 @@ type KeyScroll = {
   frame: number
 }
 
-// Presentational deck of horizontally scrolling sections (RSD-1..RSD-25). The parent owns the
+/** Wheel events closer together than this, in ms, are one scroll, momentum included (RSD-27). */
+const WHEEL_GAP = 150
+
+// A smooth scroll under way that reveals a section (RSD-27): the section it puts in the middle and
+// the one focused last, which differs when that is in view there anyway; where and when it started,
+// where it ends, the offset it wrote last, whether the user has done anything since that may scroll
+// the deck, and the pending animation frame.
+type Reveal = {
+  id: string
+  focusedId: string
+  from: number
+  to: number
+  startedAt: number
+  lastLeft: number
+  userInput: boolean
+  frame: number
+}
+
+// Presentational deck of horizontally scrolling sections (RSD-1..RSD-27). The parent owns the
 // sections, widths and pinned state; the deck keeps only the focused section, and the scroll position
 // lives in the DOM. Placement is computed by the pure layout rules and written straight to the DOM on
 // scroll, with no render per scroll event.
@@ -112,6 +133,9 @@ export function SectionDeck({
   const sectionsRef = useRef(sections)
   const observerRef = useRef<ResizeObserver | null>(null)
   const keyScroll = useRef<KeyScroll | null>(null)
+  const revealing = useRef<Reveal | null>(null)
+  // When the latest run of wheel events began and when its last event came (event time stamps).
+  const wheel = useRef({ began: -Infinity, last: -Infinity })
   // Scroll keys now held, by `code` to direction, in the order they went down (RSD-16).
   const held = useRef(new Map<string, number>())
   // Set while React commits the removal of a section that has focus, on itself or inside it (RSD-24).
@@ -195,9 +219,14 @@ export function SectionDeck({
     rootRef.current
       ?.querySelectorAll<HTMLElement>(':scope > * > * > .section-deck__spine')
       .forEach((spine) => observerRef.current?.observe(spine))
-    if (!removedWithFocus.current) return
+    if (!removedWithFocus.current) {
+      followLayout()
+      return
+    }
     removedWithFocus.current = false
     endKeyScroll()
+    // It was heading for an offset in the old list.
+    stopReveal()
     // RSD-24: focus follows, unless something else took it in the same update.
     const active = document.activeElement
     if (active !== null && active !== document.body) return
@@ -207,7 +236,10 @@ export function SectionDeck({
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
-    const observer = new ResizeObserver(() => place())
+    const observer = new ResizeObserver(() => {
+      place()
+      followLayout()
+    })
     observerRef.current = observer
     observer.observe(root)
     root
@@ -217,14 +249,14 @@ export function SectionDeck({
       observer.disconnect()
       observerRef.current = null
     }
-    // `place` reads only refs and the DOM.
+    // `place` and `followLayout` read only refs and the DOM.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(
     () => () => {
-      const k = keyScroll.current
-      if (k) cancelAnimationFrame(k.frame)
+      stopKeyScroll()
+      stopReveal()
     },
     []
   )
@@ -233,16 +265,115 @@ export function SectionDeck({
     setFocused((current) => (current.id === id ? current : { ...current, id }))
   }
 
-  // RSD-9, RSD-21: scroll to where the section rests fully visible, which also opens a collapsed one,
-  // then focus its element. The browser's own scroll on focus could move the
-  // deck away from the reveal offset.
+  // RSD-9, RSD-21, RSD-26: focus the section's element at once, so that the next key finds it, and
+  // scroll the deck only when the section is not fully visible where the deck is heading. The element
+  // takes focus while collapsed too; only its body is inert. The browser's own scroll on focus could
+  // move the deck away from the reveal offset.
   function focusSection(index: number): void {
     const root = rootRef.current
     if (!root) return
-    root.scrollLeft = revealScroll(measures(), index, root.clientWidth, spineWidth(root))
-    place()
-    adopt(sectionsRef.current[index].id)
+    endKeyScroll()
+    const { id } = sectionsRef.current[index]
+    const heading = headingFor(root)
+    const to = revealTarget(measures(), index, root.clientWidth, heading, spineWidth(root))
+    if (to !== null) startReveal(root, id, to)
+    else if (revealing.current) revealing.current.focusedId = id
+    adopt(id)
     sectionElements()[index]?.focus({ preventScroll: true })
+  }
+
+  // The offset the deck will have once a reveal under way has ended; without one, its offset now.
+  function headingFor(root: HTMLElement): number {
+    const r = revealing.current
+    if (r && !userScrolled(root, r)) return r.to
+    stopReveal()
+    return root.scrollLeft
+  }
+
+  // RSD-27: only a scroll that the user began after the reveal did ends it. An offset that changed
+  // without that is what is left of an earlier scroll, or the browser clamping it to a new range.
+  const userScrolled = (root: HTMLElement, r: Reveal): boolean =>
+    r.userInput && root.scrollLeft !== r.lastLeft
+
+  function noteUserInput(): void {
+    if (revealing.current) revealing.current.userInput = true
+  }
+
+  // Trackpad momentum arrives as wheel events that go on without a gap, so a run of them counts as
+  // begun when its first event came.
+  function handleWheel(event: WheelEvent<HTMLElement>): void {
+    const w = wheel.current
+    if (event.timeStamp - w.last > WHEEL_GAP) w.began = event.timeStamp
+    w.last = event.timeStamp
+    const r = revealing.current
+    if (r && w.began > r.startedAt) noteUserInput()
+  }
+
+  // The sections or the deck's width may have changed: sends a reveal under way to where its section
+  // now belongs, from where the deck is now.
+  function followLayout(): void {
+    const root = rootRef.current
+    const r = revealing.current
+    if (!root || !r || userScrolled(root, r)) return
+    const indexOf = (id: string): number => sectionsRef.current.findIndex((s) => s.id === id)
+    const spine = spineWidth(root)
+    const index = indexOf(r.id)
+    const middle =
+      index < 0 ? root.scrollLeft : revealScroll(measures(), index, root.clientWidth, spine)
+    const focusedIndex = indexOf(r.focusedId)
+    const to =
+      (focusedIndex < 0
+        ? null
+        : revealTarget(measures(), focusedIndex, root.clientWidth, middle, spine)) ?? middle
+    r.lastLeft = root.scrollLeft
+    if (to === r.to) return
+    r.from = root.scrollLeft
+    r.to = to
+    r.startedAt = performance.now()
+  }
+
+  function stopReveal(): void {
+    if (revealing.current) cancelAnimationFrame(revealing.current.frame)
+    revealing.current = null
+  }
+
+  // Replaces a reveal under way, going on from where that has come to.
+  function startReveal(root: HTMLElement, id: string, to: number): void {
+    stopReveal()
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      root.scrollLeft = to
+      place()
+      return
+    }
+    revealing.current = {
+      id,
+      focusedId: id,
+      from: root.scrollLeft,
+      to,
+      startedAt: performance.now(),
+      lastLeft: root.scrollLeft,
+      userInput: false,
+      frame: requestAnimationFrame(stepReveal)
+    }
+  }
+
+  // One frame of a reveal. It overrides what is left of a scroll begun before it, and so holds the
+  // deck at the end until the wheel events of such a scroll have stopped.
+  function stepReveal(now: number): void {
+    const root = rootRef.current
+    const r = revealing.current
+    if (!root || !r) return
+    if (userScrolled(root, r)) {
+      revealing.current = null
+      return
+    }
+    const { left, done } = revealMotion(r.from, r.to, now - r.startedAt)
+    root.scrollLeft = left
+    place()
+    r.lastLeft = root.scrollLeft
+    const leftover = wheel.current.began <= r.startedAt && now - wheel.current.last <= WHEEL_GAP
+    if (done && !leftover) revealing.current = null
+    else r.frame = requestAnimationFrame(stepReveal)
   }
 
   function report(section: DeckSection, width: number): void {
@@ -274,6 +405,7 @@ export function SectionDeck({
   function startKeyScroll(code: string, sign: number): void {
     const root = rootRef.current
     if (!root) return
+    stopReveal()
     stopKeyScroll()
     keyScroll.current = {
       code,
@@ -312,9 +444,16 @@ export function SectionDeck({
   // motion, in its direction; a repeat of it is consumed and does nothing more.
   function handleDeckKey(event: KeyboardEvent<HTMLElement>): void {
     const index = sectionElements().indexOf(event.target as HTMLElement)
-    if (index < 0) return
+    if (index < 0) {
+      noteUserInput()
+      return
+    }
     const command = resolveDeckCommand(chordOf(event.nativeEvent), keymap)
-    if (command === null) return
+    if (command === null) {
+      // The browser may scroll the deck for it.
+      noteUserInput()
+      return
+    }
     // The key is the deck's even at either end of the range or of the sections.
     event.preventDefault()
     event.stopPropagation()
@@ -381,6 +520,8 @@ export function SectionDeck({
       className={className ? `section-deck ${className}` : 'section-deck'}
       data-testid="section-deck"
       onScroll={place}
+      onWheelCapture={handleWheel}
+      onPointerDownCapture={noteUserInput}
       onKeyDown={handleDeckKey}
       onKeyUp={handleDeckKeyUp}
       onBlur={(event) => {

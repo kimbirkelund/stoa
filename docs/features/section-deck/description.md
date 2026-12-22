@@ -81,10 +81,23 @@ the pure module `src/shared/sections.ts`.
   then `hard = left` and `soft = left`. Collapsed entries therefore leave over the left edge,
   leftmost first, or slide under a pinned section to their left; a pinned section leaves over the
   left edge only when a later section could not otherwise be fully visible.
-- **Reveal.** Activating a spine scrolls the deck to the section's natural position minus its rest
-  offset, clamped to the scroll range, so the section rests fully visible. The section becomes the
-  focused section and its element takes focus, because the spine that had it hides once the section is
-  uncovered. Moving focus by keyboard reveals the target section in the same way.
+- **Fully visible.** A section is fully visible when neither the deck's edges nor another section, a
+  later one over it or a pinned one it slides under, hide any part of it, give or take a pixel. A
+  section wider than the deck can never be; it counts as fully visible while it fills the deck.
+- **Reveal.** Activating a spine, or moving focus, reveals the section. When it is fully visible the
+  deck does not scroll. Otherwise the deck scrolls to the section's natural position at the start of
+  the scroll range minus `max(rest offset, centred)`, clamped to the scroll range: the section is then
+  in the middle of the deck, or beside a pinned section that reaches past the middle. The rest offset
+  exceeds `centred` only because of such a pinned section. Once revealed, a section is fully visible,
+  so revealing it again does not scroll.
+- **Smooth reveal.** The scroll takes 200ms, fast at first and then slowing down; it is a jump when
+  the user prefers reduced motion (`prefers-reduced-motion: reduce`). Focus does not wait for it. A
+  reveal that starts while another is under way is judged by where that one will end, and takes over
+  from where the deck is. A scroll begun after the reveal, by wheel, trackpad, scrollbar or key, ends
+  it. What is left of an earlier scroll does not: wheel events less than 150ms apart count as one
+  scroll, momentum included, and the reveal holds the deck at its end until those from before it have
+  stopped. A change of the sections or the deck's width sends the reveal on to the section's new
+  offset.
 
 ## Focused section
 
@@ -95,9 +108,9 @@ the same one, by id, across renders. The deck keeps this itself; there is no pro
   `tabIndex` 0 and the others -1, so the deck's sections share one tab stop; the deck's root is not a
   tab stop. Every section element carries `data-normal-mode`, so an enclosing
   [Tab control](../tab-control/description.md) handles its own chords while a section has focus.
-- **Moving focus.** `focusPrevious` and `focusNext` (see [Keymap](#keymap)) reveal the section before
-  or after the focused one, opening it when it is collapsed, and then focus it. They act once per key
-  event, so a held key moves on with each repeat.
+- **Moving focus.** `focusPrevious` and `focusNext` (see [Keymap](#keymap)) focus the section before
+  or after the focused one, also when it is collapsed, and reveal it, which opens it. They act once
+  per key event, so a held key moves on with each repeat.
 - **At the ends** focus stops: the key is consumed and nothing moves. With the `wrap` prop (default
   `false`) set to `true` it continues from the other end.
 - **Entering a section.** When focus enters a section, on its element or anything inside it and by any
@@ -108,7 +121,7 @@ the same one, by id, across renders. The deck keeps this itself; there is no pro
   scroller. Selecting text with the mouse keeps working.
 - **Removal.** When the focused section is removed, the section now at its index becomes the focused
   section, or the last one when there is none at that index. If the removed section had focus, on its
-  element or inside it, the deck reveals the new focused section and then focuses its element;
+  element or inside it, the deck focuses the new focused section's element and reveals it;
   otherwise focus stays where it is and the deck does not scroll.
 
 ## Interaction

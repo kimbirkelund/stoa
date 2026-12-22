@@ -1,6 +1,6 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type JSX } from 'react'
-import { expect, fn, waitFor } from 'storybook/test'
+import { expect, fn, spyOn, waitFor } from 'storybook/test'
 import { SectionDeck, type DeckSection, type SectionDeckProps } from './SectionDeck'
 import { TabControl } from './TabControl'
 
@@ -360,23 +360,23 @@ export const NoResizeWithoutCallback: Story = {
   }
 }
 
-// RSD-9 — activating a spine, by pointer or by key, scrolls its section back to rest fully visible and
+// RSD-9 — activating a spine, by pointer or by key, scrolls its section to the middle of the deck and
 // focuses its element.
 export const RevealsFromSpine: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
-    // Beta rests at 40, so revealing it from scroll 500 lands at 300 - 40 = 260.
+    // The middle of a 700px deck puts a 300px section at 200, so Beta lands at 300 - 200 = 100.
     await scrollDeck(canvasElement, 500)
     await userEvent.click(canvas.getByRole('button', { name: 'Show Beta' }))
-    await waitFor(() => expect(deck.scrollLeft).toBe(260))
-    await expect(leftsOf(canvasElement)).toEqual([0, 40, 340, 640])
+    await waitFor(() => expect(deck.scrollLeft).toBe(100))
+    await expect(leftsOf(canvasElement)).toEqual([0, 200, 500, 800])
     await expectFocused(canvasElement, 'b')
 
     await scrollDeck(canvasElement, 500)
     canvas.getByRole('button', { name: 'Show Beta' }).focus()
     await userEvent.keyboard('{Enter}')
-    await waitFor(() => expect(deck.scrollLeft).toBe(260))
-    await expect(leftsOf(canvasElement)).toEqual([0, 40, 340, 640])
+    await waitFor(() => expect(deck.scrollLeft).toBe(100))
+    await expect(leftsOf(canvasElement)).toEqual([0, 200, 500, 800])
     await expectFocused(canvasElement, 'b')
     await scrollDeck(canvasElement, 0)
   }
@@ -769,15 +769,14 @@ export const CustomKeymap: Story = {
     focusSection(canvasElement, 'a')
     await userEvent.keyboard('n')
     await expectFocused(canvasElement, 'b')
-    await expect(deck.scrollLeft).toBe(260)
     await userEvent.keyboard('d')
-    await waitFor(() => expect(deck.scrollLeft).toBe(300))
+    await waitFor(() => expect(deck.scrollLeft).toBe(40))
     for (const key of ['h', 'l', 'ArrowLeft', 'ArrowRight']) {
       await expect(pressed(sectionOf(canvasElement, 'b'), key)).toBe(false)
     }
     await frames(3)
     await expectFocused(canvasElement, 'b')
-    await expect(deck.scrollLeft).toBe(300)
+    await expect(deck.scrollLeft).toBe(40)
     await scrollDeck(canvasElement, 0)
   }
 }
@@ -833,10 +832,10 @@ export const FocusWraps: Story = {
     focusSection(canvasElement, 'a')
     await userEvent.keyboard('h')
     await expectFocused(canvasElement, 'd')
-    await expect(deck.scrollLeft).toBe(500)
+    await waitFor(() => expect(deck.scrollLeft).toBe(500))
     await userEvent.keyboard('l')
     await expectFocused(canvasElement, 'a')
-    await expect(deck.scrollLeft).toBe(0)
+    await waitFor(() => expect(deck.scrollLeft).toBe(0))
   }
 }
 
@@ -850,13 +849,14 @@ export const FocusReveals: Story = {
     await expect(deck.scrollLeft).toBe(0)
     await userEvent.keyboard('l')
     await expectFocused(canvasElement, 'd')
-    await expect(leftsOf(canvasElement)[3]).toBe(deck.clientWidth - 300)
+    await waitFor(() => expect(leftsOf(canvasElement)[3]).toBe(deck.clientWidth - 300))
 
     const alpha = sectionOf(canvasElement, 'a')
     await expect(alpha).toHaveAttribute('data-collapsed', 'true')
     focusSection(canvasElement, 'b')
     await userEvent.keyboard('h')
     await expectFocused(canvasElement, 'a')
+    await waitFor(() => expect(deck.scrollLeft).toBe(0))
     await expect(alpha).not.toHaveAttribute('data-collapsed')
     await expect(alpha.querySelector('.section-deck__body')).not.toHaveAttribute('inert')
     await expect(leftsOf(canvasElement)).toEqual([0, 300, 600, 900])
@@ -918,15 +918,250 @@ export const FocusMoveEndsScroll: Story = {
   args: { keymap: { scrollLeft: ['a'], scrollRight: ['d'] } },
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
-    focusSection(canvasElement, 'a')
+    focusSection(canvasElement, 'b')
     await userEvent.keyboard('{d>}')
     await waitFor(() => expect(deck.scrollLeft).toBeGreaterThan(20))
     await userEvent.keyboard('l')
-    await expectFocused(canvasElement, 'b')
+    await expectFocused(canvasElement, 'c')
     await expect(repeatKey('d').defaultPrevented).toBe(true)
+    await waitFor(() => expect(deck.scrollLeft).toBe(400))
     await frames(5)
-    await expect(deck.scrollLeft).toBe(260)
+    await expect(deck.scrollLeft).toBe(400)
     await userEvent.keyboard('{/d}')
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-26 — a section that is fully visible takes focus without the deck scrolling, centred or not.
+export const FocusKeepsScroll: Story = {
+  play: async ({ canvasElement, userEvent }) => {
+    const deck = deckOf(canvasElement)
+    const offsets: number[] = []
+    const record = (): void => void offsets.push(deck.scrollLeft)
+    focusSection(canvasElement, 'a')
+    deck.addEventListener('scroll', record)
+    await userEvent.keyboard('l')
+    await expectFocused(canvasElement, 'b')
+    await frames(3)
+    await expect(offsets).toEqual([])
+    deck.removeEventListener('scroll', record)
+
+    await scrollDeck(canvasElement, 500)
+    focusSection(canvasElement, 'd')
+    await frames(1)
+    deck.addEventListener('scroll', record)
+    await userEvent.keyboard('h')
+    await expectFocused(canvasElement, 'c')
+    await frames(3)
+    await expect(offsets).toEqual([])
+    deck.removeEventListener('scroll', record)
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// Takes over animation frames and the clock, so that a reveal runs only as a story ticks it, however
+// busy the machine is.
+function controlFrames(): {
+  /** Moves the clock on and runs the frames that are waiting. */
+  tick: (ms: number) => void
+  /** Dispatches a wheel event now, and scrolls the deck as the browser would for it. */
+  wheel: (deck: HTMLElement, to: number) => void
+  /** Whether a frame is waiting, so something is still animating. */
+  running: () => boolean
+  restore: () => void
+} {
+  let time = 1000
+  let nextId = 1
+  const waiting = new Map<number, FrameRequestCallback>()
+  const spies = [
+    spyOn(performance, 'now').mockImplementation(() => time),
+    spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      waiting.set(nextId, callback)
+      return nextId++
+    }),
+    spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => void waiting.delete(id))
+  ]
+  return {
+    tick: (ms) => {
+      time += ms
+      const due = [...waiting.values()]
+      waiting.clear()
+      due.forEach((callback) => callback(time))
+    },
+    wheel: (deck, to) => {
+      const event = new WheelEvent('wheel', { deltaX: to - deck.scrollLeft, bubbles: true })
+      Object.defineProperty(event, 'timeStamp', { value: time })
+      deck.dispatchEvent(event)
+      deck.scrollLeft = to
+    },
+    running: () => waiting.size > 0,
+    restore: () => spies.forEach((spy) => spy.mockRestore())
+  }
+}
+
+// RSD-21, RSD-27 — the section takes focus at once and the deck scrolls after it, over several
+// frames, to where the section is in the middle.
+export const RevealsSmoothly: Story = {
+  play: async ({ canvasElement }) => {
+    const deck = deckOf(canvasElement)
+    focusSection(canvasElement, 'b')
+    const clock = controlFrames()
+    try {
+      repeatKey('l')
+      await expect(sectionOf(canvasElement, 'c')).toHaveFocus()
+      await expect(deck.scrollLeft).toBe(0)
+      const offsets = [0, 0, 0].map(() => {
+        clock.tick(50)
+        return deck.scrollLeft
+      })
+      await expect(offsets[0]).toBeGreaterThan(0)
+      await expect(offsets[1]).toBeGreaterThan(offsets[0])
+      await expect(offsets[2]).toBeGreaterThan(offsets[1])
+      await expect(offsets[2]).toBeLessThan(400)
+      clock.tick(50)
+      await expect(deck.scrollLeft).toBe(400)
+      await expect(clock.running()).toBe(false)
+      await expect(leftsOf(canvasElement)).toEqual([0, 40, 200, 500])
+    } finally {
+      clock.restore()
+    }
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-26, RSD-27 — a press during a reveal moves on from the section focused last, judges by where
+// the reveal will end, and sends the deck there instead.
+export const RetargetsReveal: Story = {
+  play: async ({ canvasElement }) => {
+    const deck = deckOf(canvasElement)
+    focusSection(canvasElement, 'a')
+    for (let i = 0; i < 3; i++) repeatKey('l')
+    await expectFocused(canvasElement, 'd')
+    await waitFor(() => expect(deck.scrollLeft).toBe(500))
+    // On to Gamma, which is in view, then to Beta, which is not; back to Gamma, which is still in
+    // view but would not be once Beta is in the middle.
+    repeatKey('h')
+    repeatKey('h')
+    repeatKey('l')
+    await expectFocused(canvasElement, 'c')
+    await waitFor(() => expect(deck.scrollLeft).toBe(400))
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-27 — a reveal gives way to a scroll begun after it, by the user or by a scroll key, and does
+// not take the deck back.
+export const RevealGivesWay: Story = {
+  args: { keymap: { scrollRight: ['d'] } },
+  play: async ({ canvasElement }) => {
+    const deck = deckOf(canvasElement)
+    focusSection(canvasElement, 'b')
+    const clock = controlFrames()
+    try {
+      repeatKey('l')
+      clock.tick(50)
+      clock.wheel(deck, 450)
+      clock.tick(16)
+      await expect(clock.running()).toBe(false)
+      await expect(deck.scrollLeft).toBe(450)
+
+      deck.scrollLeft = 0
+      focusSection(canvasElement, 'b')
+      repeatKey('l')
+      pressed(sectionOf(canvasElement, 'c'), 'd')
+      clock.tick(500)
+      await expect(clock.running()).toBe(false)
+      await expect(deck.scrollLeft).toBe(40)
+    } finally {
+      clock.restore()
+    }
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-27 — what is left of a scroll begun before the reveal, such as trackpad momentum, does not end
+// it: the deck reaches its target and stays there until the momentum has died down.
+export const RevealOutlastsMomentum: Story = {
+  play: async ({ canvasElement }) => {
+    const deck = deckOf(canvasElement)
+    focusSection(canvasElement, 'b')
+    const clock = controlFrames()
+    try {
+      clock.wheel(deck, 20)
+      repeatKey('l')
+      for (let i = 0; i < 25; i++) {
+        clock.wheel(deck, deck.scrollLeft + 15)
+        clock.tick(16)
+      }
+      await expect(deck.scrollLeft).toBe(400)
+      clock.tick(200)
+      await expect(clock.running()).toBe(false)
+      await expect(deck.scrollLeft).toBe(400)
+      // The next scroll is the user's again.
+      clock.wheel(deck, 300)
+      clock.tick(16)
+      await expect(deck.scrollLeft).toBe(300)
+    } finally {
+      clock.restore()
+    }
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-27 — a section or the deck resized during a reveal sends it to the section's new middle.
+export const RevealFollowsResize: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    const deck = deckOf(canvasElement)
+    const handle = canvas.getByRole('separator', { name: 'Resize Alpha' })
+    focusSection(canvasElement, 'b')
+    const clock = controlFrames()
+    try {
+      repeatKey('l')
+      clock.tick(20)
+      // Alpha grows from 300 to 400: Gamma starts at 700, and 200 in the middle makes it 500.
+      pressed(handle, 'End')
+      await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '400'))
+      clock.tick(200)
+      await expect(deck.scrollLeft).toBe(500)
+
+      deck.scrollLeft = 0
+      focusSection(canvasElement, 'b')
+      repeatKey('l')
+      clock.tick(20)
+      // Rendered before the resize, so that only the resize can redirect the reveal.
+      await expectFocused(canvasElement, 'c')
+      // The deck grows to 800: the middle is at 250, so 450.
+      const frame = deck.parentElement as HTMLElement
+      frame.style.width = '800px'
+      // An observer made after the deck's own is told after it.
+      await new Promise<void>((resolve) => {
+        const observer = new ResizeObserver(() => {
+          observer.disconnect()
+          resolve()
+        })
+        observer.observe(deck)
+      })
+      clock.tick(200)
+      await expect(deck.scrollLeft).toBe(450)
+      frame.style.width = '700px'
+    } finally {
+      clock.restore()
+    }
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-27 — with reduced motion preferred, the deck jumps.
+export const RevealsWithoutMotion: Story = {
+  play: async ({ canvasElement }) => {
+    const deck = deckOf(canvasElement)
+    const reduced = spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList)
+    focusSection(canvasElement, 'b')
+    repeatKey('l')
+    const offset = deck.scrollLeft
+    reduced.mockRestore()
+    await expect(offset).toBe(400)
+    await expectFocused(canvasElement, 'c')
     await scrollDeck(canvasElement, 0)
   }
 }
@@ -955,11 +1190,11 @@ function Removable(props: SectionDeckProps): JSX.Element {
 export const RemovesFocusedSection: Story = {
   render: (args) => <Removable {...args} />,
   play: async ({ canvas, canvasElement }) => {
-    focusSection(canvasElement, 'b')
-    canvas.getByRole('button', { name: 'Remove Beta' }).click()
-    await expectFocused(canvasElement, 'c')
+    focusSection(canvasElement, 'c')
+    canvas.getByRole('button', { name: 'Remove Gamma' }).click()
+    await expectFocused(canvasElement, 'd')
     // Three sections are left, 900px in a 700px deck, so the reveal ends at the end of the range.
-    await expect(deckOf(canvasElement).scrollLeft).toBe(200)
+    await waitFor(() => expect(deckOf(canvasElement).scrollLeft).toBe(200))
     await scrollDeck(canvasElement, 0)
   }
 }
@@ -971,7 +1206,33 @@ export const RemovesSectionWithFocusInside: Story = {
     canvas.getByRole('button', { name: 'Gamma action' }).focus({ preventScroll: true })
     canvas.getByRole('button', { name: 'Remove Gamma' }).click()
     await expectFocused(canvasElement, 'd')
-    await expect(deckOf(canvasElement).scrollLeft).toBe(200)
+    await waitFor(() => expect(deckOf(canvasElement).scrollLeft).toBe(200))
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-27 — a section removed during a reveal shortens the scroll range, and the browser moves the
+// deck into it; that is not the user scrolling, so the reveal goes on.
+export const RevealOutlastsClamping: Story = {
+  render: (args) => <Removable {...args} />,
+  play: async ({ canvas, canvasElement }) => {
+    const deck = deckOf(canvasElement)
+    await scrollDeck(canvasElement, 500)
+    focusSection(canvasElement, 'c')
+    const clock = controlFrames()
+    try {
+      repeatKey('h')
+      clock.tick(10)
+      await expect(deck.scrollLeft).toBeGreaterThan(200)
+      canvas.getByRole('button', { name: 'Remove Delta' }).click()
+      await waitFor(() => expect(canvas.queryByRole('region', { name: 'Delta' })).toBeNull())
+      await expect(deck.scrollLeft).toBeLessThanOrEqual(200)
+      clock.tick(200)
+      await expect(deck.scrollLeft).toBe(100)
+      await expectFocused(canvasElement, 'b')
+    } finally {
+      clock.restore()
+    }
     await scrollDeck(canvasElement, 0)
   }
 }

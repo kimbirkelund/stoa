@@ -33,3 +33,5 @@ wiring only.
 | RSD-23      | Component   | `SectionDeck.stories.tsx`                                                            |
 | RSD-24      | Unit        | `src/shared/sections.test.ts` (focused id on removal); reveal and focus in component |
 | RSD-25      | Component   | `SectionDeck.stories.tsx`                                                            |
+| RSD-26      | Unit        | `src/shared/sections.test.ts` (`isFullyVisible`, `revealTarget`); component wiring   |
+| RSD-27      | Component   | `SectionDeck.stories.tsx`; easing in unit (`revealMotion`)                           |

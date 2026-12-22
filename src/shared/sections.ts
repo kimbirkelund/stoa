@@ -1,7 +1,8 @@
 // Pure rules of the section deck: where each section sits for a scroll offset (RSD-1, RSD-2), spine
 // fade and collapse (RSD-3), resting fully visible and the stack scrolling out (RSD-4, RSD-5),
 // pinning (RSD-6), resize bounds (RSD-8), the reveal offset (RSD-9), the keymap and
-// keyboard scroll step (RSD-14, RSD-15) and the focused section (RSD-18, RSD-21, RSD-22, RSD-24).
+// keyboard scroll step (RSD-14, RSD-15) and the focused section (RSD-18, RSD-21, RSD-22, RSD-24)
+// and its reveal (RSD-26, RSD-27).
 // Unit-tested in sections.test.ts; no DOM, no React. All values are px along the horizontal axis,
 // positions measured from the deck's left edge.
 
@@ -48,6 +49,9 @@ export function stackSize(section: SectionMeasure, spine: number): number {
   return section.pinned ? section.width : Math.min(spine, section.width)
 }
 
+/** Left edge of a section in the middle of the deck; 0 for one wider than the deck. */
+const centredLeft = (width: number, viewport: number): number => Math.max(0, (viewport - width) / 2)
+
 /**
  * Where each section comes to rest (RSD-4): fully visible and as near to centred in a deck
  * `viewport` wide as the pinned sections before it allow. With `wall` the right edge of the nearest
@@ -65,7 +69,7 @@ export function restOffsets(
   let wall = 0
   let limit = 0
   for (const section of sections) {
-    const centred = Math.max(0, (viewport - section.width) / 2)
+    const centred = centredLeft(section.width, viewport)
     const fit = Math.max(0, viewport - section.width)
     const rest = Math.min(Math.min(Math.max(wall, centred), fit), limit)
     out.push(rest)
@@ -130,7 +134,11 @@ export function deckLayout(
   return out
 }
 
-/** The scroll offset at which section `index` comes to rest, fully visible (RSD-9); 0 if unknown. */
+/**
+ * The scroll offset that puts section `index` in the middle of the deck, or as near to it as the
+ * pinned sections before it allow, clamped to the scroll range (RSD-9); 0 if unknown. Its rest offset
+ * is right of the middle only because of a pinned section, and it cannot be moved left of that.
+ */
 export function revealScroll(
   sections: readonly SectionMeasure[],
   index: number,
@@ -140,7 +148,67 @@ export function revealScroll(
   if (index < 0 || index >= sections.length) return 0
   const natural = total(sections.slice(0, index))
   const rest = restOffsets(sections, viewport, spine)[index]
-  return clamp(natural - rest, 0, Math.max(0, total(sections) - viewport))
+  const left = Math.max(rest, centredLeft(sections[index].width, viewport))
+  return clamp(natural - left, 0, Math.max(0, total(sections) - viewport))
+}
+
+/** Overlap or overhang in px that still counts as none: browsers round scroll offsets. */
+const VISIBLE_TOLERANCE = 1
+
+/**
+ * True when nothing of section `index` is cut off by the deck's edges or lies under another section
+ * (RSD-26). One wider than the deck can never be, and counts as fully visible while it fills the
+ * deck.
+ */
+export function isFullyVisible(
+  sections: readonly SectionMeasure[],
+  index: number,
+  viewport: number,
+  scroll: number,
+  spine: number
+): boolean {
+  if (index < 0 || index >= sections.length) return false
+  const layout = deckLayout(sections, viewport, scroll, spine, 0)
+  const { width, pinned } = sections[index]
+  // Pinned sections paint above the ones after them that slide under them.
+  const covered = sections
+    .slice(0, index)
+    .reduce((edge, s, i) => (s.pinned ? Math.max(edge, layout[i].left + s.width) : edge), 0)
+  const start = Math.max(layout[index].left, covered, 0)
+  const end = Math.min(layout[index].left + (pinned ? width : layout[index].visible), viewport)
+  return end - start >= Math.min(width, viewport) - VISIBLE_TOLERANCE
+}
+
+/**
+ * Where to scroll to when section `index` takes focus with the deck at `scroll`: `null` when it is
+ * fully visible there, so the deck stays put, else its reveal offset (RSD-26).
+ */
+export function revealTarget(
+  sections: readonly SectionMeasure[],
+  index: number,
+  viewport: number,
+  scroll: number,
+  spine: number
+): number | null {
+  if (isFullyVisible(sections, index, viewport, scroll, spine)) return null
+  return revealScroll(sections, index, viewport, spine)
+}
+
+/** Duration in ms of the smooth scroll that reveals a section (RSD-27). */
+export const REVEAL_MS = 200
+
+/**
+ * The scroll offset `elapsed` ms into a reveal scroll. It starts fast and slows down, so one that is
+ * retargeted on the way keeps moving.
+ */
+export function revealMotion(
+  from: number,
+  to: number,
+  elapsed: number
+): { left: number; done: boolean } {
+  if (elapsed >= REVEAL_MS) return { left: to, done: true }
+  const remaining = 1 - Math.max(0, elapsed) / REVEAL_MS
+  return { left: from + (to - from) * (1 - remaining ** 3), done: false }
 }
 
 /** A width in whole px within the bounds; the minimum wins over a smaller maximum (RSD-8). */

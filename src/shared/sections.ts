@@ -2,7 +2,7 @@
 // fade and collapse (RSD-3), resting fully visible and the stack scrolling out (RSD-4, RSD-5),
 // pinning (RSD-6), resize bounds (RSD-8), the reveal offset (RSD-9), the keymap and
 // keyboard scroll step (RSD-14, RSD-15) and the focused section (RSD-18, RSD-21, RSD-22, RSD-24)
-// and its reveal (RSD-26, RSD-27).
+// its reveal (RSD-26, RSD-27), and focus and sections given by an owner (RSD-28, RSD-29).
 // Unit-tested in sections.test.ts; no DOM, no React. All values are px along the horizontal axis,
 // positions measured from the deck's left edge.
 
@@ -318,6 +318,25 @@ export function focusedAfterChange(
   if (focusedId !== null && ids.includes(focusedId)) return focusedId
   const index = focusedId === null ? 0 : Math.max(0, previousIds.indexOf(focusedId))
   return ids[Math.min(index, ids.length - 1)]
+}
+
+/**
+ * The focused section given the owner's `ownerId`: that one when it is in the list, else by the rule
+ * of `focusedAfterChange` from the section focused before (RSD-28).
+ */
+export function focusedSection(
+  previousIds: readonly string[],
+  ids: readonly string[],
+  previousId: string | null,
+  ownerId: string | undefined
+): string | null {
+  if (ownerId !== undefined && ids.includes(ownerId)) return ownerId
+  return focusedAfterChange(previousIds, ids, previousId)
+}
+
+/** True when a list shares no section with the one before it, as when a tab is switched (RSD-29). */
+export function isReplaced(previousIds: readonly string[], ids: readonly string[]): boolean {
+  return ids.length > 0 && !ids.some((id) => previousIds.includes(id))
 }
 
 /** The scroll offset change for a command: negative for `scrollLeft`, positive for `scrollRight`. */

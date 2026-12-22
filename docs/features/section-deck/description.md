@@ -4,7 +4,7 @@ The **Section deck** is a presentational React component: the parent owns the se
 widths and their pinned state, and receives every change through a callback. The deck holds no
 section, width or pinned state and never touches Electron or IPC. It keeps two things itself: the
 scroll position, which lives in the DOM (a native horizontal scroll container), and which section is
-the [focused section](#focused-section).
+the [focused section](#focused-section), unless the parent gives it.
 
 ## A section
 
@@ -102,7 +102,8 @@ the pure module `src/shared/sections.ts`.
 ## Focused section
 
 A deck with any section always has exactly one **focused section**: the first one to begin with, and
-the same one, by id, across renders. The deck keeps this itself; there is no prop to control it.
+the same one, by id, across renders. The deck keeps this itself, unless the owner
+does (see owner-held focus below).
 
 - **Focus sits on the section element**, not inside its content. The focused section's element has
   `tabIndex` 0 and the others -1, so the deck's sections share one tab stop; the deck's root is not a
@@ -123,6 +124,27 @@ the same one, by id, across renders. The deck keeps this itself; there is no pro
   section, or the last one when there is none at that index. If the removed section had focus, on its
   element or inside it, the deck focuses the new focused section's element and reveals it;
   otherwise focus stays where it is and the deck does not scroll.
+- **Owner-held focus.** With the optional `focusedId` prop the owner decides which section is focused;
+  an id that is not in the list leaves the choice to the deck's own rules. `onFocusChange(id)` reports
+  each change the deck makes itself, once: by key, from a spine, by focus entering a section and after
+  a removal. The initial focused section and changes that came through `focusedId` are not reported.
+  The owner takes up a reported id synchronously, in `onFocusChange`; it may persist it
+  asynchronously. One that updates `focusedId` later pulls focus back in between, and one that never
+  does keeps its section as the focused one, although DOM focus has moved.
+- **Replacing the sections.** An owner that shows several lists in one deck, such as one per tab,
+  remembers each list's focused id and passes it together with that list; for a list not shown before
+  it passes the first section's id. When the new list shares no id with the old one, the deck brings
+  the focused section into view at once, without animation, wherever focus is, and moves focus to it
+  if focus was in the deck. Nothing is reported, so no remembered id is overwritten. The deck does the
+  same for its view when it is first shown.
+- **Lists that load in steps.** While the remembered section is not in the list, the deck focuses
+  another without reporting it; when the remembered one arrives, the deck follows it. An empty list
+  has nothing to focus, so focus in the deck is lost to the page; the deck takes it up again with the
+  next sections, unless something else has focus by then. For a list that stays empty the owner
+  places the focus, or keys reach neither the deck nor a tab control around it.
+- **Ids shared between lists.** The deck recognises a replacement by the ids alone. When lists share
+  ids, it sees only sections added or removed, or nothing at all, and it still follows `focusedId`,
+  but with a smooth reveal. Ids that are unique across the lists avoid this.
 
 ## Interaction
 

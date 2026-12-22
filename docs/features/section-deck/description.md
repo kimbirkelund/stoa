@@ -153,6 +153,9 @@ a key only by resolving it through a keymap.
   by default.
 - **Override:** `keymap?: Partial<DeckKeymap>` is merged over the default keymap per command. A
   supplied command replaces its default chords entirely; an empty array disables the command.
+- **Precedence:** a chord bound to several commands goes to the first of them in the order
+  `focusPrevious`, `focusNext`, `scrollLeft`, `scrollRight`. Reusing `h` and `l` for scrolling
+  therefore means emptying or rebinding the focus commands as well.
 
 Default keymap:
 

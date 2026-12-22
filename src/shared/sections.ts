@@ -1,9 +1,11 @@
 // Pure rules of the section deck: where each section sits for a scroll offset (RSD-1, RSD-2), spine
 // fade and collapse (RSD-3), resting fully visible and the stack scrolling out (RSD-4, RSD-5),
-// pinning (RSD-6), resize bounds (RSD-8), the reveal offset (RSD-9) and the keyboard scroll keymap
-// and step (RSD-14, RSD-15).
+// pinning (RSD-6), resize bounds (RSD-8), the reveal offset (RSD-9), the keymap and
+// keyboard scroll step (RSD-14, RSD-15) and the focused section (RSD-18, RSD-21, RSD-22, RSD-24).
 // Unit-tested in sections.test.ts; no DOM, no React. All values are px along the horizontal axis,
 // positions measured from the deck's left edge.
+
+import { stepSelection, type Delta } from './tabs'
 
 /** What the layout needs to know about a section. */
 export interface SectionMeasure {
@@ -179,15 +181,20 @@ export function resizeByKey(key: string, bounds: ResizeBounds): number | null {
   return next === width ? null : next
 }
 
-/** Commands that scroll the deck from the keyboard (RSD-14, RSD-15). */
-export type DeckCommand = 'scrollLeft' | 'scrollRight'
+/** Commands that scroll the deck from the keyboard (RSD-14). */
+export type ScrollCommand = 'scrollLeft' | 'scrollRight'
+
+/** Commands the deck handles from the keyboard: moving section focus (RSD-21) and scrolling. */
+export type DeckCommand = 'focusPrevious' | 'focusNext' | ScrollCommand
 
 /** Chords per command, in the format of `chordOf` in tabs.ts: `[Ctrl+][Alt+][Shift+][Meta+]<key>`. */
 export type DeckKeymap = Record<DeckCommand, readonly string[]>
 
 export const defaultDeckKeymap: DeckKeymap = {
-  scrollLeft: ['h', 'ArrowLeft'],
-  scrollRight: ['l', 'ArrowRight']
+  focusPrevious: ['h'],
+  focusNext: ['l'],
+  scrollLeft: [],
+  scrollRight: []
 }
 
 /** Smallest scroll offset change of one scroll command: a tap moves this far. */
@@ -215,8 +222,38 @@ export function resolveDeckCommand(
   return null
 }
 
+/**
+ * The section a focus command moves to: the one before or after the focused one, past either end the
+ * other end with `wrap` (RSD-21, RSD-22). `null` when there is nothing to move to: at an end without
+ * `wrap`, in a deck of one section, or for an id that is not in the list.
+ */
+export function focusTarget(
+  ids: readonly string[],
+  focusedId: string | null,
+  delta: Delta,
+  wrap: boolean
+): string | null {
+  return stepSelection(ids, focusedId, delta, wrap)
+}
+
+/**
+ * The focused section after the list changes from `previousIds` to `ids`: the same one while it is
+ * there, else the one now at its index, or the last (RSD-24). The first section when none was
+ * focused (RSD-18); `null` only for an empty list.
+ */
+export function focusedAfterChange(
+  previousIds: readonly string[],
+  ids: readonly string[],
+  focusedId: string | null
+): string | null {
+  if (ids.length === 0) return null
+  if (focusedId !== null && ids.includes(focusedId)) return focusedId
+  const index = focusedId === null ? 0 : Math.max(0, previousIds.indexOf(focusedId))
+  return ids[Math.min(index, ids.length - 1)]
+}
+
 /** The scroll offset change for a command: negative for `scrollLeft`, positive for `scrollRight`. */
-export function scrollDelta(command: DeckCommand, step: number): number {
+export function scrollDelta(command: ScrollCommand, step: number): number {
   return command === 'scrollLeft' ? -step : step
 }
 

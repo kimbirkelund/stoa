@@ -91,9 +91,6 @@
   color: var(--tab-control-text, var(--color-text));
 }
 
-.tab-control__tab:focus-visible,
-.tab-control__close:focus-visible,
-.tab-control__add:focus-visible,
 .tab-control__panel:focus-visible {
   outline: 2px solid var(--tab-control-indicator, var(--color-accent));
   outline-offset: 1px;

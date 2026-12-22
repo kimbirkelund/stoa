@@ -5,19 +5,18 @@ import {
   chordOf,
   mergeKeymap,
   resolveCommand,
-  navigate,
-  regionInDirection,
+  stepSelection,
+  activeTab,
   selectionAfterClose,
   reorderTarget,
   dropIndex,
   dropTarget,
-  moveItem,
-  type Rect,
-  type Region
+  moveItem
 } from './tabs'
 
 // Unit tier (TDD): the pure tab-control rules — keymap and chords (RTC-8), orientation (RTC-9),
-// focus movement along a row (RTC-3), between regions (RTC-5), and selection after close (RTC-6).
+// stepping the selection (RTC-3, RTC-19), the active tab (RTC-6, RTC-7), selection after close
+// (RTC-6) and reordering (RTC-14, RTC-15, RTC-19).
 const key = (key: string, mods: Partial<Record<string, boolean>> = {}) => ({
   key,
   ctrlKey: false,
@@ -58,21 +57,18 @@ describe('chordOf (RTC-8)', () => {
 })
 
 describe('defaultKeymap (RTC-8)', () => {
-  it('binds the vim-style letters beside the arrows', () => {
+  it('binds exactly one chord per command', () => {
     expect(defaultKeymap).toEqual({
-      left: ['h', 'ArrowLeft'],
-      down: ['j', 'ArrowDown'],
-      up: ['k', 'ArrowUp'],
-      right: ['l', 'ArrowRight'],
-      first: ['Home'],
-      last: ['End'],
-      activate: ['Enter', 'Space'],
+      previousOuter: ['Shift+H'],
+      nextOuter: ['Shift+L'],
+      previousInner: ['Shift+J'],
+      nextInner: ['Shift+K'],
+      moveOuterPrevious: ['Ctrl+h'],
+      moveOuterNext: ['Ctrl+l'],
+      moveInnerPrevious: ['Ctrl+j'],
+      moveInnerNext: ['Ctrl+k'],
       close: ['Delete'],
-      add: ['Insert'],
-      moveLeft: ['Shift+H', 'Shift+ArrowLeft'],
-      moveDown: ['Shift+J', 'Shift+ArrowDown'],
-      moveUp: ['Shift+K', 'Shift+ArrowUp'],
-      moveRight: ['Shift+L', 'Shift+ArrowRight']
+      add: ['Insert']
     })
   })
 })
@@ -84,9 +80,9 @@ describe('mergeKeymap (RTC-8)', () => {
   })
 
   it('replaces a command entirely and keeps the others', () => {
-    const merged = mergeKeymap({ left: ['a'] })
-    expect(merged.left).toEqual(['a'])
-    expect(merged.right).toEqual(defaultKeymap.right)
+    const merged = mergeKeymap({ nextOuter: ['a'] })
+    expect(merged.nextOuter).toEqual(['a'])
+    expect(merged.previousOuter).toEqual(defaultKeymap.previousOuter)
   })
 
   it('keeps an empty array, which disables the command', () => {
@@ -98,8 +94,8 @@ describe('mergeKeymap (RTC-8)', () => {
   })
 
   it('does not mutate the defaults', () => {
-    mergeKeymap({ left: ['a'] })
-    expect(defaultKeymap.left).toEqual(['h', 'ArrowLeft'])
+    mergeKeymap({ nextOuter: ['a'] })
+    expect(defaultKeymap.nextOuter).toEqual(['Shift+L'])
   })
 })
 
@@ -107,44 +103,38 @@ describe('resolveCommand (RTC-8)', () => {
   const keymap = mergeKeymap()
 
   it.each([
-    ['h', 'left'],
-    ['ArrowLeft', 'left'],
-    ['l', 'right'],
-    ['j', 'down'],
-    ['k', 'up'],
-    ['Home', 'first'],
-    ['End', 'last'],
-    ['Enter', 'activate'],
-    ['Space', 'activate'],
+    ['Shift+H', 'previousOuter'],
+    ['Shift+L', 'nextOuter'],
+    ['Shift+J', 'previousInner'],
+    ['Shift+K', 'nextInner'],
+    ['Ctrl+h', 'moveOuterPrevious'],
+    ['Ctrl+l', 'moveOuterNext'],
+    ['Ctrl+j', 'moveInnerPrevious'],
+    ['Ctrl+k', 'moveInnerNext'],
     ['Delete', 'close'],
-    ['Insert', 'add'],
-    ['Shift+H', 'moveLeft'],
-    ['Shift+ArrowLeft', 'moveLeft'],
-    ['Shift+J', 'moveDown'],
-    ['Shift+ArrowDown', 'moveDown'],
-    ['Shift+K', 'moveUp'],
-    ['Shift+ArrowUp', 'moveUp'],
-    ['Shift+L', 'moveRight'],
-    ['Shift+ArrowRight', 'moveRight']
+    ['Insert', 'add']
   ])('resolves %s to %s', (chord, command) => expect(resolveCommand(keymap, chord)).toBe(command))
 
   it('matches modifiers exactly', () => {
-    expect(resolveCommand(keymap, 'Ctrl+h')).toBeNull()
+    expect(resolveCommand(keymap, 'h')).toBeNull()
+    expect(resolveCommand(keymap, 'Ctrl+H')).toBeNull()
+    expect(resolveCommand(keymap, 'Ctrl+Shift+H')).toBeNull()
     expect(resolveCommand(keymap, 'Shift+Delete')).toBeNull()
   })
 
-  it('returns null for an unbound key', () => {
-    expect(resolveCommand(keymap, 'x')).toBeNull()
-  })
+  it.each(['x', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter', 'Space', 'Shift+ArrowLeft'])(
+    'returns null for the unbound chord %s',
+    (chord) => expect(resolveCommand(keymap, chord)).toBeNull()
+  )
 
   it('returns null for a disabled command', () => {
     expect(resolveCommand(mergeKeymap({ close: [] }), 'Delete')).toBeNull()
   })
 
   it('no longer resolves a replaced default', () => {
-    const custom = mergeKeymap({ left: ['a'] })
-    expect(resolveCommand(custom, 'a')).toBe('left')
-    expect(resolveCommand(custom, 'h')).toBeNull()
+    const custom = mergeKeymap({ nextOuter: ['a'] })
+    expect(resolveCommand(custom, 'a')).toBe('nextOuter')
+    expect(resolveCommand(custom, 'Shift+L')).toBeNull()
   })
 
   it('resolves a chord with modifiers when bound', () => {
@@ -152,106 +142,60 @@ describe('resolveCommand (RTC-8)', () => {
   })
 })
 
-describe('navigate (RTC-3, RTC-9)', () => {
-  it('moves to the adjacent tab along a horizontal row', () => {
-    expect(navigate('right', 'horizontal', 1, 3)).toEqual({ kind: 'tab', index: 2 })
-    expect(navigate('left', 'horizontal', 1, 3)).toEqual({ kind: 'tab', index: 0 })
+describe('stepSelection (RTC-3, RTC-19)', () => {
+  const ids = ['a', 'b', 'c']
+
+  it('returns the adjacent tab', () => {
+    expect(stepSelection(ids, 'b', 1, false)).toBe('c')
+    expect(stepSelection(ids, 'b', -1, false)).toBe('a')
   })
 
-  it('moves to the adjacent tab along a vertical row', () => {
-    expect(navigate('down', 'vertical', 0, 3)).toEqual({ kind: 'tab', index: 1 })
-    expect(navigate('up', 'vertical', 2, 3)).toEqual({ kind: 'tab', index: 1 })
+  it('stops at either end without wrap', () => {
+    expect(stepSelection(ids, 'c', 1, false)).toBeNull()
+    expect(stepSelection(ids, 'a', -1, false)).toBeNull()
   })
 
-  it('leaves for a direction across the axis', () => {
-    expect(navigate('up', 'horizontal', 1, 3)).toEqual({ kind: 'leave' })
-    expect(navigate('down', 'horizontal', 1, 3)).toEqual({ kind: 'leave' })
-    expect(navigate('left', 'vertical', 1, 3)).toEqual({ kind: 'leave' })
-    expect(navigate('right', 'vertical', 1, 3)).toEqual({ kind: 'leave' })
+  it('continues from the other end with wrap', () => {
+    expect(stepSelection(ids, 'c', 1, true)).toBe('a')
+    expect(stepSelection(ids, 'a', -1, true)).toBe('c')
+    expect(stepSelection(ids, 'a', 1, true)).toBe('b')
   })
 
-  it('leaves past either end without wrapping', () => {
-    expect(navigate('left', 'horizontal', 0, 3)).toEqual({ kind: 'leave' })
-    expect(navigate('right', 'horizontal', 2, 3)).toEqual({ kind: 'leave' })
-    expect(navigate('up', 'vertical', 0, 3)).toEqual({ kind: 'leave' })
-    expect(navigate('down', 'vertical', 2, 3)).toEqual({ kind: 'leave' })
+  it.each([false, true])('returns null when no other tab exists (wrap %s)', (wrap) => {
+    expect(stepSelection(['a'], 'a', 1, wrap)).toBeNull()
+    expect(stepSelection(['a'], 'a', -1, wrap)).toBeNull()
+    expect(stepSelection([], null, 1, wrap)).toBeNull()
   })
 
-  it('leaves with no tabs', () => {
-    expect(navigate('right', 'horizontal', 0, 0)).toEqual({ kind: 'leave' })
+  it.each([false, true])('returns null without a selected tab in the row (wrap %s)', (wrap) => {
+    expect(stepSelection(ids, null, 1, wrap)).toBeNull()
+    expect(stepSelection(ids, 'x', 1, wrap)).toBeNull()
+    expect(stepSelection(ids, 'x', -1, wrap)).toBeNull()
   })
 })
 
-describe('regionInDirection (RTC-5)', () => {
-  const rect = (left: number, top: number, right: number, bottom: number): Rect => ({
-    left,
-    top,
-    right,
-    bottom
-  })
-  const region = (id: string, r: Rect): Region => ({ id, rect: r })
+describe('activeTab (RTC-6, RTC-7)', () => {
+  const inner = [
+    { id: 'i1', label: 'One' },
+    { id: 'i2', label: 'Two' }
+  ]
 
-  // outer row on the left (as tall as its tabs), inner row on top of the panel to its right
-  const outer = region('outer', rect(0, 0, 100, 60))
-  const inner = region('inner', rect(100, 0, 500, 40))
-  const panel = region('panel', rect(100, 40, 500, 400))
-
-  it('returns the region lying in the direction', () => {
-    expect(regionInDirection(outer.rect, [inner, panel], 'right')?.id).toBe('inner')
-    expect(regionInDirection(inner.rect, [outer, panel], 'down')?.id).toBe('panel')
-    expect(regionInDirection(panel.rect, [outer, inner], 'up')?.id).toBe('inner')
-    expect(regionInDirection(inner.rect, [outer, panel], 'left')?.id).toBe('outer')
+  it('is the selected inner tab when there are inner tabs', () => {
+    expect(activeTab('o', 'i2', inner)).toEqual({ level: 'inner', id: 'i2' })
   })
 
-  it('returns null when nothing lies in the direction', () => {
-    expect(regionInDirection(outer.rect, [inner, panel], 'left')).toBeNull()
-    expect(regionInDirection(panel.rect, [outer, inner], 'down')).toBeNull()
-    expect(regionInDirection(inner.rect, [], 'up')).toBeNull()
+  it('is the selected outer tab when there are no inner tabs', () => {
+    expect(activeTab('o', null, [])).toEqual({ level: 'outer', id: 'o' })
+    expect(activeTab('o', 'stale', [])).toEqual({ level: 'outer', id: 'o' })
   })
 
-  it('ignores regions that overlap the source on the axis', () => {
-    const a = rect(0, 0, 100, 100)
-    expect(regionInDirection(a, [region('b', rect(50, 0, 150, 100))], 'right')).toBeNull()
+  it('is null when there are inner tabs but none is selected', () => {
+    expect(activeTab('o', null, inner)).toBeNull()
+    expect(activeTab('o', 'stale', inner)).toBeNull()
   })
 
-  it('tolerates one pixel of overlap', () => {
-    const a = rect(0, 0, 100, 100)
-    expect(regionInDirection(a, [region('b', rect(99, 0, 200, 100))], 'right')?.id).toBe('b')
-    expect(regionInDirection(a, [region('b', rect(98.5, 0, 200, 100))], 'right')).toBeNull()
-  })
-
-  it('treats overlap within the tolerance as no gap, so the centre tie-break runs', () => {
-    const a = rect(0, 100, 100, 200) // vertical centre 150
-    const overlapping = region('overlapping', rect(99.5, 0, 200, 60)) // gap -0.5, centre 30
-    const level = region('level', rect(100, 120, 200, 180)) // gap 0, centre 150
-    expect(regionInDirection(a, [overlapping, level], 'right')?.id).toBe('level')
-  })
-
-  it('picks the panel from a stretched outer row (centre tie-break)', () => {
-    const stretched = rect(0, 0, 100, 400)
-    expect(regionInDirection(stretched, [inner, panel], 'right')?.id).toBe('panel')
-  })
-
-  it('picks the nearest region', () => {
-    const a = rect(0, 0, 100, 100)
-    const near = region('near', rect(110, 0, 200, 100))
-    const far = region('far', rect(300, 0, 400, 100))
-    expect(regionInDirection(a, [far, near], 'right')?.id).toBe('near')
-  })
-
-  it('breaks ties by centre distance on the other axis', () => {
-    const a = rect(0, 100, 100, 200) // vertical centre 150
-    const high = region('high', rect(100, 0, 200, 60)) // centre 30
-    const level = region('level', rect(100, 120, 200, 180)) // centre 150
-    expect(regionInDirection(a, [high, level], 'right')?.id).toBe('level')
-    expect(regionInDirection(a, [level, high], 'right')?.id).toBe('level')
-  })
-
-  it('uses the horizontal centre for up and down', () => {
-    const a = rect(100, 100, 200, 200) // horizontal centre 150
-    const left = region('left', rect(0, 0, 60, 100)) // centre 30
-    const mid = region('mid', rect(120, 0, 180, 100)) // centre 150
-    expect(regionInDirection(a, [left, mid], 'up')?.id).toBe('mid')
+  it('is null without a selected outer tab', () => {
+    expect(activeTab(null, null, [])).toBeNull()
   })
 })
 
@@ -275,41 +219,33 @@ describe('selectionAfterClose (RTC-6)', () => {
   })
 })
 
-describe('reorderTarget (RTC-14, RTC-9)', () => {
+describe('reorderTarget (RTC-14, RTC-19)', () => {
   const ids = ['a', 'b', 'c']
 
-  it('moves one place along a horizontal row', () => {
-    expect(reorderTarget(ids, 'b', 'right', 'horizontal')).toBe(2)
-    expect(reorderTarget(ids, 'b', 'left', 'horizontal')).toBe(0)
+  it('moves one place back or forward', () => {
+    expect(reorderTarget(ids, 'b', 1, false)).toBe(2)
+    expect(reorderTarget(ids, 'b', -1, false)).toBe(0)
   })
 
-  it('moves one place along a vertical row', () => {
-    expect(reorderTarget(ids, 'a', 'down', 'vertical')).toBe(1)
-    expect(reorderTarget(ids, 'c', 'up', 'vertical')).toBe(1)
+  it('returns null at either end without wrap', () => {
+    expect(reorderTarget(ids, 'a', -1, false)).toBeNull()
+    expect(reorderTarget(ids, 'c', 1, false)).toBeNull()
   })
 
-  it('returns null for a direction across the axis', () => {
-    expect(reorderTarget(ids, 'b', 'up', 'horizontal')).toBeNull()
-    expect(reorderTarget(ids, 'b', 'down', 'horizontal')).toBeNull()
-    expect(reorderTarget(ids, 'b', 'left', 'vertical')).toBeNull()
-    expect(reorderTarget(ids, 'b', 'right', 'vertical')).toBeNull()
+  it('continues from the other end with wrap', () => {
+    expect(reorderTarget(ids, 'a', -1, true)).toBe(2)
+    expect(reorderTarget(ids, 'c', 1, true)).toBe(0)
   })
 
-  it('returns null at either end without wrapping', () => {
-    expect(reorderTarget(ids, 'a', 'left', 'horizontal')).toBeNull()
-    expect(reorderTarget(ids, 'c', 'right', 'horizontal')).toBeNull()
-    expect(reorderTarget(ids, 'a', 'up', 'vertical')).toBeNull()
-    expect(reorderTarget(ids, 'c', 'down', 'vertical')).toBeNull()
+  it.each([false, true])('returns null in a single-item row (wrap %s)', (wrap) => {
+    expect(reorderTarget(['a'], 'a', -1, wrap)).toBeNull()
+    expect(reorderTarget(['a'], 'a', 1, wrap)).toBeNull()
   })
 
-  it('returns null in a single-item row', () => {
-    expect(reorderTarget(['a'], 'a', 'left', 'horizontal')).toBeNull()
-    expect(reorderTarget(['a'], 'a', 'right', 'horizontal')).toBeNull()
-  })
-
-  it('returns null for an unknown id and in an empty row', () => {
-    expect(reorderTarget(ids, 'x', 'right', 'horizontal')).toBeNull()
-    expect(reorderTarget([], 'a', 'right', 'horizontal')).toBeNull()
+  it.each([false, true])('returns null for an unknown id and in an empty row (wrap %s)', (wrap) => {
+    expect(reorderTarget(ids, 'x', 1, wrap)).toBeNull()
+    expect(reorderTarget(ids, 'x', -1, wrap)).toBeNull()
+    expect(reorderTarget([], 'a', 1, wrap)).toBeNull()
   })
 })
 

@@ -2,8 +2,9 @@
 
 The **Section deck** is a presentational React component: the parent owns the sections, their
 widths and their pinned state, and receives every change through a callback. The deck holds no
-section state and never touches Electron or IPC. The scroll position is the only state it keeps,
-and it lives in the DOM (a native horizontal scroll container).
+section, width or pinned state and never touches Electron or IPC. It keeps two things itself: the
+scroll position, which lives in the DOM (a native horizontal scroll container), and which section is
+the [focused section](#focused-section).
 
 ## A section
 
@@ -81,20 +82,49 @@ the pure module `src/shared/sections.ts`.
   leftmost first, or slide under a pinned section to their left; a pinned section leaves over the
   left edge only when a later section could not otherwise be fully visible.
 - **Reveal.** Activating a spine scrolls the deck to the section's natural position minus its rest
-  offset, clamped to the scroll range, so the section rests fully visible. Focus moves to
-  the deck, because the spine that had it hides once the section is uncovered.
+  offset, clamped to the scroll range, so the section rests fully visible. The section becomes the
+  focused section and its element takes focus, because the spine that had it hides once the section is
+  uncovered. Moving focus by keyboard reveals the target section in the same way.
+
+## Focused section
+
+A deck with any section always has exactly one **focused section**: the first one to begin with, and
+the same one, by id, across renders. The deck keeps this itself; there is no prop to control it.
+
+- **Focus sits on the section element**, not inside its content. The focused section's element has
+  `tabIndex` 0 and the others -1, so the deck's sections share one tab stop; the deck's root is not a
+  tab stop. Every section element carries `data-normal-mode`, so an enclosing
+  [Tab control](../tab-control/description.md) handles its own chords while a section has focus.
+- **Moving focus.** `focusPrevious` and `focusNext` (see [Keymap](#keymap)) reveal the section before
+  or after the focused one, opening it when it is collapsed, and then focus it. They act once per key
+  event, so a held key moves on with each repeat.
+- **At the ends** focus stops: the key is consumed and nothing moves. With the `wrap` prop (default
+  `false`) set to `true` it continues from the other end.
+- **Entering a section.** When focus enters a section, on its element or anything inside it and by any
+  means, that section becomes the focused section and focus stays where it landed.
+- **Clicking a section.** A click on a part of a section that is not in an element that can take
+  focus, such as plain content, focuses the section element, so the deck's keys work afterwards. This
+  holds also when the content overflows, where the browser could otherwise focus the content
+  scroller. Selecting text with the mouse keeps working.
+- **Removal.** When the focused section is removed, the section now at its index becomes the focused
+  section, or the last one when there is none at that index. If the removed section had focus, on its
+  element or inside it, the deck reveals the new focused section and then focuses its element;
+  otherwise focus stays where it is and the deck does not scroll.
 
 ## Interaction
 
-- **Scroll** by wheel, trackpad, scrollbar, or the keyboard. While the deck itself has focus (it is
-  a tab stop), `scrollLeft` and `scrollRight` scroll it smoothly (see [Keymap](#keymap)): a tap
-  moves 40px, and holding the key keeps it moving until release, loss of focus or the end of the
-  scroll range. The latest key pressed sets the direction; when it is released while an earlier
-  scroll key is still held, that key's direction resumes. Keys are told apart by physical key, so
-  Shift or Caps Lock cannot leave a scroll running, and a key's own repeat events do nothing. A key pressed in a section's content, a spine, a pin toggle, a resize handle or a nested
-  deck is never handled, so content receives every key. A handled key is consumed even at the end
-  of the range; a key with no command is left alone. A command disabled with an empty binding leaves
-  its keys to the browser's own scroll.
+- **Scroll** by wheel, trackpad, scrollbar, or the keyboard. While a section element has focus,
+  `scrollLeft` and `scrollRight` scroll the deck smoothly once a custom keymap binds them (see
+  [Keymap](#keymap)): a tap moves 40px, and holding the key keeps it moving until release, the
+  section element losing focus or the end of the scroll range. The latest key pressed sets the
+  direction; when it is released while an earlier scroll key is still held, that key's direction
+  resumes. Keys are told apart by physical key, so Shift or Caps Lock cannot leave a scroll running,
+  and a scroll key's own repeat events do nothing.
+- **Keys** are handled only when a section element of this deck is the target. A key pressed in a
+  section's content, a spine, a pin toggle, a resize handle or a nested deck is never handled, so
+  content receives every key. A handled key is consumed even at the end of the scroll range or at
+  the first or last section; a key with no command is left alone and bubbles. A scroll command with
+  an empty binding, the default, leaves the arrow keys to the browser's own scroll.
 - **Pin** is opt-in: a section's header shows a pin toggle only when `onPinChange` is given.
 - **Resize** is opt-in: a section shows a resize handle on its right edge only when `onResize` is
   given. Dragging the handle reports the start width plus the pointer's travel; with the handle focused,
@@ -106,33 +136,40 @@ the pure module `src/shared/sections.ts`.
   app-wide shortcuts keep working. These keys are fixed, not a keymap.
 - **Collapsed content is inert.** The body and the resize handle of a collapsed section take no
   focus and no pointer input; its spine does.
-- **Accessible names.** The deck is a `role="group"` named by its `label` prop and is a tab stop;
-  each section is a `<section>` labelled by its title (a `span`, so the deck imposes no heading
-  level); a spine is named `Show <title>`, a pin toggle `Pin <title>` with `aria-pressed`, a resize
-  handle `Resize <title>` with `aria-valuenow`, `aria-valuemin` and `aria-valuemax`.
+- **Accessible names.** The deck is a `role="group"` named by its `label` prop and is not a tab
+  stop; each section is a focusable `<section>` labelled by its title (a `span`, so the deck imposes
+  no heading level); a spine is named `Show <title>`, a pin toggle `Pin <title>` with
+  `aria-pressed`, a resize handle `Resize <title>` with `aria-valuenow`, `aria-valuemin` and
+  `aria-valuemax`.
 
 ## Keymap
 
 Keys are data, as in the [Tab control](../tab-control/description.md#keymap-model): the deck handles
 a key only by resolving it through a keymap.
 
-- **Commands:** `scrollLeft`, `scrollRight`.
+- **Commands:** `focusPrevious`, `focusNext`, `scrollLeft`, `scrollRight`.
 - **Chord format:** `[Ctrl+][Alt+][Shift+][Meta+]<key>`, with `<key>` the `KeyboardEvent.key`.
-  Chords are literal and matched exactly, modifiers included, so `Shift+ArrowRight` matches nothing
+  Chords are literal and matched exactly, modifiers included, so `Shift+L` matches nothing
   by default.
 - **Override:** `keymap?: Partial<DeckKeymap>` is merged over the default keymap per command. A
   supplied command replaces its default chords entirely; an empty array disables the command.
 
 Default keymap:
 
-| Command       | Chords            |
-| ------------- | ----------------- |
-| `scrollLeft`  | `h`, `ArrowLeft`  |
-| `scrollRight` | `l`, `ArrowRight` |
+| Command         | Chords |
+| --------------- | ------ |
+| `focusPrevious` | `h`    |
+| `focusNext`     | `l`    |
+| `scrollLeft`    | none   |
+| `scrollRight`   | none   |
 
-Scrolling is driven by the deck's own animation, not by the key repeat: a tap moves 40px, in about
-110ms, and a held key moves 360px per second. Revealing, pinning and resizing keys are not part of
-the keymap.
+The scroll commands have no default keys because moving focus already brings sections into view; a
+custom keymap can bind them. `j`, `k` and `i` are left unbound for later work (see the
+[open seeds](requirements.md#open-seeds-not-yet-specified)).
+
+Keyboard scrolling is driven by the deck's own animation, not by the key repeat: a tap moves 40px,
+in about 110ms, and a held key moves 360px per second. Revealing, pinning and resizing keys are not
+part of the keymap.
 
 ## CSS contract
 
@@ -143,7 +180,7 @@ CSS is global, so the block name `section-deck` is unique app-wide.
 ```
 .section-deck                          data-testid="section-deck", role="group", scroll container
   .section-deck__track
-    .section-deck__section             <section>, data-collapsed, data-pinned
+    .section-deck__section             <section>, data-collapsed, data-pinned, data-normal-mode, tabindex
       .section-deck__spine             button (unpinned only), data-shown; icon and title
       .section-deck__body              inert while collapsed
         .section-deck__header

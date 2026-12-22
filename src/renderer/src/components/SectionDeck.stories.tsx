@@ -40,6 +40,47 @@ const sections: DeckSection[] = [
   { id: 'd', title: 'Delta', width: 300, content: text('Delta content') }
 ]
 
+// Eight sections for the first story, which shows the deck; the others count on the four above.
+const eightSections: DeckSection[] = [
+  ...sections,
+  {
+    id: 'e',
+    title: 'Epsilon',
+    icon: '●',
+    color: 'rgb(176, 58, 46)',
+    onColor: 'rgb(255, 255, 255)',
+    width: 300,
+    content: text('Epsilon content')
+  },
+  {
+    id: 'f',
+    title: 'Zeta',
+    icon: '★',
+    color: 'rgb(0, 105, 115)',
+    onColor: 'rgb(255, 255, 255)',
+    width: 300,
+    content: text('Zeta content')
+  },
+  {
+    id: 'g',
+    title: 'Eta',
+    icon: '◐',
+    color: 'rgb(120, 80, 20)',
+    onColor: 'rgb(255, 255, 255)',
+    width: 300,
+    content: text('Eta content')
+  },
+  {
+    id: 'h',
+    title: 'Theta',
+    icon: '▼',
+    color: 'rgb(70, 70, 160)',
+    onColor: 'rgb(255, 255, 255)',
+    width: 300,
+    content: text('Theta content')
+  }
+]
+
 // Holds widths and pinned state like the app would, and still forwards to the spies in args.
 function Stateful(props: SectionDeckProps): JSX.Element {
   const [sections, setSections] = useState(props.sections)
@@ -146,14 +187,15 @@ async function scrollDeck(root: HTMLElement, to: number): Promise<void> {
 // RSD-1, RSD-12 — at the start the sections lie side by side, no spine shows, and the deck and its
 // sections are named.
 export const Default: Story = {
+  args: { sections: eightSections },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('group', { name: 'Sections' })).toBeInTheDocument()
     await expect(canvas.getByRole('region', { name: 'Alpha' })).toBeInTheDocument()
-    await expect(canvas.getAllByRole('region')).toHaveLength(4)
-    await expect(leftsOf(canvasElement)).toEqual([0, 300, 600, 900])
+    await expect(canvas.getAllByRole('region')).toHaveLength(8)
+    await expect(leftsOf(canvasElement)).toEqual([0, 300, 600, 900, 1200, 1500, 1800, 2100])
     await expect(canvas.queryByRole('button', { name: /^Show / })).toBeNull()
     const deck = deckOf(canvasElement)
-    await expect(deck.scrollWidth).toBe(1200)
+    await expect(deck.scrollWidth).toBe(2400)
   }
 }
 

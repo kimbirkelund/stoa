@@ -10,7 +10,9 @@ import {
   deckLayout,
   focusTarget,
   focusedAfterChange,
+  focusedSection,
   isFullyVisible,
+  isReplaced,
   resizeByKey,
   resolveDeckCommand,
   revealMotion,
@@ -26,7 +28,8 @@ import {
 // Unit tier (TDD): the pure section-deck rules — layout, overlap and spines (RSD-1..RSD-3), resting
 // fully visible and scrolling out (RSD-4, RSD-5), pinning (RSD-6), resizing (RSD-8), reveal (RSD-9),
 // keyboard scroll and keymap (RSD-14, RSD-15), the focused section (RSD-18, RSD-21, RSD-22, RSD-24)
-// and bringing it into view (RSD-26, RSD-27).
+// bringing it into view (RSD-26, RSD-27), and the
+// focus and sections an owner gives (RSD-28, RSD-29).
 const SPINE = 40
 const FADE = 80
 const plain = (...widths: number[]): SectionMeasure[] => widths.map((width) => ({ width }))
@@ -528,6 +531,39 @@ describe('focusedAfterChange (RSD-18, RSD-24)', () => {
 
   it('falls back to the first section for an id that was never in the list', () => {
     expect(focusedAfterChange(ids, ids, 'x')).toBe('a')
+  })
+})
+
+describe('focusedSection (RSD-28)', () => {
+  const ids = ['a', 'b', 'c']
+
+  it('is the owner’s section when that is in the list, whatever the deck had', () => {
+    expect(focusedSection(ids, ids, 'a', 'c')).toBe('c')
+    expect(focusedSection(ids, ['x', 'y'], 'c', 'y')).toBe('y')
+    expect(focusedSection(ids, ['a', 'c'], 'b', 'a')).toBe('a')
+  })
+
+  it('follows the deck’s own rule without an owner’s section or for one not in the list', () => {
+    for (const owner of [undefined, 'gone']) {
+      expect(focusedSection([], ids, null, owner)).toBe('a')
+      expect(focusedSection(ids, ids, 'b', owner)).toBe('b')
+      expect(focusedSection(ids, ['a', 'c'], 'b', owner)).toBe('c')
+      expect(focusedSection(ids, [], 'b', owner)).toBeNull()
+    }
+  })
+})
+
+describe('isReplaced (RSD-29)', () => {
+  it('is true when no section is left of the old list', () => {
+    expect(isReplaced(['a', 'b'], ['x', 'y'])).toBe(true)
+    expect(isReplaced([], ['x'])).toBe(true)
+  })
+
+  it('is false while any section stays, and for an emptied list', () => {
+    expect(isReplaced(['a', 'b'], ['x', 'b'])).toBe(false)
+    expect(isReplaced(['a', 'b'], ['b', 'a'])).toBe(false)
+    expect(isReplaced(['a', 'b'], [])).toBe(false)
+    expect(isReplaced([], [])).toBe(false)
   })
 })
 

@@ -17,7 +17,8 @@ import {
   clampWidth,
   deckLayout,
   focusTarget,
-  focusedAfterChange,
+  focusedSection,
+  isReplaced,
   resizeByKey,
   resolveDeckCommand,
   revealScroll,
@@ -73,6 +74,17 @@ export type SectionDeckProps = {
   keymap?: Partial<DeckKeymap>
   /** Whether `focusPrevious` and `focusNext` wrap past the ends; default false (RSD-22). */
   wrap?: boolean
+  /**
+   * Id of the focused section, for an owner that keeps it, for example per tab. It decides while it
+   * is in the list; otherwise, and without it, the deck keeps the focused section itself (RSD-28).
+   */
+  focusedId?: string
+  /**
+   * Called with the new id when the deck itself changes the focused section (RSD-28). An owner that
+   * gives `focusedId` takes the id up in this call, synchronously; one that does so later pulls focus
+   * back in between. It may store the id elsewhere at its leisure.
+   */
+  onFocusChange?: (id: string) => void
 }
 
 /** Spine width used until a rendered spine can be measured (a deck with every section pinned). */
@@ -114,9 +126,9 @@ type Reveal = {
   frame: number
 }
 
-// Presentational deck of horizontally scrolling sections (RSD-1..RSD-27). The parent owns the
-// sections, widths and pinned state; the deck keeps only the focused section, and the scroll position
-// lives in the DOM. Placement is computed by the pure layout rules and written straight to the DOM on
+// Presentational deck of horizontally scrolling sections (RSD-1..RSD-29). The parent owns the
+// sections, widths and pinned state; the deck keeps only the focused section, unless the parent does,
+// and the scroll position lives in the DOM. Placement is computed by the pure layout rules and written straight to the DOM on
 // scroll, with no render per scroll event.
 export function SectionDeck({
   sections,
@@ -125,7 +137,9 @@ export function SectionDeck({
   onPinChange,
   onResize,
   keymap,
-  wrap = false
+  wrap = false,
+  focusedId: ownerId,
+  onFocusChange
 }: SectionDeckProps): JSX.Element {
   const uid = useId()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -144,12 +158,23 @@ export function SectionDeck({
   // The focused section (RSD-18), with the ids it was chosen from, so that a changed list can be told
   // and the focused section's old index found (RSD-24).
   const ids = sections.map((s) => s.id)
-  const [focused, setFocused] = useState(() => ({ ids, id: focusedAfterChange([], ids, null) }))
-  let focusedId = focused.id
-  if (ids.length !== focused.ids.length || ids.some((id, i) => id !== focused.ids[i])) {
-    focusedId = focusedAfterChange(focused.ids, ids, focused.id)
+  const [focused, setFocused] = useState(() => ({
+    ids,
+    id: focusedSection([], ids, null, ownerId)
+  }))
+  const focusedId = focusedSection(focused.ids, ids, focused.id, ownerId)
+  if (
+    focusedId !== focused.id ||
+    ids.length !== focused.ids.length ||
+    ids.some((id, i) => id !== focused.ids[i])
+  ) {
     setFocused({ ids, id: focusedId })
   }
+  // The focused section as last reported or rendered; ahead of the state between two key events.
+  const currentId = useRef(focusedId)
+  // The ids and the owner's id of the render before; no ids before the first one, so that a deck
+  // opens with its focused section in view (RSD-29).
+  const rendered = useRef<{ ids: string[]; ownerId?: string }>({ ids: [] })
 
   // The cleanup runs before the element leaves the document, while the focus it holds is still there.
   const sectionRef = useCallback(
@@ -219,18 +244,49 @@ export function SectionDeck({
     rootRef.current
       ?.querySelectorAll<HTMLElement>(':scope > * > * > .section-deck__spine')
       .forEach((spine) => observerRef.current?.observe(spine))
-    if (!removedWithFocus.current) {
-      followLayout()
+
+    const before = rendered.current
+    const previousId = currentId.current
+    const lostFocus = removedWithFocus.current
+    rendered.current = { ids, ownerId }
+    currentId.current = focusedId
+    // An empty list has nothing to focus; the next one with sections gets the focus that was lost.
+    removedWithFocus.current = lostFocus && ids.length === 0
+    const replaced = isReplaced(before.ids, ids)
+    const index = focusedId === null ? -1 : ids.indexOf(focusedId)
+
+    // RSD-28: the focused section was removed and the deck chose another. Standing in for an owner's
+    // section that is not in the list yet, or not at all, is no news, nor is a replacement (RSD-29).
+    const removed = previousId !== null && !ids.includes(previousId) && !replaced
+    const owned = ownerId !== undefined && ownerId !== previousId
+    if (removed && !owned && focusedId !== null) onFocusChange?.(focusedId)
+
+    if (lostFocus || replaced) {
+      endKeyScroll()
+      // It was heading for an offset in the old list.
+      stopReveal()
+      if (index < 0) return
+      // Focus follows (RSD-24, RSD-29), unless something else took it in the same update.
+      const active = document.activeElement
+      const follow = lostFocus && (active === null || active === document.body)
+      if (replaced) revealSection(index, true)
+      if (follow) focusSection(index)
       return
     }
-    removedWithFocus.current = false
-    endKeyScroll()
-    // It was heading for an offset in the old list.
-    stopReveal()
-    // RSD-24: focus follows, unless something else took it in the same update.
-    const active = document.activeElement
-    if (active !== null && active !== document.body) return
-    if (focusedId !== null) focusSection(ids.indexOf(focusedId))
+    // RSD-28: the owner moved the focus, or its section has arrived; the deck's own changes come back
+    // as `previousId`.
+    const ownerActed =
+      ownerId !== before.ownerId || (ownerId !== undefined && !before.ids.includes(ownerId))
+    if (ownerActed && focusedId === ownerId && focusedId !== previousId) {
+      revealSection(index)
+      const root = rootRef.current
+      const active = document.activeElement
+      if (root?.contains(active) && !sectionElements()[index]?.contains(active)) {
+        focusSection(index)
+      }
+      return
+    }
+    followLayout()
   })
 
   useEffect(() => {
@@ -262,7 +318,10 @@ export function SectionDeck({
   )
 
   function adopt(id: string): void {
-    setFocused((current) => (current.id === id ? current : { ...current, id }))
+    if (id === currentId.current) return
+    currentId.current = id
+    setFocused((current) => ({ ...current, id }))
+    onFocusChange?.(id)
   }
 
   // RSD-9, RSD-21, RSD-26: focus the section's element at once, so that the next key finds it, and
@@ -270,16 +329,20 @@ export function SectionDeck({
   // takes focus while collapsed too; only its body is inert. The browser's own scroll on focus could
   // move the deck away from the reveal offset.
   function focusSection(index: number): void {
+    revealSection(index)
+    adopt(sectionsRef.current[index].id)
+    sectionElements()[index]?.focus({ preventScroll: true })
+  }
+
+  function revealSection(index: number, jump = false): void {
     const root = rootRef.current
     if (!root) return
     endKeyScroll()
     const { id } = sectionsRef.current[index]
     const heading = headingFor(root)
     const to = revealTarget(measures(), index, root.clientWidth, heading, spineWidth(root))
-    if (to !== null) startReveal(root, id, to)
+    if (to !== null) startReveal(root, id, to, jump)
     else if (revealing.current) revealing.current.focusedId = id
-    adopt(id)
-    sectionElements()[index]?.focus({ preventScroll: true })
   }
 
   // The offset the deck will have once a reveal under way has ended; without one, its offset now.
@@ -338,9 +401,9 @@ export function SectionDeck({
   }
 
   // Replaces a reveal under way, going on from where that has come to.
-  function startReveal(root: HTMLElement, id: string, to: number): void {
+  function startReveal(root: HTMLElement, id: string, to: number, jump: boolean): void {
     stopReveal()
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (jump || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       root.scrollLeft = to
       place()
       return

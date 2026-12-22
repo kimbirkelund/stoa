@@ -73,7 +73,7 @@ in [description](description.md).
   shall keep its body and resize handle out of the focus order and closed to pointer input; its spine remains operable.
 - **RSD-18 (ubiquitous) — One focused section.** The section deck shall have exactly one focused
   section whenever it has any section, initially the first, and shall keep the same section focused,
-  by id, when it renders again.
+  by id, when it renders again, unless the owner gives it (RSD-28).
 - **RSD-19 (ubiquitous) — Roving tab stop.** The section deck shall make the focused section's
   element a tab stop, shall keep every other section element focusable but out of the tab order, and
   shall not make the deck's root element a tab stop.
@@ -100,7 +100,25 @@ in [description](description.md).
   shall make the section now at its index the focused section, or the last section when there is none
   at that index. If the removed section's element or anything inside it had focus, the section deck
   shall move focus to the new focused section's element and reveal it (RSD-26);
-  otherwise it shall leave focus where it is and not scroll.
+  otherwise it shall leave focus where it is and not scroll, unless all sections were replaced
+  (RSD-29).
+- **RSD-28 (complex) — Owner-held focus.** Where `focusedId` is given and is in the list, the section
+  deck shall make that section the focused section; otherwise it shall choose the focused section
+  itself (RSD-18, RSD-24). When `focusedId` changes to another section without a replacement
+  (RSD-29), the section deck shall reveal that section (RSD-26) and, if focus was in the deck, move
+  focus to its element. Where `onFocusChange` is given, when the section deck itself changes the
+  focused section, by key, from a spine, by adoption or after a removal, it shall report the new id
+  through `onFocusChange` once; it shall not report the initial focused section, a change that came
+  from `focusedId`, or a section it focuses in place of a `focusedId` that was not in the list
+  before either. When the section `focusedId` names is added later, the section deck shall follow it
+  as a changed `focusedId`.
+- **RSD-29 (event) — Sections replaced.** When the sections are replaced by a list that shares no id
+  with the one before, or the section deck is first shown, the section deck shall end any reveal and
+  keyboard scroll under way and bring the focused section into view as in RSD-26, but at once, without
+  animation, also when focus is outside the deck. If focus was in the deck, it shall move focus to the
+  focused section's element; if the list was empty in between, it shall do so with the first list that
+  has sections, unless something else has focus by then. It shall report nothing through
+  `onFocusChange`, also when `focusedId` is not in the new list.
 - **RSD-14 (complex) — Keyboard scroll.** While a section element of the deck is the target of a key
   press, when the key resolves to `scrollLeft` or `scrollRight`, the section deck shall scroll
   smoothly in that direction within its scroll range and consume the key, also at the end of the
@@ -135,7 +153,7 @@ in [description](description.md).
   and each resize handle as a named separator carrying its current, minimum and maximum width.
 - **RSD-13 (ubiquitous) — Electron-free and controlled.** The section deck shall hold no section,
   width or pinned state of its own, shall report every change to them through a callback, shall keep
-  the focused section as internal state, and shall not access Electron or IPC.
+  the focused section as internal state unless the owner gives it (RSD-28), and shall not access Electron or IPC.
 
 ## Open seeds (not yet specified)
 

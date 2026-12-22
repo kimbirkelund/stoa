@@ -3,6 +3,7 @@ import { useState, type JSX } from 'react'
 import { expect, fn, spyOn, waitFor } from 'storybook/test'
 import { SectionDeck, type DeckSection, type SectionDeckProps } from './SectionDeck'
 import { TabControl } from './TabControl'
+import type { OuterTab } from '../../../shared/tabs'
 
 const text = (words: string): JSX.Element => <p style={{ margin: 8 }}>{words}</p>
 
@@ -162,6 +163,19 @@ const focusSection = (root: HTMLElement, id: string): void =>
 async function expectFocused(root: HTMLElement, id: string): Promise<void> {
   await waitFor(() => expect(tabStopsOf(root)).toEqual([id]))
   await expect(sectionOf(root, id)).toHaveFocus()
+}
+
+// Section `id` lies within the deck's edges with nothing over it, once any reveal has ended.
+async function expectInView(root: HTMLElement, id: string): Promise<void> {
+  await waitFor(async () => {
+    const lefts = leftsOf(root)
+    const elements = [...root.querySelectorAll<HTMLElement>('.section-deck__section')]
+    const index = elements.findIndex((el) => el.dataset.id === id)
+    const right = lefts[index] + elements[index].offsetWidth
+    await expect(lefts[index]).toBeGreaterThanOrEqual(0)
+    await expect(right).toBeLessThanOrEqual(lefts[index + 1] ?? right)
+    await expect(right).toBeLessThanOrEqual(deckOf(root).clientWidth)
+  })
 }
 
 // Ids of the outer deck's sections in the tab order; a nested deck's are not among them.
@@ -519,31 +533,88 @@ export const NoSections: Story = {
 
 const tabSelect = fn()
 
-// The deck as the content of a tab control's panel: it fills the panel and scrolls inside it,
-// keeps the keys it has commands for, and leaves the tab control its chords.
-export const InsideTabControl: Story = {
-  render: (args) => (
+const projects: OuterTab[] = [
+  {
+    id: 'p1',
+    label: 'Project one',
+    tabs: [
+      { id: 'v1', label: 'Work' },
+      { id: 'v2', label: 'Review' }
+    ]
+  },
+  {
+    id: 'p2',
+    label: 'Project two',
+    tabs: [
+      { id: 'v3', label: 'Plan' },
+      { id: 'v4', label: 'Notes' }
+    ]
+  }
+]
+
+// The four sections as another tab's own, with ids and titles that name the tab.
+const sectionsOfTab = (tab: string, label: string): DeckSection[] =>
+  sections.map((s) => ({
+    ...s,
+    id: `${tab}-${s.id}`,
+    title: `${label} ${s.title}`,
+    content: text(`${label} ${s.title} content`)
+  }))
+
+// A tab control whose owner remembers each outer tab's inner tab, and each inner tab's sections and
+// focused section. One deck stays mounted and is given those of the selected tab (RSD-29). A deck per
+// tab would take DOM focus with it when it unmounts, and the next key would reach neither control.
+function DeckPerTab(props: SectionDeckProps): JSX.Element {
+  const [outerId, setOuterId] = useState('p1')
+  const [innerIds, setInnerIds] = useState<Record<string, string>>({ p1: 'v1', p2: 'v3' })
+  const [decks, setDecks] = useState<Record<string, DeckSection[]>>(() => ({
+    v1: props.sections,
+    v2: sectionsOfTab('v2', 'Review'),
+    v3: sectionsOfTab('v3', 'Plan'),
+    v4: sectionsOfTab('v4', 'Notes')
+  }))
+  const [focusedIds, setFocusedIds] = useState<Record<string, string>>({})
+  const innerId = innerIds[outerId]
+  const patch = (id: string, change: Partial<DeckSection>): void =>
+    setDecks((all) => ({
+      ...all,
+      [innerId]: all[innerId].map((s) => (s.id === id ? { ...s, ...change } : s))
+    }))
+  return (
     <TabControl
-      tabs={[
-        {
-          id: 'p1',
-          label: 'Project one',
-          tabs: [
-            { id: 'v1', label: 'Work' },
-            { id: 'v2', label: 'Review' }
-          ]
-        },
-        { id: 'p2', label: 'Project two', tabs: [] }
-      ]}
-      selectedOuterId="p1"
-      selectedInnerId="v1"
+      tabs={projects}
+      selectedOuterId={outerId}
+      selectedInnerId={innerId}
       outerLabel="Projects"
       innerLabel="Views"
-      onSelect={tabSelect}
+      onSelect={(level, id) => {
+        tabSelect(level, id)
+        if (level === 'outer') setOuterId(id)
+        else setInnerIds((all) => ({ ...all, [outerId]: id }))
+      }}
     >
-      <Stateful {...args} />
+      <SectionDeck
+        {...props}
+        sections={decks[innerId]}
+        focusedId={focusedIds[innerId] ?? decks[innerId][0].id}
+        onFocusChange={(id) => setFocusedIds((all) => ({ ...all, [innerId]: id }))}
+        onPinChange={(id, pinned) => {
+          props.onPinChange?.(id, pinned)
+          patch(id, { pinned })
+        }}
+        onResize={(id, width) => {
+          props.onResize?.(id, width)
+          patch(id, { width })
+        }}
+      />
     </TabControl>
-  ),
+  )
+}
+
+// The deck as the content of a tab control's panel: it fills the panel and scrolls inside it,
+// keeps the keys it has commands for, and leaves the tab control its chords, which switch tabs.
+export const InsideTabControl: Story = {
+  render: (args) => <DeckPerTab {...args} />,
   decorators: [
     (Story) => (
       <>
@@ -572,16 +643,52 @@ export const InsideTabControl: Story = {
       'aria-valuenow',
       '316'
     )
+    await userEvent.keyboard('{ArrowLeft}')
     // RSD-21: with a section focused, l moves section focus and the tab control does not react.
     tabSelect.mockClear()
     focusSection(canvasElement, 'b')
     await userEvent.keyboard('l')
     await expectFocused(canvasElement, 'c')
     await expect(tabSelect).not.toHaveBeenCalled()
-    // RSD-20: the tab control's own chord, unknown to the deck, reaches it from the section.
+    // RSD-20: the tab control's own chords, unknown to the deck, reach it from the section.
+    // RSD-29: each tab comes back with the section it was left on, in view and with DOM focus, so the
+    // next chord works too; a tab not seen before starts on its first section.
+    const expectTab = async (outer: string, inner: string, focused: string): Promise<void> => {
+      const selected = canvas.getAllByRole('tab', { selected: true })
+      await expect(selected.map((tab) => tab.textContent)).toEqual([outer, inner])
+      await expectFocused(canvasElement, focused)
+      await expectInView(canvasElement, focused)
+    }
+    await userEvent.keyboard('h')
+    await expectTab('Project one', 'Work', 'b')
     await userEvent.keyboard('{Shift>}L{/Shift}')
     await expect(tabSelect.mock.calls).toEqual([['outer', 'p2']])
-    await expectFocused(canvasElement, 'c')
+    await expectTab('Project two', 'Plan', 'v3-a')
+    await expect(canvas.getByRole('region', { name: 'Plan Alpha' })).toBeInTheDocument()
+    await userEvent.keyboard('lll')
+    await expectTab('Project two', 'Plan', 'v3-d')
+    await userEvent.keyboard('{Shift>}H{/Shift}')
+    await expectTab('Project one', 'Work', 'b')
+    await userEvent.keyboard('{Shift>}L{/Shift}')
+    await expectTab('Project two', 'Plan', 'v3-d')
+    await userEvent.keyboard('{Shift>}K{/Shift}')
+    await expectTab('Project two', 'Notes', 'v4-a')
+    await userEvent.keyboard('{Shift>}J{/Shift}')
+    await expectTab('Project two', 'Plan', 'v3-d')
+    await userEvent.keyboard('{Shift>}H{/Shift}')
+    await expectTab('Project one', 'Work', 'b')
+    // The same by tab click.
+    await userEvent.click(canvas.getByRole('tab', { name: 'Review' }))
+    await expectTab('Project one', 'Review', 'v2-a')
+    await userEvent.keyboard('lll')
+    await expectTab('Project one', 'Review', 'v2-d')
+    await userEvent.click(canvas.getByRole('tab', { name: 'Work' }))
+    await expectTab('Project one', 'Work', 'b')
+    await userEvent.click(canvas.getByRole('tab', { name: 'Review' }))
+    await expectTab('Project one', 'Review', 'v2-d')
+    await userEvent.click(canvas.getByRole('tab', { name: 'Work' }))
+    focusSection(canvasElement, 'a')
+    await expectFocused(canvasElement, 'a')
     await scrollDeck(canvasElement, 0)
   }
 }
@@ -1291,6 +1398,199 @@ export const RemovesSectionWithoutFocus: Story = {
     await waitFor(() => expect(tabStopsOf(canvasElement)).toEqual(['c']))
     await expect(outside).toHaveFocus()
     await expect(deckOf(canvasElement).scrollLeft).toBe(100)
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-28 — every change the deck makes to the focused section is reported once: by key, by focus
+// entering a section, from a spine and by removal; focus on the same section is no change.
+export const ReportsFocusChanges: Story = {
+  args: { onFocusChange: fn() },
+  render: (args) => <Removable {...args} />,
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    const reported = (): unknown[] =>
+      (args.onFocusChange as ReturnType<typeof fn>).mock.calls.map(([id]: unknown[]) => id)
+    ;(args.onFocusChange as ReturnType<typeof fn>).mockClear()
+    focusSection(canvasElement, 'a')
+    await userEvent.keyboard('h')
+    await expect(reported()).toEqual([])
+    await userEvent.keyboard('l')
+    await expect(reported()).toEqual(['b'])
+    await userEvent.click(canvas.getByRole('button', { name: 'Gamma action' }))
+    await expect(reported()).toEqual(['b', 'c'])
+    await scrollDeck(canvasElement, 500)
+    canvas.getByRole('button', { name: 'Show Alpha' }).click()
+    await expectFocused(canvasElement, 'a')
+    await expect(reported()).toEqual(['b', 'c', 'a'])
+    canvas.getByRole('button', { name: 'Remove Alpha' }).click()
+    await expectFocused(canvasElement, 'b')
+    await expect(reported()).toEqual(['b', 'c', 'a', 'b'])
+    await expectInView(canvasElement, 'b')
+  }
+}
+
+// RSD-28, RSD-29 — the deck opens with the owner's `focusedId` focused and in view, and that decides
+// also when the owner does not take up a reported change.
+export const OwnerHoldsFocus: Story = {
+  args: { focusedId: 'd', onFocusChange: fn() },
+  play: async ({ args, canvasElement, userEvent }) => {
+    await expect(tabStopsOf(canvasElement)).toEqual(['d'])
+    await expect(deckOf(canvasElement).scrollLeft).toBe(500)
+    await expect(args.onFocusChange).not.toHaveBeenCalled()
+    focusSection(canvasElement, 'd')
+    await userEvent.keyboard('h')
+    await expect(args.onFocusChange).toHaveBeenCalledWith('c')
+    await expect(args.onFocusChange).toHaveBeenCalledTimes(1)
+    await expect(sectionOf(canvasElement, 'c')).toHaveFocus()
+    await expect(tabStopsOf(canvasElement)).toEqual(['d'])
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+const swapReport = fn()
+
+// An owner that switches between lists of sections and remembers the focused one of each. `same` has
+// the ids of `one`, as two tabs of the same kind may; `none` and `part` are `two` while it loads.
+function Swapping(props: SectionDeckProps): JSX.Element {
+  const [list, setList] = useState('one')
+  const [focusedIds, setFocusedIds] = useState<Record<string, string>>({
+    one: 'b',
+    two: 'two-d',
+    same: 'd'
+  })
+  const second = sectionsOfTab('two', 'Second')
+  const lists: Record<string, DeckSection[]> = {
+    one: props.sections,
+    two: second,
+    same: props.sections,
+    none: [],
+    part: second.slice(0, 2)
+  }
+  const remembered = list === 'none' || list === 'part' ? 'two' : list
+  return (
+    <>
+      {Object.keys(lists).map((name) => (
+        <button key={name} type="button" onClick={() => setList(name)}>
+          List {name}
+        </button>
+      ))}
+      <SectionDeck
+        {...props}
+        sections={lists[list]}
+        focusedId={focusedIds[remembered]}
+        onFocusChange={(id) => {
+          swapReport(list, id)
+          setFocusedIds((all) => ({ ...all, [remembered]: id }))
+        }}
+      />
+    </>
+  )
+}
+
+// RSD-28, RSD-29 — given other sections with their focused one, the deck shows that one at once,
+// moves DOM focus to it only if it had it, and reports nothing. `click()` leaves DOM focus alone.
+export const SwapsSections: Story = {
+  render: (args) => <Swapping {...args} />,
+  play: async ({ canvas, canvasElement }) => {
+    const deck = deckOf(canvasElement)
+    const swap = async (name: string, focused: string): Promise<void> => {
+      canvas.getByRole('button', { name: `List ${name}` }).click()
+      await waitFor(() => expect(tabStopsOf(canvasElement)).toEqual([focused]))
+    }
+    swapReport.mockClear()
+    const outside = canvas.getByRole('button', { name: 'List one' })
+    outside.focus()
+    const clock = controlFrames()
+    try {
+      await swap('two', 'two-d')
+      await expect(outside).toHaveFocus()
+      await expect(deck.scrollLeft).toBe(500)
+      await swap('one', 'b')
+      await expect(deck.scrollLeft).toBe(100)
+
+      // A reveal under way for the old list ends with it.
+      focusSection(canvasElement, 'b')
+      repeatKey('h')
+      await waitFor(() => expect(tabStopsOf(canvasElement)).toEqual(['a']))
+      await expect(clock.running()).toBe(true)
+      await swap('two', 'two-d')
+      await expect(clock.running()).toBe(false)
+      await expect(sectionOf(canvasElement, 'two-d')).toHaveFocus()
+      await expect(deck.scrollLeft).toBe(500)
+      await swap('one', 'a')
+      await expect(sectionOf(canvasElement, 'a')).toHaveFocus()
+      await expect(deck.scrollLeft).toBe(0)
+      await expect(swapReport.mock.calls).toEqual([['one', 'a']])
+    } finally {
+      clock.restore()
+    }
+
+    // With the same ids only `focusedId` tells; the deck follows it as it follows a key.
+    await swap('same', 'd')
+    await expect(sectionOf(canvasElement, 'd')).toHaveFocus()
+    await waitFor(() => expect(deck.scrollLeft).toBe(500))
+    outside.focus()
+    await swap('one', 'a')
+    await expect(outside).toHaveFocus()
+    await waitFor(() => expect(deck.scrollLeft).toBe(0))
+    await expect(swapReport.mock.calls).toEqual([['one', 'a']])
+  }
+}
+
+// RSD-28, RSD-29 — while the owner's section is not in the new list the deck focuses another without
+// reporting it, so the remembered id stands and takes effect when its section arrives.
+export const RememberedSectionArrivesLater: Story = {
+  render: (args) => <Swapping {...args} />,
+  play: async ({ canvas, canvasElement }) => {
+    const show = (name: string): void =>
+      canvas.getByRole('button', { name: `List ${name}` }).click()
+    swapReport.mockClear()
+    focusSection(canvasElement, 'b')
+    show('part')
+    await expectFocused(canvasElement, 'two-b')
+    await expect(swapReport).not.toHaveBeenCalled()
+    show('two')
+    await expectFocused(canvasElement, 'two-d')
+    await expectInView(canvasElement, 'two-d')
+
+    // The same by way of an empty list.
+    show('none')
+    await waitFor(() => expect(tabStopsOf(canvasElement)).toEqual([]))
+    show('part')
+    await expectFocused(canvasElement, 'two-a')
+    show('two')
+    await expectFocused(canvasElement, 'two-d')
+    await expectInView(canvasElement, 'two-d')
+    await expect(swapReport).not.toHaveBeenCalled()
+    show('one')
+    await expectFocused(canvasElement, 'b')
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-29 — focus lost to an empty list comes back with the next sections, unless something else has
+// taken it by then.
+export const FocusSurvivesEmptyList: Story = {
+  render: (args) => <Swapping {...args} />,
+  play: async ({ canvas, canvasElement }) => {
+    const list = (name: string): HTMLElement => canvas.getByRole('button', { name: `List ${name}` })
+    const empty = async (): Promise<void> => {
+      list('none').click()
+      await waitFor(() => expect(tabStopsOf(canvasElement)).toEqual([]))
+    }
+    focusSection(canvasElement, 'b')
+    await empty()
+    await expect(document.body).toHaveFocus()
+    list('two').click()
+    await expectFocused(canvasElement, 'two-d')
+    await expectInView(canvasElement, 'two-d')
+
+    await empty()
+    const outside = list('one')
+    outside.focus()
+    outside.click()
+    await waitFor(() => expect(tabStopsOf(canvasElement)).toEqual(['b']))
+    await expect(outside).toHaveFocus()
     await scrollDeck(canvasElement, 0)
   }
 }

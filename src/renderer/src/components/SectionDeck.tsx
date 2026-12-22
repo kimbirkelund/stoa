@@ -1,8 +1,10 @@
 import {
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
   useRef,
+  useState,
   type JSX,
   type KeyboardEvent,
   type PointerEvent,
@@ -13,6 +15,8 @@ import {
   DEFAULT_MIN_WIDTH,
   clampWidth,
   deckLayout,
+  focusTarget,
+  focusedAfterChange,
   resizeByKey,
   resolveDeckCommand,
   revealScroll,
@@ -64,6 +68,8 @@ export type SectionDeckProps = {
    * focus commands.
    */
   keymap?: Partial<DeckKeymap>
+  /** Whether `focusPrevious` and `focusNext` wrap past the ends; default false (RSD-22). */
+  wrap?: boolean
 }
 
 /** Spine width used until a rendered spine can be measured (a deck with every section pinned). */
@@ -87,16 +93,18 @@ type KeyScroll = {
   frame: number
 }
 
-// Presentational deck of horizontally scrolling sections (RSD-1..RSD-13). The parent owns the
-// sections, widths and pinned state; the scroll position lives in the DOM. Placement is computed by
-// the pure layout rules and written straight to the DOM on scroll, with no render per scroll event.
+// Presentational deck of horizontally scrolling sections (RSD-1..RSD-25). The parent owns the
+// sections, widths and pinned state; the deck keeps only the focused section, and the scroll position
+// lives in the DOM. Placement is computed by the pure layout rules and written straight to the DOM on
+// scroll, with no render per scroll event.
 export function SectionDeck({
   sections,
   label,
   className,
   onPinChange,
   onResize,
-  keymap
+  keymap,
+  wrap = false
 }: SectionDeckProps): JSX.Element {
   const uid = useId()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -106,6 +114,31 @@ export function SectionDeck({
   const keyScroll = useRef<KeyScroll | null>(null)
   // Scroll keys now held, by `code` to direction, in the order they went down (RSD-16).
   const held = useRef(new Map<string, number>())
+  // Set while React commits the removal of a section that has focus, on itself or inside it (RSD-24).
+  const removedWithFocus = useRef(false)
+
+  // The focused section (RSD-18), with the ids it was chosen from, so that a changed list can be told
+  // and the focused section's old index found (RSD-24).
+  const ids = sections.map((s) => s.id)
+  const [focused, setFocused] = useState(() => ({ ids, id: focusedAfterChange([], ids, null) }))
+  let focusedId = focused.id
+  if (ids.length !== focused.ids.length || ids.some((id, i) => id !== focused.ids[i])) {
+    focusedId = focusedAfterChange(focused.ids, ids, focused.id)
+    setFocused({ ids, id: focusedId })
+  }
+
+  // The cleanup runs before the element leaves the document, while the focus it holds is still there.
+  const sectionRef = useCallback(
+    (element: HTMLElement) => () => {
+      if (element.contains(document.activeElement)) removedWithFocus.current = true
+    },
+    []
+  )
+
+  // This deck's section elements, in order; not those of a deck nested in a section.
+  const sectionElements = (): HTMLElement[] => [
+    ...(rootRef.current?.querySelectorAll<HTMLElement>(':scope > * > .section-deck__section') ?? [])
+  ]
 
   function spineWidth(root: HTMLElement): number {
     // CSS caps a spine at its section's width, so the widest one is the true width.
@@ -131,8 +164,7 @@ export function SectionDeck({
       spine,
       spine * FADE_SPINES
     )
-    const elements = root.querySelectorAll<HTMLElement>(':scope > * > .section-deck__section')
-    elements.forEach((el, i) => {
+    sectionElements().forEach((el, i) => {
       const p = layout[i]
       if (!p) return
       el.style.setProperty('--_section-deck-rest', `${p.rest}px`)
@@ -163,6 +195,13 @@ export function SectionDeck({
     rootRef.current
       ?.querySelectorAll<HTMLElement>(':scope > * > * > .section-deck__spine')
       .forEach((spine) => observerRef.current?.observe(spine))
+    if (!removedWithFocus.current) return
+    removedWithFocus.current = false
+    endKeyScroll()
+    // RSD-24: focus follows, unless something else took it in the same update.
+    const active = document.activeElement
+    if (active !== null && active !== document.body) return
+    if (focusedId !== null) focusSection(ids.indexOf(focusedId))
   })
 
   useEffect(() => {
@@ -190,14 +229,20 @@ export function SectionDeck({
     []
   )
 
-  // RSD-9: scroll to where the section rests fully visible, and move focus into the deck, since the
-  // spine that had it is hidden once the section is uncovered.
-  function reveal(index: number): void {
+  function adopt(id: string): void {
+    setFocused((current) => (current.id === id ? current : { ...current, id }))
+  }
+
+  // RSD-9, RSD-21: scroll to where the section rests fully visible, which also opens a collapsed one,
+  // then focus its element. The browser's own scroll on focus could move the
+  // deck away from the reveal offset.
+  function focusSection(index: number): void {
     const root = rootRef.current
     if (!root) return
     root.scrollLeft = revealScroll(measures(), index, root.clientWidth, spineWidth(root))
     place()
-    root.focus({ preventScroll: true })
+    adopt(sectionsRef.current[index].id)
+    sectionElements()[index]?.focus({ preventScroll: true })
   }
 
   function report(section: DeckSection, width: number): void {
@@ -219,6 +264,11 @@ export function SectionDeck({
   function stopKeyScroll(): void {
     if (keyScroll.current) cancelAnimationFrame(keyScroll.current.frame)
     keyScroll.current = null
+  }
+
+  function endKeyScroll(): void {
+    held.current.clear()
+    stopKeyScroll()
   }
 
   function startKeyScroll(code: string, sign: number): void {
@@ -257,16 +307,22 @@ export function SectionDeck({
     if (resume) startKeyScroll(resume[0], resume[1])
   }
 
-  // RSD-14, RSD-15: scroll keys act only while the deck itself has focus; any other key is left
-  // alone. A key press starts the motion, in its direction; a repeat of it is consumed and does
-  // nothing more.
+  // RSD-14, RSD-15, RSD-21: keys act only while a section element of this deck is the target; any
+  // other key is left alone. A focus command acts on every key event. A scroll key's press starts the
+  // motion, in its direction; a repeat of it is consumed and does nothing more.
   function handleDeckKey(event: KeyboardEvent<HTMLElement>): void {
-    if (event.target !== event.currentTarget) return
+    const index = sectionElements().indexOf(event.target as HTMLElement)
+    if (index < 0) return
     const command = resolveDeckCommand(chordOf(event.nativeEvent), keymap)
-    if (command !== 'scrollLeft' && command !== 'scrollRight') return
-    // The key is the deck's even at either end of the range.
+    if (command === null) return
+    // The key is the deck's even at either end of the range or of the sections.
     event.preventDefault()
     event.stopPropagation()
+    if (command === 'focusPrevious' || command === 'focusNext') {
+      const target = focusTarget(ids, ids[index], command === 'focusNext' ? 1 : -1, wrap)
+      if (target !== null) focusSection(ids.indexOf(target))
+      return
+    }
     if (event.repeat) return
     const sign = scrollDelta(command, 1)
     held.current.delete(event.code)
@@ -316,20 +372,20 @@ export function SectionDeck({
   const standInMax = sections.reduce((sum, s) => sum + s.width, 0)
 
   return (
+    // The sections share one roving tab stop (RSD-19). With a `tabIndex` each also takes the focus of a
+    // click on its plain content (RSD-25), so nothing here handles clicks.
     <div
       ref={rootRef}
       role="group"
       aria-label={label}
-      tabIndex={0}
       className={className ? `section-deck ${className}` : 'section-deck'}
       data-testid="section-deck"
       onScroll={place}
       onKeyDown={handleDeckKey}
       onKeyUp={handleDeckKeyUp}
       onBlur={(event) => {
-        if (event.target !== event.currentTarget) return
-        held.current.clear()
-        stopKeyScroll()
+        // RSD-17: only a section element losing focus ends a keyboard scroll.
+        if (sectionElements().includes(event.target)) endKeyScroll()
       }}
     >
       <div className="section-deck__track">
@@ -346,6 +402,10 @@ export function SectionDeck({
           return (
             <section
               key={section.id}
+              ref={sectionRef}
+              tabIndex={section.id === focusedId ? 0 : -1}
+              data-normal-mode=""
+              onFocus={() => adopt(section.id)}
               className="section-deck__section"
               aria-labelledby={titleId}
               data-id={section.id}
@@ -358,7 +418,7 @@ export function SectionDeck({
                   className="section-deck__spine"
                   data-shown="false"
                   aria-label={`Show ${section.title}`}
-                  onClick={() => reveal(index)}
+                  onClick={() => focusSection(index)}
                 >
                   {icon}
                   <span className="section-deck__spine-title">{section.title}</span>

@@ -113,6 +113,10 @@ const leftsOf = (root: HTMLElement): number[] => {
   )
 }
 
+// Focuses a section's element without the browser scrolling the deck to it.
+const focusSection = (root: HTMLElement, id: string): void =>
+  sectionOf(root, id).focus({ preventScroll: true })
+
 const spineOf = (root: HTMLElement, id: string): HTMLElement =>
   sectionOf(root, id).querySelector('.section-deck__spine') as HTMLElement
 
@@ -351,14 +355,14 @@ export const RevealsFromSpine: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Show Beta' }))
     await waitFor(() => expect(deck.scrollLeft).toBe(260))
     await expect(leftsOf(canvasElement)).toEqual([0, 40, 340, 640])
-    await expect(deck).toHaveFocus()
+    await expect(sectionOf(canvasElement, 'b')).toHaveFocus()
 
     await scrollDeck(canvasElement, 500)
     canvas.getByRole('button', { name: 'Show Beta' }).focus()
     await userEvent.keyboard('{Enter}')
     await waitFor(() => expect(deck.scrollLeft).toBe(260))
     await expect(leftsOf(canvasElement)).toEqual([0, 40, 340, 640])
-    await expect(deck).toHaveFocus()
+    await expect(sectionOf(canvasElement, 'b')).toHaveFocus()
     await scrollDeck(canvasElement, 0)
   }
 }
@@ -511,17 +515,17 @@ export const InsideTabControl: Story = {
       'aria-valuenow',
       '316'
     )
-    // RSD-14: with the deck itself focused, the tab control leaves the keys to the deck, which
+    // RSD-14: with a section focused, the tab control leaves the keys to the deck, which
     // scrolls.
     tabSelect.mockClear()
-    deck.focus()
+    focusSection(canvasElement, 'a')
     await userEvent.keyboard('l')
     await waitFor(() => expect(deck.scrollLeft).toBe(440))
-    await expect(deck).toHaveFocus()
+    await expect(sectionOf(canvasElement, 'a')).toHaveFocus()
     await userEvent.keyboard('{ArrowRight}')
     await waitFor(() => expect(deck.scrollLeft).toBe(480))
     await expect(tabSelect).not.toHaveBeenCalled()
-    await expect(deck).toHaveFocus()
+    await expect(sectionOf(canvasElement, 'a')).toHaveFocus()
     await scrollDeck(canvasElement, 0)
   }
 }
@@ -539,13 +543,13 @@ function pressed(target: HTMLElement, key: string): boolean {
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
-// RSD-14 — with the deck focused, a tap on l or h scrolls it 40px, animated, within its range; at
+// RSD-14 — with a section focused, a tap on l or h scrolls it 40px, animated, within its range; at
 // the start the key is still consumed; sections lie as when scrolled by any other means.
 export const ScrollsByKey: Story = {
   args: { keymap: scrollKeymap },
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
-    deck.focus()
+    focusSection(canvasElement, 'a')
     await userEvent.keyboard('l')
     await expect(deck.scrollLeft).toBeLessThan(40)
     await waitFor(() => expect(deck.scrollLeft).toBe(40))
@@ -555,7 +559,7 @@ export const ScrollsByKey: Story = {
     await waitFor(() => expect(deck.scrollLeft).toBe(40))
     await userEvent.keyboard('{ArrowLeft}')
     await waitFor(() => expect(deck.scrollLeft).toBe(0))
-    await expect(pressed(deck, 'h')).toBe(true)
+    await expect(pressed(sectionOf(canvasElement, 'a'), 'h')).toBe(true)
     await pause(100)
     await expect(deck.scrollLeft).toBe(0)
     for (let i = 1; i <= 10; i++) {
@@ -573,7 +577,7 @@ export const ScrollsWhileHeld: Story = {
   args: { keymap: scrollKeymap },
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
-    deck.focus()
+    focusSection(canvasElement, 'a')
     await userEvent.keyboard('{l>}')
     await waitFor(() => expect(deck.scrollLeft).toBeGreaterThan(100))
     const before = deck.scrollLeft
@@ -584,7 +588,7 @@ export const ScrollsWhileHeld: Story = {
       bubbles: true,
       cancelable: true
     })
-    deck.dispatchEvent(repeat)
+    sectionOf(canvasElement, 'a').dispatchEvent(repeat)
     await expect(repeat.defaultPrevented).toBe(true)
     await expect(deck.scrollLeft).toBe(before)
     await waitFor(() => expect(deck.scrollLeft).toBeGreaterThan(before + 20))
@@ -604,10 +608,12 @@ export const ReleaseWithShiftStops: Story = {
   args: { keymap: scrollKeymap },
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
-    deck.focus()
+    focusSection(canvasElement, 'a')
     await userEvent.keyboard('{l>}')
     await waitFor(() => expect(deck.scrollLeft).toBeGreaterThan(100))
-    deck.dispatchEvent(new KeyboardEvent('keyup', { key: 'L', code: 'KeyL', bubbles: true }))
+    sectionOf(canvasElement, 'a').dispatchEvent(
+      new KeyboardEvent('keyup', { key: 'L', code: 'KeyL', bubbles: true })
+    )
     await pause(50)
     const stopped = deck.scrollLeft
     await pause(200)
@@ -623,10 +629,10 @@ export const ScrollsToTheEnd: Story = {
   args: { keymap: scrollKeymap },
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
-    deck.focus()
+    focusSection(canvasElement, 'a')
     await userEvent.keyboard('{l>}')
     await waitFor(() => expect(deck.scrollLeft).toBe(500), { timeout: 4000 })
-    await expect(pressed(deck, 'l')).toBe(true)
+    await expect(pressed(sectionOf(canvasElement, 'a'), 'l')).toBe(true)
     await userEvent.keyboard('{/l}')
     await expect(deck.scrollLeft).toBe(500)
     await scrollDeck(canvasElement, 0)
@@ -640,7 +646,7 @@ export const EndStopsDespiteHeldKey: Story = {
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
     await scrollDeck(canvasElement, 470)
-    deck.focus()
+    focusSection(canvasElement, 'a')
     await userEvent.keyboard('{h>}')
     await userEvent.keyboard('l')
     await waitFor(() => expect(deck.scrollLeft).toBe(500))
@@ -651,15 +657,15 @@ export const EndStopsDespiteHeldKey: Story = {
   }
 }
 
-// RSD-17 — the deck losing focus stops a scroll under way.
+// RSD-17 — the focused section losing focus stops a scroll under way.
 export const StopsOnBlur: Story = {
   args: { keymap: scrollKeymap },
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
-    deck.focus()
+    focusSection(canvasElement, 'a')
     await userEvent.keyboard('{l>}')
     await waitFor(() => expect(deck.scrollLeft).toBeGreaterThan(40))
-    deck.blur()
+    sectionOf(canvasElement, 'a').blur()
     await pause(50)
     const stopped = deck.scrollLeft
     await pause(200)
@@ -675,7 +681,7 @@ export const LatestKeyWins: Story = {
   args: { keymap: scrollKeymap },
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
-    deck.focus()
+    focusSection(canvasElement, 'a')
     await userEvent.keyboard('{l>}')
     await waitFor(() => expect(deck.scrollLeft).toBeGreaterThan(100))
     await userEvent.keyboard('{h>}')
@@ -692,7 +698,7 @@ export const ResumesHeldKey: Story = {
   args: { keymap: scrollKeymap },
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
-    deck.focus()
+    focusSection(canvasElement, 'a')
     await userEvent.keyboard('{l>}')
     await waitFor(() => expect(deck.scrollLeft).toBeGreaterThan(200))
     let lowest = Infinity
@@ -737,17 +743,17 @@ export const IgnoresKeysFromInside: Story = {
 // RSD-15 — a keymap replaces a command's chords and can disable one; keys with no command stay
 // unprevented.
 export const CustomKeymap: Story = {
-  args: { keymap: { scrollRight: ['d'], scrollLeft: [] } },
+  args: { keymap: { focusPrevious: [], focusNext: [], scrollRight: ['d'], scrollLeft: [] } },
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
-    deck.focus()
+    focusSection(canvasElement, 'a')
     await userEvent.keyboard('d')
     await waitFor(() => expect(deck.scrollLeft).toBe(40))
     await userEvent.keyboard('l')
     await userEvent.keyboard('{ArrowRight}')
     await pause(250)
     await expect(deck.scrollLeft).toBe(40)
-    await expect(pressed(deck, 'h')).toBe(false)
+    await expect(pressed(sectionOf(canvasElement, 'a'), 'h')).toBe(false)
     await expect(deck.scrollLeft).toBe(40)
     await scrollDeck(canvasElement, 0)
   }

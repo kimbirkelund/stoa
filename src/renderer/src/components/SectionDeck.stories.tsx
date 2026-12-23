@@ -189,13 +189,18 @@ const tabStopsOf = (root: HTMLElement): (string | undefined)[] =>
 const spineOf = (root: HTMLElement, id: string): HTMLElement =>
   sectionOf(root, id).querySelector('.section-deck__spine') as HTMLElement
 
-// Scrolls the deck and waits until the offset is applied; the scroll event is dispatched first, so
-// the deck has placed its sections by the time the next line runs.
+// Scrolls the deck and waits until the offset holds; the scroll event is dispatched first, so the deck
+// has placed its sections by the time the next line runs. A reveal or a keyboard scroll under way
+// writes its own offset on every frame, so the scroll is repeated until frames pass without that:
+// otherwise the deck would move on, and the accessibility check might judge a half-faded spine.
 async function scrollDeck(root: HTMLElement, to: number): Promise<void> {
   const deck = deckOf(root)
-  deck.scrollLeft = to
-  deck.dispatchEvent(new Event('scroll'))
-  await waitFor(() => expect(deck.scrollLeft).toBe(to))
+  await waitFor(async () => {
+    deck.scrollLeft = to
+    deck.dispatchEvent(new Event('scroll'))
+    await frames(2)
+    await expect(deck.scrollLeft).toBe(to)
+  })
 }
 
 // RSD-1, RSD-12 — at the start the sections lie side by side, no spine shows, and the deck and its
@@ -1631,5 +1636,8 @@ export const NestedDeck: Story = {
     await step('l', 'y')
     await step('l', 'y')
     await step('h', 'x')
+    // The inner deck's reveal has ended, so the accessibility check does not judge a half-faded spine.
+    const inner = sectionOf(canvasElement, 'x').closest('.section-deck') as HTMLElement
+    await waitFor(() => expect(inner.scrollLeft).toBe(0))
   }
 }

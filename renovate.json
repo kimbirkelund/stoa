@@ -8,6 +8,12 @@
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "automerge": true,
       "addLabels": ["automerge"]
+    },
+    {
+      "description": "Node major follows the Node version bundled with Electron",
+      "matchPackageNames": ["node", "@types/node"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
     }
   ]
 }

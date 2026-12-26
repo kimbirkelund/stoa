@@ -46,6 +46,7 @@ Each feature has a **2-character uppercase code**, unique across all features.
 | Projects           | `PJ` |
 | Tab control        | `TC` |
 | Section deck       | `SD` |
+| Workbench          | `WB` |
 
 (The registry in `features/_index.md` is the source of truth; this table is
 illustrative.)

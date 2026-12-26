@@ -46,11 +46,14 @@ export default function App(): JSX.Element {
     <main
       data-testid="shell-ready"
       style={{
-        minHeight: '100vh',
         background: 'var(--color-bg)',
         color: 'var(--color-text)',
         display: 'grid',
-        placeItems: 'center'
+        // An open workspace fills exactly the window: the workbench needs a definite height. The
+        // launcher is centred and may grow past the window.
+        ...(open
+          ? { height: '100vh', gridTemplate: 'minmax(0, 1fr) / minmax(0, 1fr)' }
+          : { minHeight: '100vh', placeItems: 'center' })
       }}
     >
       {open ? (

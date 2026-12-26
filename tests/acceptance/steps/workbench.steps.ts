@@ -42,6 +42,10 @@ Then('the workbench fills the window', async ({ shell }) => {
     .toBeLessThanOrEqual(2)
 })
 
+Then('the first section has focus', async ({ shell }) => {
+  await expect(deckOf(shell.window!).getByRole('region').first()).toBeFocused()
+})
+
 When('the user adds a section', async ({ shell }) => {
   await shell.window!.getByRole('button', { name: 'Add section' }).click()
 })

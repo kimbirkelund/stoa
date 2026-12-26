@@ -28,8 +28,8 @@ The state rules live in the pure module `src/shared/workbench.ts`. Nothing is pe
 crosses IPC: opening the workspace again starts from the beginning. The scroll position of a deck is
 not kept across a tab switch.
 
-## Known limitation
+## Focus
 
-The panel holds one deck per inner tab, so switching tabs unmounts the deck. When DOM focus is in a
-deck section at that moment, it is lost with the deck, and key chords reach neither the tab control
-nor the deck until the user moves focus back into the workbench.
+The workbench owns focus when what it shows changes. The tab control never moves focus, and a deck
+only moves focus that it already has, so neither would take it when a workspace opens or a tab is
+selected. The workbench gives it to the shown deck's focused section, so key chords work at once.

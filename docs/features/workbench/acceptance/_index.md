@@ -5,7 +5,7 @@ in an open workspace by the **system** tier (see [testing](../../../testing.md))
 
 | Requirement | Owning tier | Where                                                             |
 | ----------- | ----------- | ----------------------------------------------------------------- |
-| RWB-1       | System      | `.feature` scenario in this directory                             |
+| RWB-1       | System      | `workbench.feature`                                               |
 | RWB-2       | Unit        | `src/shared/workbench.test.ts`; wiring in `Workbench.stories.tsx` |
 | RWB-3       | Unit        | `src/shared/workbench.test.ts`; wiring in `Workbench.stories.tsx` |
 | RWB-4       | Component   | `Workbench.stories.tsx`                                           |
@@ -16,3 +16,12 @@ in an open workspace by the **system** tier (see [testing](../../../testing.md))
 | RWB-9       | Unit        | `src/shared/workbench.test.ts`; focus in `Workbench.stories.tsx`  |
 | RWB-10      | Unit        | `src/shared/workbench.test.ts`; button in `Workbench.stories.tsx` |
 | RWB-11      | Unit        | `src/shared/workbench.test.ts` (`initialWorkbench`)               |
+
+## Scenarios
+
+The `.feature` files are the executable acceptance tests (see
+[testing](../../../testing.md)); their steps are in `tests/acceptance/steps/`.
+
+| Scenario                              | Validates    | Status        |
+| ------------------------------------- | ------------ | ------------- |
+| The workbench fills an open workspace | RWB-1, RWB-9 | ✅ Executable |

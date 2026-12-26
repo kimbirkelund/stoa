@@ -40,6 +40,12 @@ for `C-*`/`X-*`. Terms (outer tab, inner tab, add section) are defined in
   focused one, the workbench shall make the next placeholder section focused, else the previous one,
   else none; otherwise it shall keep the focused section.
 
+## Focus
+
+- **RWB-12 (event) — The shown tab has focus.** When the workbench is first shown, or the selected
+  inner tab changes by any means, the workbench shall move focus to the focused section's element of
+  the deck it now shows, or to the panel when no inner tab is selected, wherever focus was before.
+
 ## Boundaries
 
 - **RWB-11 (ubiquitous) — Nothing persisted.** The workbench shall persist none of its state, so

@@ -1,4 +1,4 @@
-import { useReducer, type JSX } from 'react'
+import { useLayoutEffect, useReducer, useRef, type JSX } from 'react'
 import './Workbench.css'
 import type { OuterTab } from '../../../shared/tabs'
 import { initialWorkbench, reduce } from '../../../shared/workbench'
@@ -16,6 +16,17 @@ export function Workbench(): JSX.Element {
   const [state, dispatch] = useReducer(reduce, undefined, initialWorkbench)
   const outer = state.outer.find((o) => o.id === state.selectedOuterId)
   const inner = outer?.inner.find((i) => i.id === outer.selectedInnerId)
+
+  // RWB-12: the shown tab takes focus, whatever had it before. The deck itself only moves focus that it
+  // already has (RSD-29), and it is a new one for each inner tab. Its tab stop is its focused section.
+  const root = useRef<HTMLDivElement>(null)
+  const shownId = inner?.id ?? null
+  useLayoutEffect(() => {
+    const target =
+      root.current?.querySelector<HTMLElement>('[data-normal-mode][tabindex="0"]') ??
+      root.current?.querySelector<HTMLElement>('[role="tabpanel"]')
+    target?.focus({ preventScroll: true })
+  }, [shownId])
 
   const tabs: OuterTab[] = state.outer.map((o) => ({
     id: o.id,
@@ -63,7 +74,7 @@ export function Workbench(): JSX.Element {
     : []
 
   return (
-    <div className="workbench" data-testid="workbench">
+    <div ref={root} className="workbench" data-testid="workbench">
       <TabControl
         className="workbench__tabs"
         tabs={tabs}

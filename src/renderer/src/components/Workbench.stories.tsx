@@ -212,3 +212,37 @@ export const SectionsPerInnerTab: Story = {
     await expect(sectionTitles(canvas)).toEqual(['Section 6', 'Add'])
   }
 }
+
+// RWB-12 — the shown tab has focus: on first show, and after every way of changing tab, wherever
+// focus was, so that the key chords work at once.
+export const OwnsFocus: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const expectRegionFocused = (name: string): Promise<void> =>
+      waitFor(() => expect(canvas.getByRole('region', { name })).toHaveFocus())
+    await expectRegionFocused('Section 3')
+    await userEvent.keyboard('l')
+    await expectRegionFocused('Section 4')
+    await click(userEvent, canvas, 'button', 'Add tab to Tabs')
+    await expectRegionFocused('Add')
+    // By key, with focus in the deck that goes away; twice, so the second needs focus after the first.
+    await userEvent.keyboard('{Shift>}J{/Shift}')
+    await waitFor(() => expect(selectedTab(canvas, 'Tabs')).toBe('Tab 2'))
+    await expectRegionFocused('Section 4')
+    await userEvent.keyboard('{Shift>}K{/Shift}')
+    await waitFor(() => expect(selectedTab(canvas, 'Tabs')).toBe('Tab 5'))
+    await expectRegionFocused('Add')
+    // By pointer, with focus nowhere.
+    ;(document.activeElement as HTMLElement).blur()
+    await click(userEvent, canvas, 'tab', 'Tab 2')
+    await expectRegionFocused('Section 4')
+    await click(userEvent, canvas, 'button', 'Add tab to Projects')
+    await expectRegionFocused('Add')
+    await click(userEvent, canvas, 'button', 'Close Project 6')
+    await expectRegionFocused('Section 4')
+    // Without an inner tab the panel takes it.
+    await click(userEvent, canvas, 'button', 'Close Tab 2')
+    await expectRegionFocused('Add')
+    await click(userEvent, canvas, 'button', 'Close Tab 5')
+    await waitFor(() => expect(canvas.getByRole('tabpanel')).toHaveFocus())
+  }
+}

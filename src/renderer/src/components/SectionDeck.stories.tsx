@@ -723,23 +723,35 @@ export const ScrollsByKey: Story = {
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
     focusSection(canvasElement, 'a')
-    await userEvent.keyboard('l')
-    await expect(deck.scrollLeft).toBeLessThan(40)
-    await waitFor(() => expect(deck.scrollLeft).toBe(40))
-    await userEvent.keyboard('{ArrowRight}')
-    await waitFor(() => expect(deck.scrollLeft).toBe(80))
-    await userEvent.keyboard('h')
-    await waitFor(() => expect(deck.scrollLeft).toBe(40))
-    await userEvent.keyboard('{ArrowLeft}')
-    await waitFor(() => expect(deck.scrollLeft).toBe(0))
-    await expect(pressed(sectionOf(canvasElement, 'a'), 'h')).toBe(true)
-    await pause(100)
-    await expect(deck.scrollLeft).toBe(0)
-    for (let i = 1; i <= 10; i++) {
+    const clock = controlFrames()
+    try {
       await userEvent.keyboard('l')
-      await waitFor(() => expect(deck.scrollLeft).toBe(i * 40))
+      clock.tick(50)
+      await expect(deck.scrollLeft).toBe(18)
+      clock.tick(100)
+      await expect(deck.scrollLeft).toBe(40)
+      await expect(clock.running()).toBe(false)
+      await userEvent.keyboard('{ArrowRight}')
+      clock.tick(150)
+      await expect(deck.scrollLeft).toBe(80)
+      await userEvent.keyboard('h')
+      clock.tick(150)
+      await expect(deck.scrollLeft).toBe(40)
+      await userEvent.keyboard('{ArrowLeft}')
+      clock.tick(150)
+      await expect(deck.scrollLeft).toBe(0)
+      await expect(pressed(sectionOf(canvasElement, 'a'), 'h')).toBe(true)
+      clock.tick(100)
+      await expect(deck.scrollLeft).toBe(0)
+      for (let i = 1; i <= 10; i++) {
+        await userEvent.keyboard('l')
+        clock.tick(150)
+        await expect(deck.scrollLeft).toBe(i * 40)
+      }
+      await expect(leftsOf(canvasElement)).toEqual([0, 40, 200, 500])
+    } finally {
+      clock.restore()
     }
-    await expect(leftsOf(canvasElement)).toEqual([0, 40, 200, 500])
     await scrollDeck(canvasElement, 0)
   }
 }
@@ -816,11 +828,22 @@ export const ScrollsToTheEnd: Story = {
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
     focusSection(canvasElement, 'a')
-    await userEvent.keyboard('{l>}')
-    await waitFor(() => expect(deck.scrollLeft).toBe(500), { timeout: 4000 })
-    await expect(pressed(sectionOf(canvasElement, 'a'), 'l')).toBe(true)
-    await userEvent.keyboard('{/l}')
-    await expect(deck.scrollLeft).toBe(500)
+    const clock = controlFrames()
+    try {
+      await userEvent.keyboard('{l>}')
+      clock.tick(1000)
+      await expect(deck.scrollLeft).toBe(360)
+      clock.tick(400)
+      await expect(deck.scrollLeft).toBe(500)
+      await expect(clock.running()).toBe(false)
+      await expect(pressed(sectionOf(canvasElement, 'a'), 'l')).toBe(true)
+      clock.tick(16)
+      await expect(deck.scrollLeft).toBe(500)
+      await userEvent.keyboard('{/l}')
+      await expect(deck.scrollLeft).toBe(500)
+    } finally {
+      clock.restore()
+    }
     await scrollDeck(canvasElement, 0)
   }
 }
@@ -833,12 +856,21 @@ export const EndStopsDespiteHeldKey: Story = {
     const deck = deckOf(canvasElement)
     await scrollDeck(canvasElement, 470)
     focusSection(canvasElement, 'a')
-    await userEvent.keyboard('{h>}')
-    await userEvent.keyboard('l')
-    await waitFor(() => expect(deck.scrollLeft).toBe(500))
-    await pause(250)
-    await expect(deck.scrollLeft).toBe(500)
-    await userEvent.keyboard('{/h}')
+    const clock = controlFrames()
+    try {
+      await userEvent.keyboard('{h>}')
+      clock.tick(25)
+      await expect(deck.scrollLeft).toBe(461)
+      await userEvent.keyboard('l')
+      clock.tick(200)
+      await expect(deck.scrollLeft).toBe(500)
+      await expect(clock.running()).toBe(false)
+      clock.tick(250)
+      await expect(deck.scrollLeft).toBe(500)
+      await userEvent.keyboard('{/h}')
+    } finally {
+      clock.restore()
+    }
     await scrollDeck(canvasElement, 0)
   }
 }
@@ -868,12 +900,22 @@ export const LatestKeyWins: Story = {
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
     focusSection(canvasElement, 'a')
-    await userEvent.keyboard('{l>}')
-    await waitFor(() => expect(deck.scrollLeft).toBeGreaterThan(100))
-    await userEvent.keyboard('{h>}')
-    await userEvent.keyboard('{/l}')
-    await waitFor(() => expect(deck.scrollLeft).toBe(0))
-    await userEvent.keyboard('{/h}')
+    const clock = controlFrames()
+    try {
+      await userEvent.keyboard('{l>}')
+      clock.tick(300)
+      await expect(deck.scrollLeft).toBe(108)
+      await userEvent.keyboard('{h>}')
+      await userEvent.keyboard('{/l}')
+      clock.tick(100)
+      await expect(deck.scrollLeft).toBe(72)
+      clock.tick(200)
+      await expect(deck.scrollLeft).toBe(0)
+      await expect(clock.running()).toBe(false)
+      await userEvent.keyboard('{/h}')
+    } finally {
+      clock.restore()
+    }
     await scrollDeck(canvasElement, 0)
   }
 }
@@ -942,16 +984,24 @@ export const CustomKeymap: Story = {
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
     focusSection(canvasElement, 'a')
-    await userEvent.keyboard('n')
-    await expectFocused(canvasElement, 'b')
-    await userEvent.keyboard('d')
-    await waitFor(() => expect(deck.scrollLeft).toBe(40))
-    for (const key of ['h', 'l', 'ArrowLeft', 'ArrowRight']) {
-      await expect(pressed(sectionOf(canvasElement, 'b'), key)).toBe(false)
+    const clock = controlFrames()
+    try {
+      await userEvent.keyboard('n')
+      await expectFocused(canvasElement, 'b')
+      await userEvent.keyboard('d')
+      clock.tick(150)
+      await expect(deck.scrollLeft).toBe(40)
+      await expect(clock.running()).toBe(false)
+      for (const key of ['h', 'l', 'ArrowLeft', 'ArrowRight']) {
+        await expect(pressed(sectionOf(canvasElement, 'b'), key)).toBe(false)
+      }
+      await expect(clock.running()).toBe(false)
+      clock.tick(100)
+      await expectFocused(canvasElement, 'b')
+      await expect(deck.scrollLeft).toBe(40)
+    } finally {
+      clock.restore()
     }
-    await frames(3)
-    await expectFocused(canvasElement, 'b')
-    await expect(deck.scrollLeft).toBe(40)
     await scrollDeck(canvasElement, 0)
   }
 }
@@ -1094,15 +1144,23 @@ export const FocusMoveEndsScroll: Story = {
   play: async ({ canvasElement, userEvent }) => {
     const deck = deckOf(canvasElement)
     focusSection(canvasElement, 'b')
-    await userEvent.keyboard('{d>}')
-    await waitFor(() => expect(deck.scrollLeft).toBeGreaterThan(20))
-    await userEvent.keyboard('l')
-    await expectFocused(canvasElement, 'c')
-    await expect(repeatKey('d').defaultPrevented).toBe(true)
-    await waitFor(() => expect(deck.scrollLeft).toBe(400))
-    await frames(5)
-    await expect(deck.scrollLeft).toBe(400)
-    await userEvent.keyboard('{/d}')
+    const clock = controlFrames()
+    try {
+      await userEvent.keyboard('{d>}')
+      clock.tick(100)
+      await expect(deck.scrollLeft).toBe(36)
+      await userEvent.keyboard('l')
+      await expectFocused(canvasElement, 'c')
+      await expect(repeatKey('d').defaultPrevented).toBe(true)
+      clock.tick(500)
+      await expect(deck.scrollLeft).toBe(400)
+      await expect(clock.running()).toBe(false)
+      clock.tick(200)
+      await expect(deck.scrollLeft).toBe(400)
+      await userEvent.keyboard('{/d}')
+    } finally {
+      clock.restore()
+    }
     await scrollDeck(canvasElement, 0)
   }
 }

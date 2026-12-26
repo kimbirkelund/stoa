@@ -24,6 +24,12 @@ it and is tested only for surfacing/wiring; the system test proves the real
 effect. Don't re-enumerate unit cases at the component tier, or component cases at
 the system tier.
 
+## Component tier — motion
+
+A story that asserts on motion driven by animation frames or timers controls the
+clock and asserts exact values; it does not sleep for a fixed time and then
+sample, because a busy machine may not have run the frame or timer by then.
+
 ## TDD
 
 Unit-tier logic is developed **test-first (red → green → refactor) whenever

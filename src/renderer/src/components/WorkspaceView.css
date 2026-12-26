@@ -1,15 +1,27 @@
 /* Styled from theme tokens (X-3). */
+/* A column: the name takes its own height, the workbench the rest. */
 .workspace-view {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
   font-family: var(--font-sans);
   color: var(--color-text);
 }
 
+/* One line: a long name has no break opportunity and would scroll the window sideways. */
 .workspace-view__name {
-  margin: 0 0 var(--space-2);
+  flex: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
   font-size: 1.5rem;
 }
 
-.workspace-view__empty {
-  margin: 0;
-  color: var(--color-text-muted);
+.workspace-view > .workbench {
+  flex: 1;
+  min-height: 0;
 }

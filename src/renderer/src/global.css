@@ -1,0 +1,7 @@
+/* The app window's reset, so that a full-height surface does not scroll the window. Kept out of
+   theme.css, which Storybook also loads. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+}

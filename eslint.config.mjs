@@ -16,7 +16,7 @@ const reactFiles = [
 // Import boundaries between the app, the platform and the plugins; see docs/architecture.md. When
 // several blocks configure a rule for the same file, the last one replaces the others, so each file
 // must match only one of the boundary blocks below.
-const builtinPluginsFile = 'src/renderer/src/builtinPlugins.ts'
+const compositionFiles = ['src/main/builtinPlugins.ts', 'src/renderer/src/builtinPlugins.ts']
 
 const leavesPackage = {
   regex: String.raw`^(?:\./)?\.\./(?:.*/)?(?:src|plugins|platform)/`,
@@ -35,7 +35,7 @@ const packageByPath = {
 }
 const pluginFromApp = {
   regex: '^stoa-plugin-',
-  message: `Composition boundary: in the app, only ${builtinPluginsFile} may import plugin packages. See docs/architecture.md.`
+  message: `Composition boundary: in the app, only ${compositionFiles.join(' and ')} may import plugin packages. See docs/architecture.md.`
 }
 
 const restrictImports = (...patterns) => ({
@@ -114,11 +114,11 @@ export default tseslint.config(
   },
   {
     files: ['src/**/*.{js,mjs,cjs,ts,tsx}'],
-    ignores: [builtinPluginsFile],
+    ignores: compositionFiles,
     rules: restrictImports(packageByPath, pluginFromApp)
   },
   {
-    files: [builtinPluginsFile],
+    files: compositionFiles,
     rules: restrictImports(packageByPath)
   },
 

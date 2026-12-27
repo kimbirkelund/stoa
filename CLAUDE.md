@@ -7,6 +7,18 @@ Read README.md
 Requirements live in `docs/` in EARS syntax. Every directory has an `_index.md`
 — read it first. Feature requirements live under `docs/features/<name>/`.
 
+## Plugin contract
+
+The contract is the exports of `@stoa/plugin-api`, the manifest format and the
+plugin IPC bridge.
+
+- Extending the contract to build a new plugin, or a feature of an existing
+  plugin, is fine, but only after an explicit design the user has agreed to.
+  Never extend it as a side effect of other work.
+- Every contract change updates the plugin documentation
+  ([`docs/features/plugins/`](docs/features/plugins/_index.md),
+  [`docs/architecture.md`](docs/architecture.md)) in the same change.
+
 ## Testing
 
 Three tiers (see [`docs/testing.md`](docs/testing.md)): **unit** (vitest, pure

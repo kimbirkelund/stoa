@@ -1,0 +1,116 @@
+# Plugins — Description
+
+A **plugin** is a manifest and up to two halves, one for each process it runs in. The **host** is the
+part of the app that activates plugins and serves the contract to them. The contract itself is the
+platform package, `@stoa/plugin-api`.
+
+## The manifest
+
+The manifest is the file `stoa-plugin.json` at the plugin's root. It describes the plugin to the host.
+It is separate from `package.json` because it travels with the built plugin, where no `package.json`
+is needed.
+
+| Field        | Required          | Meaning                                                                                                                   |
+| ------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `id`         | Yes               | Identifies the plugin: a lowercase letter, then lowercase letters, digits or hyphens. Unique among the plugins of a host. |
+| `name`       | Yes               | The plugin's name as shown to the user; not empty.                                                                        |
+| `version`    | Yes               | The plugin's own version: a semantic version such as `1.2.3`.                                                             |
+| `apiVersion` | Yes               | The version of the contract it is built against: a positive integer.                                                      |
+| `main`       | One of these two, | Path of the main half's entry module.                                                                                     |
+| `renderer`   | or both           | Path of the renderer half's entry module.                                                                                 |
+
+Entry paths are relative to the plugin's root and use forward slashes. They have no `..` segments and
+name a file: the last segment is neither empty nor `.`. The first and only `apiVersion` is 1. Fields
+that are not in the table are ignored.
+
+## The two halves
+
+Each half is the default export of its entry module. It has the plugin's id and an `activate`
+function, which is given a host object and returns what the half contributes. Activation is
+synchronous: `activate` returns the contribution itself, not a promise of it.
+
+- The **renderer half** (`RendererPlugin`) runs in the window, which is sandboxed. Its host object
+  holds the plugin's channel, and it contributes section types.
+- The **main half** (`MainPlugin`) runs in the main process and is not sandboxed: it has full Node
+  access. Its host object registers handlers, emits events and reports windows that go away. It can
+  contribute a `shutdown` function.
+
+A plugin that needs nothing from the main process has only a renderer half.
+
+## Content
+
+A section type creates the content of its sections. `create` receives the section's id and a context
+whose `remove()` removes the section. The content has three functions:
+
+- `attach(container)` — show the content in this element.
+- `detach()` — the content is no longer shown there.
+- `dispose()` — free everything the content holds. Attached content is detached first, and nothing is
+  called on the content afterwards.
+
+Attaching and detaching can repeat: that is how content survives a tab switch. The host gives content
+a plain element to fill, so a plugin can use any framework, or any version of React. It also means
+that no React context crosses the boundary, and that an error in a plugin's UI does not reach the
+app's error boundaries.
+
+If `create` throws or returns nothing, the section shows a message and a "Remove section" button in
+place of the content. The host does not try again.
+
+The rules that the workbench and the section deck follow towards content also apply to a plugin's
+content:
+
+- [Workbench](../workbench/requirements.md#section-types-and-content) RWB-13 to RWB-19: the type of a
+  section, its "Add" button, and when its content is created, kept and disposed.
+- [Section deck](../section-deck/requirements.md) RSD-30 and RSD-31: moving focus into and out of
+  content by keyboard. Entering relies on the tab order of the content's elements. The key that leaves
+  never reaches the content; it receives every other key.
+
+Theme tokens are CSS custom properties, which content inherits from the element it is attached to.
+
+### React content
+
+`@stoa/plugin-api/react` is an optional helper that turns a render function into content with a React
+root of its own. Because errors do not reach the app, the helper catches them itself and shows a
+fallback. No other part of the platform imports React.
+
+## The channel
+
+A plugin's renderer half talks to its own main half over a **channel**. The host binds the channel to
+the plugin's id, so a plugin cannot name another plugin. There are three kinds of call, each with a
+name and arguments:
+
+| Kind    | Direction        | Renderer half | Main half | Answer                  |
+| ------- | ---------------- | ------------- | --------- | ----------------------- |
+| Request | Renderer to main | `invoke`      | `handle`  | A promise of the result |
+| Message | Renderer to main | `send`        | `on`      | None                    |
+| Event   | Main to renderer | `on`          | `emit`    | None                    |
+
+Arguments and results are copied between the processes by the structured clone algorithm. A value that
+cannot be cloned, such as a function, makes the call fail. An instance of a class arrives as a plain
+object: its prototype is lost, without an error.
+
+A request that fails rejects with an `Error` that carries only the message of the plugin's own error.
+Its class, stack and other properties do not cross. A message has no answer, so an error in its
+listener is logged by the host and the sender does not learn of it.
+
+The main half registers at most one handler per name for requests, and one per name for messages. The
+renderer half can add several listeners to one event. Messages from one window, and events to one
+window, arrive in the order they were sent.
+
+The main half knows each window by a **client id**, an opaque value. Every handler receives the id of
+the calling window, and an event is emitted to one client id.
+
+## Windows and quitting
+
+A main half can hold things on behalf of a window, such as processes. The host tells it when a window
+has gone away, so that it can free them. When the app quits, the host calls every main half's
+`shutdown` and waits for it. By then every window is gone and the main half has been told so. If a
+shutdown fails, a normal quit could hang on what is left, so the host ends the process by force.
+
+Reloading a window's page activates the renderer half again in the same window. The window keeps its
+client id and the main half is not told that it went away, because it did not. A main half must
+therefore tolerate a renderer half that starts over under a client id it already knows.
+
+## Testing a plugin
+
+`@stoa/plugin-api/testing` connects a main half to channels in memory, so that a plugin can be tested
+at the unit and component tiers without Electron.

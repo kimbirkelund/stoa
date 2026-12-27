@@ -9,6 +9,11 @@
   height: 100%;
 }
 
+/* Content can size itself to its section. */
+.workbench__content {
+  height: 100%;
+}
+
 .workbench__placeholder {
   padding: var(--space-4);
 }

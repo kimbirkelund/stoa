@@ -1,2 +1,2 @@
 export type { PluginChannel, RendererContribution, RendererHost, RendererPlugin } from './plugin'
-export type { SectionActions, SectionContent, SectionType } from './sections'
+export type { SectionContent, SectionContext, SectionType } from './sections'

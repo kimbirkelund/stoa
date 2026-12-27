@@ -11,7 +11,7 @@ import {
 import './Workbench.css'
 import type { OuterTab } from '../../../shared/tabs'
 import { initialWorkbench, reduce, removedSectionIds } from '../../../shared/workbench'
-import type { SectionType } from '@stoa/plugin-api/renderer'
+import type { SectionContent, SectionType } from '@stoa/plugin-api/renderer'
 import { SectionContents } from '../sections/sectionTypes'
 import { SectionDeck, type DeckSection } from './SectionDeck'
 import { TabControl } from './TabControl'
@@ -39,9 +39,25 @@ type SectionBodyProps = {
 function SectionBody({ sectionId, type, contents, onRemove }: SectionBodyProps): ReactNode {
   const content = useSyncExternalStore(contents.subscribe, () => contents.peek(sectionId))
   useLayoutEffect(() => {
-    contents.get(sectionId, type)
+    contents.get(sectionId, type, { remove: onRemove })
   })
-  return content?.render({ onRemove })
+  return content && <ContentHost sectionId={sectionId} content={content} contents={contents} />
+}
+
+type ContentHostProps = {
+  sectionId: string
+  content: SectionContent
+  contents: SectionContents
+}
+
+// The element that a section's content is attached to while the section is shown (RPL-7, RPL-8). The
+// content fills it by whatever means it likes; nothing of it is known to React here.
+function ContentHost({ sectionId, content, contents }: ContentHostProps): JSX.Element {
+  const container = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (container.current) return contents.attach(sectionId, content, container.current)
+  }, [sectionId, content, contents])
+  return <div ref={container} className="workbench__content" />
 }
 
 // The body of an open workspace (RWB-1): the tab control with the selected inner tab's section deck

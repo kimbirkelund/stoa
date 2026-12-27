@@ -1,40 +1,53 @@
-import type { ReactNode } from 'react'
-
-/** What a section's content is given to act on its section. */
-export interface SectionActions {
-  /** Removes the section; behind the content's own "Remove section" button (RWB-10). */
-  onRemove: () => void
+/** What the host gives a section's content to act on its section. */
+export interface SectionContext {
+  /** Removes the section, as when the user closes it. The host then disposes the content. */
+  remove: () => void
 }
 
 /**
- * The content of one section. It lives from the first time its section is shown until the section is
- * gone, across the mounts and unmounts of what `render` returns (RWB-17).
+ * The content of one section. The host creates it when the section is first shown and keeps it until
+ * the section is gone, also while the section is not shown, as when the user switches to another
+ * tab. In between it attaches and detaches the content, any number of times.
+ *
+ * Content is made of plain DOM, so it can use any framework, or none. `@stoa/plugin-api/react` has a
+ * helper that makes it from React.
  */
 export interface SectionContent {
-  /** What the section shows. Called on every render: no hooks and no side effects. */
-  render: (actions: SectionActions) => ReactNode
   /**
-   * Frees what the content holds (RWB-18). Called once. What `render` returned can still be mounted
-   * then, and unmount later.
+   * Shows the content in `container`: an empty element, in the page, that is for this content alone.
+   * It has the size of the section's content area; content that is larger scrolls. The theme's CSS
+   * custom properties apply in it.
    */
-  dispose: () => void
+  attach(container: HTMLElement): void
+  /**
+   * Takes the content out of its container, because the section is no longer shown. Leave the
+   * container empty, and keep what is needed to attach again, perhaps to another container.
+   */
+  detach(): void
+  /**
+   * Frees what the content holds. Called once, when the content is not attached, and nothing is
+   * called on the content afterwards.
+   */
+  dispose(): void
 }
 
-/** A kind of section (RWB-13), and the factory of its content (RWB-15). */
+/** A kind of section that the user can add, and the factory of the content of its sections. */
 export interface SectionType {
+  /** Identifies the type, and must be unique among the types of all plugins. */
   id: string
-  /** Follows "Add" on the type's button (RWB-14). */
+  /** Follows "Add" on the button that adds a section of this type. */
   label: string
-  /** Width in px of a new section (RWB-9). */
+  /** Width in px of a new section. */
   defaultWidth: number
-  /** Smallest width in px; the deck's own default when absent. */
+  /** Smallest width in px that the user can give a section; the host's own default when absent. */
   minWidth?: number
   /**
-   * Makes the content of a section. May have side effects, so it is never called while rendering.
+   * Makes the content of a section. May have side effects, such as starting a process: it is called
+   * only when the content is about to be shown.
    *
-   * `sectionId` is unique only within the current state of one workbench. The same id can be passed
-   * again while earlier content for it is still ending, as under StrictMode or in a reopened
-   * workbench, so do not use it as the id of anything outside the content, such as a process.
+   * `sectionId` is unique only among the sections that exist at one time in one window. The same id
+   * can be passed again while earlier content for it is still ending, so do not use it as the id of
+   * anything outside the content, such as a process.
    */
-  create: (sectionId: string) => SectionContent
+  create(sectionId: string, context: SectionContext): SectionContent
 }

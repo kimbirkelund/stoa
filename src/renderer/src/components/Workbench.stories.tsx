@@ -2,11 +2,18 @@ import { StrictMode, useState, type JSX } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, waitFor, within, type UserEventObject } from 'storybook/test'
 import type { SectionType } from '@stoa/plugin-api/renderer'
-import { builtinSectionTypes } from '../builtinPlugins'
+import { activateBuiltinPlugins } from '../builtinPlugins'
 import { terminalSectionType } from '../sections/terminalSectionType'
 import { fakeTerminalApi } from '../terminal/fakeTerminalApi'
 import { element, pressKey, screenLines } from '../terminal/storyHelpers'
 import { Workbench } from './Workbench'
+
+// No plugin here has a main half to talk to.
+const builtinSectionTypes = activateBuiltinPlugins({
+  invoke: () => Promise.reject(new Error('No main process')),
+  send: () => {},
+  on: () => () => {}
+})
 
 type Canvas = Parameters<NonNullable<Story['play']>>[0]['canvas']
 
@@ -266,36 +273,57 @@ const removeInitialSections = async (userEvent: UserEventObject, canvas: Canvas)
   await waitFor(() => expect(sectionTitles(canvas)).toEqual(['Add']))
 }
 
-/** A section type that records what happens to its content. Each content shows its own number. */
+/**
+ * A section type that records what happens to its content. Each content shows its own number. Made
+ * without React, since content may use anything (RPL-7).
+ */
 function recordingType(id = 'recording') {
   const created: string[] = []
+  /** Every call on every content, as `attach section-5 content 1`. */
+  const calls: string[] = []
+  const containers = new Map<string, HTMLElement>()
   const disposed: string[] = []
   const type: SectionType = {
     id,
     label: id,
     defaultWidth: 300,
     minWidth: 240,
-    create: (sectionId) => {
+    create: (sectionId, { remove }) => {
       const name = `${sectionId} content ${created.length + 1}`
       created.push(name)
+      const text = document.createElement('p')
+      text.textContent = name
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = 'Remove section'
+      button.addEventListener('click', remove)
       return {
-        render: ({ onRemove }) => (
-          <>
-            <p>{name}</p>
-            <button type="button" onClick={onRemove}>
-              Remove section
-            </button>
-          </>
-        ),
-        dispose: () => disposed.push(name)
+        attach: (container) => {
+          if (!container.isConnected) throw new Error('The container is not in the page')
+          if (container.hasChildNodes()) throw new Error('The container is not empty')
+          calls.push(`attach ${name}`)
+          containers.set(name, container)
+          container.append(text, button)
+        },
+        detach: () => {
+          calls.push(`detach ${name}`)
+          text.remove()
+          button.remove()
+        },
+        dispose: () => {
+          calls.push(`dispose ${name}`)
+          disposed.push(name)
+        }
       }
     }
   }
   const reset = (): void => {
     created.length = 0
     disposed.length = 0
+    calls.length = 0
+    containers.clear()
   }
-  return { type, created, disposed, reset }
+  return { type, created, disposed, calls, containers, reset }
 }
 
 // RWB-14, RWB-9 — one button per type, in order; a section gets its type's widths and content (RWB-15).
@@ -316,10 +344,12 @@ export const OffersEachType: Story = {
     await click(userEvent, canvas, 'button', 'Add recording')
     await waitFor(() => expect(canvas.getByText('section-6 content 2')).toBeVisible())
     await expect(canvas.getByText('section-5 content 1')).toBeInTheDocument()
+    // RPL-7: each has an element of its own.
+    await expect(new Set(offered.containers.values()).size).toBe(2)
   }
 }
 
-// RWB-16, RWB-17 — content is created once, and is the same after a tab switch and back.
+// RWB-16, RWB-17, RPL-8 — content is created once, and is the same after a tab switch and back.
 const kept = recordingType()
 export const KeepsContent: Story = {
   args: { sectionTypes: [...builtinSectionTypes, kept.type] },
@@ -334,10 +364,16 @@ export const KeepsContent: Story = {
     await waitFor(() => expect(canvas.getByText('section-5 content 1')).toBeVisible())
     await expect(kept.created).toEqual(['section-5 content 1'])
     await expect(kept.disposed).toEqual([])
+    await expect(kept.calls).toEqual([
+      'attach section-5 content 1',
+      'detach section-5 content 1',
+      'attach section-5 content 1'
+    ])
   }
 }
 
-// RWB-18 — removing a section disposes its content and no other.
+// RWB-18, RPL-6, RPL-9 — content removes its section, which disposes that content, detached first, and
+// no other.
 const removed = recordingType()
 export const DisposesRemovedSection: Story = {
   args: { sectionTypes: [...builtinSectionTypes, removed.type] },
@@ -351,6 +387,12 @@ export const DisposesRemovedSection: Story = {
     await waitFor(() => expect(removed.disposed).toEqual(['section-5 content 1']))
     await expect(canvas.getByText('section-6 content 2')).toBeInTheDocument()
     await expect(removed.created).toHaveLength(2)
+    await expect(removed.calls).toEqual([
+      'attach section-5 content 1',
+      'attach section-6 content 2',
+      'detach section-5 content 1',
+      'dispose section-5 content 1'
+    ])
   }
 }
 
@@ -394,6 +436,39 @@ export const CreatesNothingUnseen: Story = {
     await click(userEvent, canvas, 'tab', 'Tab 5')
     await waitFor(() => expect(canvas.getByText('section-6 content 1')).toBeVisible())
     await expect(unopened.created).toEqual(['section-6 content 1'])
+  }
+}
+
+// A type that cannot create its content costs only that section, which says so and can be removed.
+const working = recordingType()
+const failingType: SectionType = {
+  id: 'failing',
+  label: 'failing',
+  defaultWidth: 300,
+  create: () => {
+    throw new Error('no such device')
+  }
+}
+export const FailsToCreate: Story = {
+  args: { sectionTypes: [...builtinSectionTypes, working.type, failingType] },
+  beforeEach: working.reset,
+  play: async ({ canvas, userEvent }) => {
+    await removeInitialSections(userEvent, canvas)
+    await click(userEvent, canvas, 'button', 'Add recording')
+    await click(userEvent, canvas, 'button', 'Add failing')
+    const failed = within(await canvas.findByRole('region', { name: 'Section 6' }))
+    await expect(await failed.findByRole('alert')).toHaveTextContent('no such device')
+    // Also after a tab switch and back.
+    await click(userEvent, canvas, 'button', 'Add tab to Tabs')
+    await waitFor(() => expect(canvas.queryByRole('alert')).toBeNull())
+    await click(userEvent, canvas, 'tab', 'Tab 2')
+    await expect(await canvas.findByRole('alert')).toBeInTheDocument()
+    await expect(canvas.getByText('section-5 content 1')).toBeInTheDocument()
+
+    await removeSection(userEvent, canvas, 'Section 6')
+    await waitFor(() => expect(sectionTitles(canvas)).toEqual(['Section 5', 'Add']))
+    await expect(canvas.getByText('section-5 content 1')).toBeVisible()
+    await expect(working.disposed).toEqual([])
   }
 }
 
@@ -447,6 +522,13 @@ export const StrictModeAndUnmount: Story = {
     await click(userEvent, canvas, 'button', 'Unmount')
     await waitFor(() => expect(living()).toEqual([]))
     await expect(new Set(strict.disposed).size).toBe(strict.disposed.length)
+    // RPL-9: each content ends detached, then disposed once, with no call after that.
+    for (const name of strict.created) {
+      const calls = strict.calls.filter((call) => call.endsWith(` ${name}`))
+      await expect(calls.map((call) => call.split(' ')[0]).join(' ')).toMatch(
+        /^(attach detach )*dispose$/
+      )
+    }
   }
 }
 
@@ -467,6 +549,43 @@ const addTerminal = async (
 ): Promise<void> => {
   await click(userEvent, canvas, 'button', 'Add terminal')
   await waitFor(() => expect(element(root, '.xterm-screen')).toBeVisible())
+}
+
+// The terminal fills its section, through the elements between them (RTM-20), and takes on the theme
+// that was set while it was not shown (RTM-26).
+const filled = fakeTerminalType()
+export const TerminalFillsSection: Story = {
+  args: { sectionTypes: [...builtinSectionTypes, filled.type] },
+  beforeEach: filled.reset,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const themed = element(canvasElement, '[data-theme]')
+    const original = themed.dataset.theme
+    const background = (): string =>
+      getComputedStyle(element(canvasElement, '.xterm-scrollable-element')).backgroundColor
+    const token = (): string =>
+      getComputedStyle(element(canvasElement, '.terminal-section__view')).backgroundColor
+    try {
+      themed.dataset.theme = 'light'
+      await removeInitialSections(userEvent, canvas)
+      await addTerminal(userEvent, canvas, canvasElement)
+      const height = (selector: string): number =>
+        element(canvasElement, selector).getBoundingClientRect().height
+      await expect(height('.terminal-section')).toBeCloseTo(height('.section-deck__content'))
+      await waitFor(() => expect(filled.api.resized).toHaveLength(1))
+      await waitFor(() => expect(background()).toBe(token()))
+      const light = background()
+
+      await click(userEvent, canvas, 'button', 'Add tab to Tabs')
+      await waitFor(() => expect(canvasElement.querySelector('.xterm')).toBeNull())
+      themed.dataset.theme = 'dark'
+      await click(userEvent, canvas, 'tab', 'Tab 2')
+      await waitFor(() => expect(background()).toBe(token()))
+      await expect(background()).not.toBe(light)
+      await expect(filled.api.resized).toHaveLength(1)
+    } finally {
+      themed.dataset.theme = original
+    }
+  }
 }
 
 // RTM-16 — adding a terminal section starts one process for it; none runs before.

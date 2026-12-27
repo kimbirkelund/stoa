@@ -1,4 +1,5 @@
 import { useEffect, useState, type JSX } from 'react'
+import type { PlatformPlaceholder as _PlatformPlaceholder } from '@stoa/plugin-api/renderer'
 import './theme.css'
 import { WorkspaceLauncher } from './components/WorkspaceLauncher'
 import { WorkspaceView } from './components/WorkspaceView'

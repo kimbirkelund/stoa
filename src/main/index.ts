@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain, webContents, type WebContents } from 'electron'
 import { join } from 'path'
+import type { PlatformPlaceholder as _PlatformPlaceholder } from '@stoa/plugin-api/renderer'
 import { WORKSPACE_CHANNELS } from '../shared/api'
 import { TERMINAL_CHANNELS, type TerminalSpawnOptions } from '../shared/terminal'
 import type { Workspace } from '../shared/workspace'

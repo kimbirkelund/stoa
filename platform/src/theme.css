@@ -1,7 +1,7 @@
 /*
  * Theme tokens (X-3). Components must source their colors from these custom
- * properties rather than hard-coded values, so a theme switch only re-defines
- * the tokens. `:root` is the light theme; `[data-theme='dark']` overrides it.
+ * properties rather than hard-coded values. `:root` gives the defaults; a theme
+ * is a set of other values for the same properties, and needs no rule here.
  */
 :root {
   --color-bg: #ffffff;
@@ -20,15 +20,4 @@
   --space-4: 24px;
 
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-}
-
-[data-theme='dark'] {
-  --color-bg: #16191d;
-  --color-surface: #1f242a;
-  --color-text: #e8eaed;
-  --color-text-muted: #9aa1a9;
-  --color-border: #333a42;
-  --color-accent: #5b8def;
-  --color-accent-text: #0c0f12;
-  --color-danger: #e06155;
 }

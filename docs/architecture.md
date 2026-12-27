@@ -101,6 +101,7 @@ halves. It is written as a third party would write it: it imports the platform o
 - `src/renderer/index.ts` default-exports the `RendererPlugin`. It builds the plugin's own terminal
   API from the `PluginChannel` and contributes the terminal section type, whose content it makes with
   the React helper.
+  Its stylesheet defines the defaults of the terminal's own theme tokens under `:root`.
 - `src/shared/` holds the types of that API and its payloads, which both halves use.
 
 The calls between the halves are:

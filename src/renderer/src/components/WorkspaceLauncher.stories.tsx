@@ -66,7 +66,7 @@ export const RejectsInvalid: Story = {
 }
 
 // X-3 — the Create button's color comes from the theme token (--color-accent,
-// #2d6cdf in the light theme = rgb(45, 108, 223)), proving theming is wired.
+// #2d6cdf by default = rgb(45, 108, 223)), proving theming is wired.
 export const CssCheck: Story = {
   args: { workspaces: [] },
   play: async ({ canvas }) => {

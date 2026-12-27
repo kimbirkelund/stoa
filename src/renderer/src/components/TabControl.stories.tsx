@@ -601,7 +601,7 @@ export const LayoutBothVertical: Story = {
   }
 }
 
-// RTC-11 — in the dark theme the selected tab takes its colours from the dark tokens:
+// RTC-11 — in a theme the selected tab takes its colours from the theme's tokens:
 // --color-text #e8eaed (rgb(232, 234, 237)), --color-surface #1f242a (rgb(31, 36, 42)).
 export const DarkThemeSelectedTab: Story = {
   globals: { theme: 'dark' },

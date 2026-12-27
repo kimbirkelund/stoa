@@ -24,8 +24,8 @@ renderer), not in Electron — so components must keep the Electron boundary
 (preload/IPC) injectable (props/callbacks) and be free of direct IPC access, so
 the showcase can render and mock them. Stories live next to their components
 (`*.stories.tsx` under `src/renderer/src/`, `platform/src/` and `plugins/*/src/`).
-A theme toolbar (light/dark) exercises the shared theme tokens
-(`platform/src/theme.css`).
+A theme toolbar switches between the default theme tokens (the shared ones are in
+`platform/src/theme.css`) and a sample dark theme that only Storybook uses.
 
 - `./build.ps1 -DoStorybook` — serve the showcase locally (browser, port 6006).
 - `./build.ps1 -DoStorybook -Static` — build the static site to `storybook-static/`.

@@ -464,7 +464,7 @@ export const CollapsedContentIsInert: Story = {
 }
 
 // RSD-11 — a section's colours reach its spine; a section without them takes the theme tokens
-// (light --color-accent #2d6cdf, --color-accent-text #ffffff).
+// (default --color-accent #2d6cdf, --color-accent-text #ffffff).
 export const SectionColours: Story = {
   play: async ({ canvasElement }) => {
     const beta = getComputedStyle(spineOf(canvasElement, 'b'))
@@ -476,7 +476,7 @@ export const SectionColours: Story = {
   }
 }
 
-// RSD-11 — in the dark theme the tokens change (--color-bg #16191d, --color-accent #5b8def).
+// RSD-11 — a theme gives the tokens other values (--color-bg #16191d, --color-accent #5b8def).
 export const DarkTheme: Story = {
   globals: { theme: 'dark' },
   play: async ({ canvasElement }) => {

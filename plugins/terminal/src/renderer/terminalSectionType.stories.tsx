@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, waitFor } from 'storybook/test'
 import type { SectionContent, SectionType } from '@stoa/plugin-api/renderer'
 import { fakeTerminalApi, type FakeTerminalApi } from './fakeTerminalApi'
-import { element, screenLines } from './storyHelpers'
+import { applyTheme, element, screenLines } from './storyHelpers'
 import { terminalSectionType } from './terminalSectionType'
 
 // Made anew before each story.
@@ -73,5 +73,30 @@ export const EndsItsShell: Story = {
     api.pushData('still here', other)
     await waitFor(() => expect(screenLines(second)[0]).toBe('still here'))
     await expect(api.killed).toEqual([ended])
+  }
+}
+
+// RTM-26 — content that is shown again takes on the theme that was set in between.
+export const TakesThemeWhenShownAgain: Story = {
+  play: async ({ canvasElement, parameters }) => {
+    const container = element(canvasElement, '#first')
+    const background = (): string =>
+      getComputedStyle(element(container, '.xterm-scrollable-element')).backgroundColor
+    const token = (): string =>
+      getComputedStyle(element(container, '.terminal-section__view')).backgroundColor
+    const content = show(container)
+    await waitFor(() => expect(background()).toBe(token()))
+    const before = background()
+    content.detach()
+    // Not shown for at least one frame, as when the user switches tabs.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    const removeTheme = applyTheme(canvasElement, parameters.sampleTheme as Record<string, string>)
+    try {
+      content.attach(container)
+      await waitFor(() => expect(background()).toBe(token()))
+      await expect(background()).not.toBe(before)
+    } finally {
+      removeTheme()
+    }
   }
 }

@@ -51,7 +51,7 @@ the key from its content, and the terminal writes nothing for a key taken that w
 | RTM-23      | Component   | The bar shows the command                                                |
 | RTM-24      | Component   | The bar shows the exit code; a real exit in system                       |
 | RTM-25      | Component   | The message of a rejected start is shown                                 |
-| RTM-26      | Component   | Colours match the theme tokens, also after a theme change                |
+| RTM-26      | Component   | Colours match the theme tokens, read again when shown                    |
 
 ## Scenarios
 

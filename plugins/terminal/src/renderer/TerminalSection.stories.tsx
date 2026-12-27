@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, spyOn, waitFor, type UserEventObject } from 'storybook/test'
 import { fakeTerminalApi, type FakeTerminalApi } from './fakeTerminalApi'
 import { TerminalSession } from './session'
-import { element, pressKey, screenLines } from './storyHelpers'
+import { applyTheme, element, pressKey, screenLines } from './storyHelpers'
 import { readTerminalTheme } from './theme'
 import { TerminalSection, type TerminalSectionProps } from './TerminalSection'
 
@@ -278,14 +278,13 @@ export const Removes: Story = {
   }
 }
 
-// RTM-26 — the colours are the theme's, and follow a change of theme, also one while not shown.
+// RTM-26 — the colours are those of the tokens: the defaults, and a theme's values when it was set while
+// the section was not shown.
 export const FollowsTheme: Story = {
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    const themed = element(canvasElement, '[data-theme]')
-    const original = themed.dataset.theme
+  play: async ({ canvas, canvasElement, parameters, userEvent }) => {
     /** A token's colour the way computed styles give it. */
     const token = (name: string): string => {
-      const probe = themed.appendChild(document.createElement('i'))
+      const probe = canvasElement.appendChild(document.createElement('i'))
       probe.style.color = `var(--color-terminal-${name})`
       const { color } = getComputedStyle(probe)
       probe.remove()
@@ -302,24 +301,22 @@ export const FollowsTheme: Story = {
       const scrollable = getComputedStyle(element(canvasElement, '.xterm-scrollable-element'))
       await expect(scrollable.backgroundColor).toBe(token('background'))
     }
+    const defaults = Object.entries(readTerminalTheme(canvasElement))
+    await expect(defaults.filter(([, color]) => color === '')).toEqual([])
+    api.pushData('plain \x1b[31mred\x1b[0m')
+    await expectLine(canvasElement, 1, 'plain red')
+    await expectColors()
+
+    await press(userEvent, canvas, 'Hide')
+    const removeTheme = applyTheme(canvasElement, parameters.sampleTheme as Record<string, string>)
     try {
-      api.pushData('plain \x1b[31mred\x1b[0m')
-      await expectLine(canvasElement, 1, 'plain red')
-      themed.dataset.theme = 'light'
-      const light = Object.entries(readTerminalTheme(themed))
-      await expectColors()
-      themed.dataset.theme = 'dark'
-      const dark = Object.entries(readTerminalTheme(themed))
-      // Each theme gives every colour a value of its own.
-      await expect(light.filter(([, color]) => color === '')).toEqual([])
-      await expect(dark.filter(([, color], i) => color === light[i][1])).toEqual([])
-      await expectColors()
-      await press(userEvent, canvas, 'Hide')
-      themed.dataset.theme = 'light'
+      // The theme gives every colour a value of its own.
+      const themed = Object.entries(readTerminalTheme(canvasElement))
+      await expect(themed.filter(([, color], i) => color === defaults[i][1])).toEqual([])
       await press(userEvent, canvas, 'Show')
       await expectColors()
     } finally {
-      themed.dataset.theme = original
+      removeTheme()
     }
   }
 }

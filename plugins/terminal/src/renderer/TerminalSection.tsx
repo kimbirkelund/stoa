@@ -3,7 +3,7 @@ import '@xterm/xterm/css/xterm.css'
 import './terminal-theme.css'
 import './TerminalSection.css'
 import type { TerminalSession } from './session'
-import { onThemeChange, readTerminalTheme } from './theme'
+import { readTerminalTheme } from './theme'
 
 export type TerminalSectionProps = {
   /** The process and its screen. The owner disposes it; this component only shows it. */
@@ -32,13 +32,17 @@ export function TerminalSection({ session, onRemove }: TerminalSectionProps): JS
     const view = viewRef.current
     if (!view) return
     // The view can be out of the page while this is mounted, also at first. There the terminal cannot be
-    // opened, and has no theme or size to take; the observer reports when the view is back.
+    // opened, and has no theme or size to take; the observer reports when the view leaves the page and
+    // when it is back. The theme is read each time it is shown (RTM-26).
     let attached = false
-    let themed = false
+    let shown = false
     const update = (): void => {
-      if (!view.isConnected) return
-      if (!themed) session.setTheme(readTerminalTheme(view))
-      themed = true
+      if (!view.isConnected) {
+        shown = false
+        return
+      }
+      if (!shown) session.setTheme(readTerminalTheme(view))
+      shown = true
       if (!attached) session.attach(view)
       attached = true
       session.fit()
@@ -46,12 +50,7 @@ export function TerminalSection({ session, onRemove }: TerminalSectionProps): JS
     update()
     const resizes = new ResizeObserver(update)
     resizes.observe(view)
-    const stopThemeChanges = onThemeChange(() => {
-      themed = false
-      update()
-    })
     return () => {
-      stopThemeChanges()
       resizes.disconnect()
       session.detach()
     }

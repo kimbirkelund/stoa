@@ -63,9 +63,9 @@ proposal is mostly about behavior, polish, and the open questions below.
 
 ## Theming (X-3)
 
-All colors come from `theme.css` tokens (`--color-*`), so light/dark (and future
-themes) need no component changes. Storybook's theme toolbar switches the active
-token set for review. The card uses `--color-surface`; focus rings use
+All colors come from `theme.css` tokens (`--color-*`), so themes need no
+component changes. Storybook's theme toolbar switches the active token set for
+review. The card uses `--color-surface`; focus rings use
 `--color-accent`; errors use `--color-danger`.
 
 ## Component contract

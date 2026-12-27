@@ -64,7 +64,10 @@ content:
   content by keyboard. Entering relies on the tab order of the content's elements. The key that leaves
   never reaches the content; it receives every other key.
 
-Theme tokens are CSS custom properties, which content inherits from the element it is attached to.
+Theme tokens are CSS custom properties, which content inherits from the element it is attached to. A
+plugin may use the platform's tokens, and defines defaults under `:root` for its own. A theme assigns
+values to these tokens; the contract promises no attribute or class that says which theme is in
+effect. See [X-3](../../cross-cutting.md).
 
 ### React content
 

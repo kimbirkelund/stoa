@@ -1,14 +1,15 @@
 import type { Preview, Decorator } from '@storybook/react-vite'
 import '@stoa/plugin-api/theme.css'
+import { sampleTheme } from './sampleTheme'
 
-// Theme toolbar (X-3): switch the active theme token set for every story, so
-// components can be reviewed against light and dark without code changes.
+// Theme toolbar (X-3): shows every story with the tokens' defaults, or with a sample
+// theme's values assigned over them, so components can be reviewed against both.
 const withTheme: Decorator = (Story, context) => {
-  const theme = (context.globals.theme as string | undefined) ?? 'light'
+  const theme = context.globals.theme === 'dark' ? sampleTheme : {}
   return (
     <div
-      data-theme={theme}
       style={{
+        ...theme,
         background: 'var(--color-bg)',
         color: 'var(--color-text)',
         padding: 'var(--space-4)',
@@ -30,17 +31,19 @@ const preview: Preview = {
         title: 'Theme',
         icon: 'paintbrush',
         items: [
-          { value: 'light', title: 'Light' },
-          { value: 'dark', title: 'Dark' }
+          { value: 'none', title: 'No theme' },
+          { value: 'dark', title: 'Sample dark theme' }
         ],
         dynamicTitle: true
       }
     }
   },
-  initialGlobals: { theme: 'light' },
+  initialGlobals: { theme: 'none' },
   parameters: {
     controls: { matchers: { color: /(background|color)$/i, date: /Date$/i } },
-    a11y: { test: 'todo' }
+    a11y: { test: 'todo' },
+    // For stories that change the theme while they run.
+    sampleTheme
   }
 }
 

@@ -1,7 +1,7 @@
 /*
- * The terminal's theme tokens (RTM-26), beside those of the platform's theme.css and with the same
- * selectors: `:root` is the light theme; `[data-theme='dark']` overrides it. The 16 ANSI colours are
- * what programs pick by number.
+ * The terminal's theme tokens (RTM-26), beside those of the platform's theme.css. `:root` gives the
+ * defaults, which a theme can assign other values. The 16 ANSI colours are what programs pick by
+ * number.
  */
 :root {
   --color-terminal-background: #ffffff;
@@ -24,27 +24,4 @@
   --color-terminal-bright-magenta: #b84ab8;
   --color-terminal-bright-cyan: #148f9c;
   --color-terminal-bright-white: #8a9199;
-}
-
-[data-theme='dark'] {
-  --color-terminal-background: #16191d;
-  --color-terminal-foreground: #e8eaed;
-  --color-terminal-cursor: #5b8def;
-  --color-terminal-selection: #34507d;
-  --color-terminal-black: #333a42;
-  --color-terminal-red: #e06155;
-  --color-terminal-green: #6cc07a;
-  --color-terminal-yellow: #d9b25f;
-  --color-terminal-blue: #5b8def;
-  --color-terminal-magenta: #c58be0;
-  --color-terminal-cyan: #5bbfcc;
-  --color-terminal-white: #c9ced4;
-  --color-terminal-bright-black: #7d858e;
-  --color-terminal-bright-red: #f0877d;
-  --color-terminal-bright-green: #8fdb9b;
-  --color-terminal-bright-yellow: #f0cf86;
-  --color-terminal-bright-blue: #86adf5;
-  --color-terminal-bright-magenta: #dcaef0;
-  --color-terminal-bright-cyan: #86dbe6;
-  --color-terminal-bright-white: #ffffff;
 }

@@ -6,7 +6,9 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./main": "./src/main/index.ts",
     "./renderer": "./src/renderer/index.ts",
+    "./shared": "./src/shared/index.ts",
     "./theme.css": "./src/theme.css"
   },
   "peerDependencies": {

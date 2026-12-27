@@ -3,6 +3,10 @@
 A **session** is one process running on its own pseudo-terminal. The process sees a real terminal,
 so interactive shells and full-screen programs behave as they do in any terminal emulator.
 
+The terminal is a [built-in plugin](../plugins/description.md), `plugins/terminal/`, and uses only the
+plugin contract. Its main half runs the sessions; its renderer half contributes the terminal section
+type. The two talk over the plugin's channel.
+
 ## Terms
 
 - **Creator.** The window that started the session. It alone receives the session's output
@@ -47,7 +51,8 @@ asked for again.
 
 ## The terminal section
 
-"Add terminal" in the workbench adds a terminal section. It runs `pwsh -NoLogo` in a session of its
+"Add terminal" in the workbench adds a terminal section, whose type the terminal plugin
+contributes. It runs `pwsh -NoLogo` in a session of its
 own, started when the section is first shown. It is 640 pixels wide at first and at least 240.
 
 A thin bar above the terminal shows the status and the "Remove section" button:

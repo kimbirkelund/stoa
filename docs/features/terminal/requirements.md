@@ -51,8 +51,10 @@ section) are defined in [description](description.md).
 
 ## Terminal section
 
-When the content of a section is created, kept and disposed is specified by the
-[Workbench](../workbench/requirements.md#section-types-and-content) (RWB-16 to RWB-18).
+The terminal is a built-in plugin. When the content of a section is created, kept and disposed is
+specified by the [Workbench](../workbench/requirements.md#section-types-and-content) (RWB-16 to
+RWB-18), and how the app applies that to a plugin's content by the
+[Plugins requirements](../plugins/requirements.md#content) (RPL-7 to RPL-9).
 
 - **RTM-16 (event) — Runs a shell.** When a terminal section is first shown, the system shall start a
   session running `pwsh` for that section alone.

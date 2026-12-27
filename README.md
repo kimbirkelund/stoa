@@ -9,7 +9,8 @@ Built on **Electron** (Chromium + Node, TypeScript), chosen for consistent
 cross-platform rendering and a mature ecosystem for hosting terminals and
 rendering arbitrary file types. Core components:
 
-- **Terminal hosting** — `@xterm/xterm` (emulator) + `node-pty` (cross-platform PTY, incl. Windows ConPTY).
+- **Terminal hosting** — `@xterm/xterm` (emulator) + `node-pty` (cross-platform PTY, incl. Windows
+  ConPTY), in the built-in terminal plugin ([`plugins/terminal/`](plugins/terminal/)).
 - **Code & diffs** — Monaco editor.
 - **Syntax highlighting** — Shiki.
 - **Markdown & diagrams** — markdown-it + Mermaid (+ KaTeX for math).

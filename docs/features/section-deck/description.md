@@ -86,10 +86,11 @@ the pure module `src/shared/sections.ts`.
   section wider than the deck can never be; it counts as fully visible while it fills the deck.
 - **Reveal.** Activating a spine, or moving focus, reveals the section. When it is fully visible the
   deck does not scroll. Otherwise the deck scrolls to the section's natural position at the start of
-  the scroll range minus `max(rest offset, centred)`, clamped to the scroll range: the section is then
-  in the middle of the deck, or beside a pinned section that reaches past the middle. The rest offset
-  exceeds `centred` only because of such a pinned section. Once revealed, a section is fully visible,
-  so revealing it again does not scroll.
+  the scroll range minus `max(rest offset, centred)`, clamped to the scroll range: the section is
+  then in the middle of the deck, or beside a pinned section that reaches past the middle. The rest
+  offset exceeds `centred` only because of such a pinned section. Once revealed, a section is fully
+  visible, so revealing it again does not scroll. Leaving content (`Shift+Escape`) does not scroll
+  the deck.
 - **Smooth reveal.** The scroll takes 200ms, fast at first and then slowing down; it is a jump when
   the user prefers reduced motion (`prefers-reduced-motion: reduce`). Focus does not wait for it. A
   reveal that starts while another is under way is judged by where that one will end, and takes over
@@ -114,6 +115,12 @@ does (see owner-held focus below).
   per key event, so a held key moves on with each repeat.
 - **At the ends** focus stops: the key is consumed and nothing moves. With the `wrap` prop (default
   `false`) set to `true` it continues from the other end.
+- **Into the content and back.** `enterContent` (`i`) on a section element focuses the first element
+  in the tab order of that section's content; the header and the resize handle are not content.
+  Disabled, hidden and inert elements, those with `tabindex="-1"` and scroll containers that are in
+  the tab order only because they scroll do not count. When there is none, or the section is
+  collapsed, focus stays, and the key is consumed all the same. `Shift+Escape` from inside content
+  focuses the element of the section that holds it, so the two are inverses.
 - **Entering a section.** When focus enters a section, on its element or anything inside it and by any
   means, that section becomes the focused section and focus stays where it landed.
 - **Clicking a section.** A click on a part of a section that is not in an element that can take
@@ -155,11 +162,18 @@ does (see owner-held focus below).
   direction; when it is released while an earlier scroll key is still held, that key's direction
   resumes. Keys are told apart by physical key, so Shift or Caps Lock cannot leave a scroll running,
   and a scroll key's own repeat events do nothing.
-- **Keys** are handled only when a section element of this deck is the target. A key pressed in a
-  section's content, a spine, a pin toggle, a resize handle or a nested deck is never handled, so
-  content receives every key. A handled key is consumed even at the end of the scroll range or at
-  the first or last section; a key with no command is left alone and bubbles. A scroll command with
-  an empty binding, the default, leaves the arrow keys to the browser's own scroll.
+- **Keys** are handled only when a section element of this deck is the target, with one exception. A
+  key pressed in a section's content, a spine, a pin toggle, a resize handle or a nested deck is not
+  handled, so content receives every key but the leave chord.
+- **Leave chord.** `Shift+Escape`, with no other modifier, pressed inside a section's content is
+  taken by the deck before the content sees it (in the capture phase) and consumed. Plain `Escape`
+  reaches the content, which full-screen programs depend on. The chord is fixed, not part of the
+  keymap. With nested decks it leaves to the innermost section whose content holds the focused
+  element, through that section's own deck, and an outer deck leaves it alone; from an inner deck's
+  section element, spine, pin toggle or resize handle it leaves to the outer section.
+- **Consumed keys.** A handled key is consumed even at the end of the scroll range or at the first or
+  last section; a key with no command is left alone and bubbles. A scroll command with an empty
+  binding, the default, leaves the arrow keys to the browser's own scroll.
 - **Pin** is opt-in: a section's header shows a pin toggle only when `onPinChange` is given.
 - **Resize** is opt-in: a section shows a resize handle on its right edge only when `onResize` is
   given. Dragging the handle reports the start width plus the pointer's travel; with the handle focused,
@@ -182,15 +196,15 @@ does (see owner-held focus below).
 Keys are data, as in the [Tab control](../tab-control/description.md#keymap-model): the deck handles
 a key only by resolving it through a keymap.
 
-- **Commands:** `focusPrevious`, `focusNext`, `scrollLeft`, `scrollRight`.
+- **Commands:** `focusPrevious`, `focusNext`, `scrollLeft`, `scrollRight`, `enterContent`.
 - **Chord format:** `[Ctrl+][Alt+][Shift+][Meta+]<key>`, with `<key>` the `KeyboardEvent.key`.
   Chords are literal and matched exactly, modifiers included, so `Shift+L` matches nothing
   by default.
 - **Override:** `keymap?: Partial<DeckKeymap>` is merged over the default keymap per command. A
   supplied command replaces its default chords entirely; an empty array disables the command.
 - **Precedence:** a chord bound to several commands goes to the first of them in the order
-  `focusPrevious`, `focusNext`, `scrollLeft`, `scrollRight`. Reusing `h` and `l` for scrolling
-  therefore means emptying or rebinding the focus commands as well.
+  `focusPrevious`, `focusNext`, `scrollLeft`, `scrollRight`, `enterContent`. Reusing `h` and `l` for
+  scrolling therefore means emptying or rebinding the focus commands as well.
 
 Default keymap:
 
@@ -200,10 +214,11 @@ Default keymap:
 | `focusNext`     | `l`    |
 | `scrollLeft`    | none   |
 | `scrollRight`   | none   |
+| `enterContent`  | `i`    |
 
 The scroll commands have no default keys because moving focus already brings sections into view; a
-custom keymap can bind them. `j`, `k` and `i` are left unbound for later work (see the
-[open seeds](requirements.md#open-seeds-not-yet-specified)).
+custom keymap can bind them. `j` and `k` are left unbound for later work (see the [open
+seeds](requirements.md#open-seeds-not-yet-specified)).
 
 Keyboard scrolling is driven by the deck's own animation, not by the key repeat: a tap moves 40px,
 in about 110ms, and a held key moves 360px per second. Revealing, pinning and resizing keys are not

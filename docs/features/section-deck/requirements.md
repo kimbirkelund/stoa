@@ -81,14 +81,28 @@ in [description](description.md).
   attribute `data-normal-mode`, so that an enclosing tab control accepts keys from it (RTC-5).
 - **RSD-21 (complex) — Move focus by keyboard.** While a section element of the deck is the target of
   a key press, when the key resolves to `focusPrevious` or `focusNext`, the section deck shall make
-  the section before or after the focused section the focused section, move focus to its
-  section element, also when it is collapsed, reveal it (RSD-26), and consume the key. It shall do so
-  once per key event, repeats of a held key included.
+  the section before or after the focused section the focused section, move focus to its section
+  element, also when it is collapsed, reveal it (RSD-26), and consume the key. It shall do so once per
+  key event, repeats of a held key included. A key pressed in a section's content is not handled, with
+  the one exception of the leave chord (RSD-31).
 - **RSD-22 (complex) — Stop or wrap at the ends.** While `wrap` is `false`, which is the default, when
   a focus command would pass the first or last section, the section deck shall leave the focused
   section unchanged and consume the key; while `wrap` is `true`, it shall continue from the other end,
   except that in a deck of one section it shall leave the focused section unchanged and consume the
   key.
+- **RSD-30 (complex) — Enter content by keyboard.** While a section element of the deck is the
+  target of a key press, when the key resolves to `enterContent`, the section deck shall move focus
+  to the first element in the tab order of that section's content, leaving out disabled, hidden and
+  inert elements, those with `tabindex="-1"`, and scroll containers that are in the tab order only
+  because they scroll. It shall consume the key, also when there is nothing to enter, because the
+  content has no such element or the section is collapsed, and shall then leave focus where it is.
+- **RSD-31 (complex) — Leave content by keyboard.** While focus is inside a section's content, when
+  the user presses `Shift+Escape` with no other modifier, the section deck shall move focus to that
+  section's element and consume the key before the content receives it. With nested decks, the
+  section left to shall be the innermost one whose content holds the focused element, the key shall
+  be handled by that section's own deck, and an outer deck shall leave it alone; from an inner
+  deck's section element, spine, pin toggle or resize handle it therefore leaves to the outer
+  section. Plain `Escape` and every other key shall be left to the content.
 - **RSD-23 (event) — Adopt the section that focus enters.** When focus enters a section, on its
   element or anything inside it and by any means, the section deck shall make that section the
   focused section and leave focus where it is.
@@ -125,14 +139,16 @@ in [description](description.md).
   range. The scroll shall cover at least 40px, also when the key is released sooner (unless RSD-17
   ends it first), and shall continue while the key is held until the key is released. A repeat of a
   held key shall be consumed and neither restart nor step the scroll. A key is identified by the
-  physical key, so a modifier or Caps Lock changing the character it yields does not change which
-  key is held. Whatever the key, the section deck shall leave unhandled a key pressed with any other
-  target, such as an element inside a section or a section of a nested deck.
-- **RSD-15 (ubiquitous) — Configurable keymap.** The section deck shall resolve its focus and scroll
-  commands through a keymap merged over the default keymap per command, such that a supplied command
-  replaces its default chords, an empty binding disables the command, and a key with no command is
-  left unhandled, neither prevented nor stopped. The default keymap shall bind `focusPrevious` to
-  `h` and `focusNext` to `l`, and shall leave `scrollLeft` and `scrollRight` unbound.
+  physical key, so a modifier or Caps Lock changing the character it yields does not change which key
+  is held. Whatever the key, the section deck shall leave unhandled a key pressed with any other
+  target, such as an element inside a section or a section of a nested deck, except for the leave
+  chord (RSD-31).
+- **RSD-15 (ubiquitous) — Configurable keymap.** The section deck shall resolve its focus, scroll and
+  enter commands through a keymap merged over the default keymap per command, such that a supplied
+  command replaces its default chords, an empty binding disables the command, and a key with no
+  command is left unhandled, neither prevented nor stopped. The default keymap shall bind
+  `focusPrevious` to `h`, `focusNext` to `l` and `enterContent` to `i`, and shall leave `scrollLeft`
+  and `scrollRight` unbound.
 - **RSD-16 (complex) — Latest key wins.** While a keyboard scroll is under way, when the user
   presses the other scroll key, the section deck shall scroll in that direction instead. When the
   user releases the key that drives the scroll while another scroll key is still held, the section
@@ -161,8 +177,6 @@ in [description](description.md).
   [Tab control](../tab-control/description.md) keymap model).
 - **Vertical scroll by keyboard**: `j` and `k` scrolling the focused section's content. Both keys are
   unbound until then.
-- **Insert mode** that hands keys to the focused section's content, entered with `i`, which is unbound
-  until then.
 - **Configurable fade distance** (fixed at twice the spine width for now).
 - **Reordering, adding and closing sections.**
 - **Vertical decks** and **right-to-left** layouts.

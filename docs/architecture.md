@@ -44,13 +44,15 @@ loaded at runtime.
 
 - The **platform** depends on neither the app nor any plugin.
 - A **plugin** depends on the platform and its own files, never on the app or another plugin. It may
-  also use the third-party packages it declares.
+  also use the third-party packages it declares. React is a peer dependency, so that a plugin uses
+  the app's copy.
 - The **app** may import the platform anywhere, but plugin packages only from composition files.
 
 A **composition file** is an app file whose job is to bring the plugins into the app. The only one is
 `src/renderer/src/builtinPlugins.ts`. The exception exists because built-in plugins are registered
 statically, and goes away once they are loaded at runtime.
 
-One package imports another by package name, never by a relative path. ESLint enforces these rules.
+One package imports another by package name, never by a relative path. ESLint
+checks the static imports and re-exports in `src/`, `platform/` and `plugins/` against these rules.
 Declaring dependencies is not enough, because npm hoists workspace packages, so an undeclared import
 resolves too.

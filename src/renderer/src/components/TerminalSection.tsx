@@ -1,0 +1,62 @@
+import { useLayoutEffect, useRef, useSyncExternalStore, type JSX } from 'react'
+import '@xterm/xterm/css/xterm.css'
+import './TerminalSection.css'
+import type { TerminalSession } from '../terminal/session'
+import { onThemeChange, readTerminalTheme } from '../terminal/theme'
+
+export type TerminalSectionProps = {
+  /** The process and its screen. The owner disposes it; this component only shows it. */
+  session: TerminalSession
+  onRemove: () => void
+}
+
+function statusText({ status, commandLine }: TerminalSession): string {
+  switch (status.kind) {
+    case 'running':
+      return commandLine
+    case 'exited':
+      return `Exited (code ${status.code})`
+    case 'failed':
+      return status.message
+  }
+}
+
+// A terminal section: a bar with the status (RTM-23, RTM-24, RTM-25) above the session's screen. The
+// view must not carry data-normal-mode, or the tab control takes keys from the terminal (RTM-17).
+export function TerminalSection({ session, onRemove }: TerminalSectionProps): JSX.Element {
+  const status = useSyncExternalStore(session.onStatus, () => session.status)
+  const viewRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const view = viewRef.current
+    if (!view) return
+    const applyTheme = (): void => session.setTheme(readTerminalTheme(view))
+    applyTheme()
+    session.attach(view)
+    session.fit()
+    const resizes = new ResizeObserver(() => session.fit())
+    resizes.observe(view)
+    const stopThemeChanges = onThemeChange(applyTheme)
+    return () => {
+      stopThemeChanges()
+      resizes.disconnect()
+      session.detach()
+    }
+  }, [session])
+
+  return (
+    <div className="terminal-section">
+      <div className="terminal-section__bar">
+        <span className="terminal-section__status" role="status" data-kind={status.kind}>
+          {statusText(session)}
+        </span>
+        <button type="button" className="terminal-section__button" onClick={onRemove}>
+          Remove section
+        </button>
+      </div>
+      <div ref={viewRef} className="terminal-section__view" />
+    </div>
+  )
+}
+
+export default TerminalSection

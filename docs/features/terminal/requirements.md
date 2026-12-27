@@ -94,4 +94,8 @@ When the content of a section is created, kept and disposed is specified by the
   keep running until the window is closed, and their ids stay in use.
 - **Children that outlive their shell** — a process started from a session that ignores the hang-up
   keeps running after its shell has ended. Whether to end it too is undecided.
+- **Links in terminal output** — whether and how the user can open one. Until decided, clicking a link
+  does nothing, since its address comes from whatever the process prints.
+- **Resizing on Windows** — the terminal is not told that it runs on ConPTY, whose handling of a resize
+  differs, so lines scrolled out of view may be lost when the number of rows increases.
 - **Predefined programs** — the list of shells and other programs the user can choose to start.

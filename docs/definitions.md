@@ -14,3 +14,14 @@ Shared domain vocabulary used across all features.
 - **Project.** A folder, with associated settings stored in the workspace, plus
   associated agent conversations and other dev-workflow data (TBD). A project is
   **active** when open as a tab and **inactive** otherwise.
+- **Platform.** What plugins are built against: the package `@stoa/plugin-api` (see
+  [Architecture](architecture.md)).
+- **Plugin.** A package, built against the platform, that adds functionality to the
+  app, such as a section type.
+  - **Built-in plugin.** A plugin that is shipped with the app.
+- **Section type.** A kind of section. It has an id, a label and a default width, and
+  creates the content of its sections (see
+  [Workbench](features/workbench/description.md#section-types)).
+- **Section content.** What one section holds: what it shows and anything behind that,
+  such as a terminal's process. It is created when the section is first shown and lives
+  until the section is gone.

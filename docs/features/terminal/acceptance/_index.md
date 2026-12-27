@@ -5,7 +5,8 @@ trip through a real pseudo-terminal is owned by the **system** tier (see
 [testing](../../../testing.md)). There is no user interface, so nothing is owned by the component
 tier.
 
-No test exists yet; the table states where each requirement is to be proven.
+The unit tests exist, in `src/main/terminals.test.ts`. No system test exists yet: what the table
+assigns to the system tier, and the scenarios below, are still to be written.
 
 | Requirement | Owning tier | What is proven there                                                     |
 | ----------- | ----------- | ------------------------------------------------------------------------ |

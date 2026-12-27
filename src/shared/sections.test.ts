@@ -12,6 +12,7 @@ import {
   focusedAfterChange,
   focusedSection,
   isFullyVisible,
+  isLeaveChord,
   isReplaced,
   resizeByKey,
   resolveDeckCommand,
@@ -27,7 +28,7 @@ import {
 
 // Unit tier (TDD): the pure section-deck rules — layout, overlap and spines (RSD-1..RSD-3), resting
 // fully visible and scrolling out (RSD-4, RSD-5), pinning (RSD-6), resizing (RSD-8), reveal (RSD-9),
-// keyboard scroll and keymap (RSD-14, RSD-15), the focused section (RSD-18, RSD-21, RSD-22, RSD-24)
+// keyboard scroll and keymap (RSD-14, RSD-15), entering and leaving content (RSD-30, RSD-31), the focused section (RSD-18, RSD-21, RSD-22, RSD-24)
 // bringing it into view (RSD-26, RSD-27), and the
 // focus and sections an owner gives (RSD-28, RSD-29).
 const SPINE = 40
@@ -414,10 +415,20 @@ describe('resizeByKey (RSD-8)', () => {
   })
 })
 
-describe('resolveDeckCommand (RSD-14, RSD-15, RSD-21)', () => {
+describe('resolveDeckCommand (RSD-14, RSD-15, RSD-21, RSD-30)', () => {
   it('resolves the default chords', () => {
     expect(resolveDeckCommand('h')).toBe('focusPrevious')
     expect(resolveDeckCommand('l')).toBe('focusNext')
+  })
+
+  it('binds entering content to i (RSD-30)', () => {
+    expect(resolveDeckCommand('i')).toBe('enterContent')
+  })
+
+  it('rebinds and disables entering content', () => {
+    expect(resolveDeckCommand('Enter', { enterContent: ['Enter'] })).toBe('enterContent')
+    expect(resolveDeckCommand('i', { enterContent: ['Enter'] })).toBeNull()
+    expect(resolveDeckCommand('i', { enterContent: [] })).toBeNull()
   })
 
   it('leaves the scroll commands unbound by default', () => {
@@ -426,7 +437,19 @@ describe('resolveDeckCommand (RSD-14, RSD-15, RSD-21)', () => {
   })
 
   it('is null for unbound chords and for any modifier', () => {
-    for (const chord of ['j', 'k', 'i', 'ArrowLeft', 'ArrowRight', 'Shift+L', 'Ctrl+h', 'H']) {
+    for (const chord of [
+      'j',
+      'k',
+      'I',
+      'Ctrl+i',
+      'Alt+i',
+      'Meta+i',
+      'ArrowLeft',
+      'ArrowRight',
+      'Shift+L',
+      'Ctrl+h',
+      'H'
+    ]) {
       expect(resolveDeckCommand(chord)).toBeNull()
     }
   })
@@ -463,9 +486,23 @@ describe('resolveDeckCommand (RSD-14, RSD-15, RSD-21)', () => {
       focusPrevious: ['h'],
       focusNext: ['l'],
       scrollLeft: [],
-      scrollRight: []
+      scrollRight: [],
+      enterContent: ['i']
     })
   })
+})
+
+describe('isLeaveChord (RSD-31)', () => {
+  it('is Shift+Escape', () => {
+    expect(isLeaveChord('Shift+Escape')).toBe(true)
+  })
+
+  it.each(['Escape', 'Ctrl+Shift+Escape', 'Alt+Shift+Escape', 'Shift+Meta+Escape'])(
+    'is not %s',
+    (chord) => {
+      expect(isLeaveChord(chord)).toBe(false)
+    }
+  )
 })
 
 describe('focusTarget (RSD-21, RSD-22)', () => {

@@ -7,15 +7,32 @@
   "type": "module",
   "exports": {
     "./main": "./src/main/index.ts",
+    "./react": "./src/react/index.tsx",
     "./renderer": "./src/renderer/index.ts",
     "./shared": "./src/shared/index.ts",
     "./testing": "./src/testing/index.ts",
     "./theme.css": "./src/theme.css"
   },
   "peerDependencies": {
-    "@types/react": "^19.0.0"
+    "@types/react": "^19.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@types/react": "19.3.4"
+    "@storybook/react-vite": "11.1.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "storybook": "11.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@types/react": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
   }
 }

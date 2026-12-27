@@ -6,13 +6,15 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./manifest": "./stoa-plugin.json",
     "./renderer": "./src/renderer/index.ts"
   },
   "dependencies": {
     "@stoa/plugin-api": "0.0.0"
   },
   "peerDependencies": {
-    "react": "^19.3.1"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@storybook/react-vite": "11.1.0",

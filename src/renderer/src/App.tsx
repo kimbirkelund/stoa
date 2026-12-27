@@ -1,12 +1,15 @@
 import { useEffect, useState, type JSX } from 'react'
 import '@stoa/plugin-api/theme.css'
-import { builtinSectionTypes } from './builtinPlugins'
+import { activateBuiltinPlugins } from './builtinPlugins'
 import { WorkspaceLauncher } from './components/WorkspaceLauncher'
 import { WorkspaceView } from './components/WorkspaceView'
 import { terminalSectionType } from './sections/terminalSectionType'
 import type { Workspace } from '../../shared/workspace'
 
-const sectionTypes = [...builtinSectionTypes, terminalSectionType(window.stoa.terminal)]
+const sectionTypes = [
+  ...activateBuiltinPlugins(window.stoa.plugins),
+  terminalSectionType(window.stoa.terminal)
+]
 
 // The `shell-ready` marker is the observable signal that the shell has reached
 // a ready state (RSH-1). It is present once React has mounted this component.

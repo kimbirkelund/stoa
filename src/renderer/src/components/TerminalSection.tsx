@@ -30,13 +30,25 @@ export function TerminalSection({ session, onRemove }: TerminalSectionProps): JS
   useLayoutEffect(() => {
     const view = viewRef.current
     if (!view) return
-    const applyTheme = (): void => session.setTheme(readTerminalTheme(view))
-    applyTheme()
-    session.attach(view)
-    session.fit()
-    const resizes = new ResizeObserver(() => session.fit())
+    // The view can be out of the page while this is mounted, also at first. There the terminal cannot be
+    // opened, and has no theme or size to take; the observer reports when the view is back.
+    let attached = false
+    let themed = false
+    const update = (): void => {
+      if (!view.isConnected) return
+      if (!themed) session.setTheme(readTerminalTheme(view))
+      themed = true
+      if (!attached) session.attach(view)
+      attached = true
+      session.fit()
+    }
+    update()
+    const resizes = new ResizeObserver(update)
     resizes.observe(view)
-    const stopThemeChanges = onThemeChange(applyTheme)
+    const stopThemeChanges = onThemeChange(() => {
+      themed = false
+      update()
+    })
     return () => {
       stopThemeChanges()
       resizes.disconnect()

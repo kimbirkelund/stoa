@@ -1,3 +1,4 @@
+import { reactContent } from '@stoa/plugin-api/react'
 import type { SectionType } from '@stoa/plugin-api/renderer'
 import './placeholderSection.css'
 
@@ -6,15 +7,13 @@ export const placeholderSectionType: SectionType = {
   id: 'placeholder',
   label: 'placeholder',
   defaultWidth: 320,
-  create: () => ({
-    render: ({ onRemove }) => (
+  create: (_sectionId, { remove }) =>
+    reactContent(() => (
       <div className="placeholder-section">
         <p>Placeholder content</p>
-        <button type="button" className="placeholder-section__button" onClick={onRemove}>
+        <button type="button" className="placeholder-section__button" onClick={remove}>
           Remove section
         </button>
       </div>
-    ),
-    dispose: () => {}
-  })
+    ))
 }

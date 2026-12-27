@@ -1,6 +1,6 @@
 import type { ITheme } from '@xterm/xterm'
 
-/** The terminal colours of the theme that applies to `element` (RTM-26), from the tokens in theme.css. */
+/** The terminal colours of the theme that applies to `element` (RTM-26), from the tokens in terminal-theme.css. */
 export function readTerminalTheme(element: HTMLElement): ITheme {
   const style = getComputedStyle(element)
   const token = (name: string): string => style.getPropertyValue(`--color-terminal-${name}`).trim()

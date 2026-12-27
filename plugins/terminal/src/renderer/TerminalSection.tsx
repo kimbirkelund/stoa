@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useSyncExternalStore, type JSX } from 'react'
 import '@xterm/xterm/css/xterm.css'
+import './terminal-theme.css'
 import './TerminalSection.css'
 import type { TerminalSession } from './session'
 import { onThemeChange, readTerminalTheme } from './theme'

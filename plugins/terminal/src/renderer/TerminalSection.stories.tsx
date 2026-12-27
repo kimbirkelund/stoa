@@ -4,6 +4,7 @@ import { expect, fn, spyOn, waitFor, type UserEventObject } from 'storybook/test
 import { fakeTerminalApi, type FakeTerminalApi } from './fakeTerminalApi'
 import { TerminalSession } from './session'
 import { element, pressKey, screenLines } from './storyHelpers'
+import { readTerminalTheme } from './theme'
 import { TerminalSection, type TerminalSectionProps } from './TerminalSection'
 
 type Canvas = Parameters<NonNullable<Story['play']>>[0]['canvas']
@@ -291,8 +292,10 @@ export const FollowsTheme: Story = {
       return color
     }
     const expectColors = async (): Promise<void> => {
+      // Read before waiting: `waitFor` tries again at once when the page changes, as `token` makes it.
+      const red = token('red')
       await waitFor(() =>
-        expect(getComputedStyle(element(canvasElement, '.xterm-fg-1')).color).toBe(token('red'))
+        expect(getComputedStyle(element(canvasElement, '.xterm-fg-1')).color).toBe(red)
       )
       const rows = getComputedStyle(element(canvasElement, '.xterm-rows'))
       await expect(rows.color).toBe(token('foreground'))
@@ -303,10 +306,13 @@ export const FollowsTheme: Story = {
       api.pushData('plain \x1b[31mred\x1b[0m')
       await expectLine(canvasElement, 1, 'plain red')
       themed.dataset.theme = 'light'
+      const light = Object.entries(readTerminalTheme(themed))
       await expectColors()
-      const light = token('red')
       themed.dataset.theme = 'dark'
-      await expect(token('red')).not.toBe(light)
+      const dark = Object.entries(readTerminalTheme(themed))
+      // Each theme gives every colour a value of its own.
+      await expect(light.filter(([, color]) => color === '')).toEqual([])
+      await expect(dark.filter(([, color], i) => color === light[i][1])).toEqual([])
       await expectColors()
       await press(userEvent, canvas, 'Hide')
       themed.dataset.theme = 'light'

@@ -1,9 +1,16 @@
 import { describe, it, expect } from 'vitest'
-import { initialWorkbench, reduce, type WorkbenchAction, type WorkbenchState } from './workbench'
+import {
+  initialWorkbench,
+  PLACEHOLDER_TYPE_ID,
+  reduce,
+  removedSectionIds,
+  type WorkbenchAction,
+  type WorkbenchState
+} from './workbench'
 
 // Unit tier (TDD): the pure workbench state rules — adding, closing, selecting and reordering tabs
-// (RWB-2, RWB-3, RWB-5, RWB-6), sections per inner tab (RWB-7, RWB-9, RWB-10) and the initial state
-// (RWB-11).
+// (RWB-2, RWB-3, RWB-5, RWB-6), sections per inner tab (RWB-7, RWB-9, RWB-10), their type (RWB-13), the
+// initial state (RWB-11) and which sections left (RWB-18).
 const run = (state: WorkbenchState, ...actions: WorkbenchAction[]) => actions.reduce(reduce, state)
 
 const outer = (s: WorkbenchState) => s.outer.find((o) => o.id === s.selectedOuterId)
@@ -14,7 +21,7 @@ const sectionIds = (s: WorkbenchState) => inner(s)!.sections.map((x) => x.id)
 
 const addOuter: WorkbenchAction = { type: 'add', level: 'outer' }
 const addInner: WorkbenchAction = { type: 'add', level: 'inner' }
-const addSection: WorkbenchAction = { type: 'addSection' }
+const addSection: WorkbenchAction = { type: 'addSection', sectionType: 'some-type', width: 480 }
 
 const initial = initialWorkbench()
 const [firstOuter] = outerIds(initial)
@@ -32,6 +39,13 @@ describe('initialWorkbench (RWB-11)', () => {
     expect(inner(initial)!.label).toBe('Tab 2')
     expect(inner(initial)!.sections.map((x) => x.title)).toEqual(['Section 3', 'Section 4'])
     expect(inner(initial)!.sections.every((x) => !x.pinned && x.width > 0)).toBe(true)
+  })
+
+  it('holds placeholder sections only', () => {
+    expect(inner(initial)!.sections.map((x) => x.type)).toEqual([
+      PLACEHOLDER_TYPE_ID,
+      PLACEHOLDER_TYPE_ID
+    ])
   })
 })
 
@@ -168,6 +182,11 @@ describe('sections (RWB-7, RWB-9, RWB-10)', () => {
     expect(inner(s)!.sections[2].title).toBe('Section 5')
   })
 
+  it('gives a new section the given type and width (RWB-9, RWB-13)', () => {
+    const s = run(initial, addSection)
+    expect(inner(s)!.sections[2]).toMatchObject({ type: 'some-type', width: 480, pinned: false })
+  })
+
   it('keeps sections per inner tab', () => {
     const s = run(initial, addInner, addSection, { type: 'select', level: 'inner', id: firstInner })
     expect(sectionIds(s)).toEqual([firstSection, secondSection])
@@ -235,6 +254,45 @@ describe('sections (RWB-7, RWB-9, RWB-10)', () => {
     const noInner = run(initial, { type: 'close', level: 'inner', id: firstInner })
     expect(run(noInner, action)).toBe(noInner)
     expect(run(empty, action)).toBe(empty)
+  })
+})
+
+describe('removedSectionIds (RWB-18)', () => {
+  // The first inner tab holds two sections, a second one holds `other`, a second outer tab `last`.
+  const twoInner = run(initial, addInner, addSection)
+  const [other] = sectionIds(twoInner)
+  const full = run(twoInner, addOuter, addSection)
+  const [last] = sectionIds(full)
+  const after = (...actions: WorkbenchAction[]) => removedSectionIds(full, run(full, ...actions))
+
+  it('names a removed section', () => {
+    expect(after({ type: 'removeSection', id: last })).toEqual([last])
+  })
+
+  it('names the sections of a closed inner tab', () => {
+    const close: WorkbenchAction = { type: 'close', level: 'inner', id: firstInner }
+    expect(removedSectionIds(twoInner, run(twoInner, close))).toEqual([firstSection, secondSection])
+  })
+
+  it('names the sections of every inner tab of a closed outer tab', () => {
+    expect(after({ type: 'close', level: 'outer', id: firstOuter })).toEqual([
+      firstSection,
+      secondSection,
+      other
+    ])
+  })
+
+  it('names none when sections are only added, changed, moved or hidden', () => {
+    expect(
+      after(
+        addSection,
+        { type: 'resizeSection', id: last, width: 500 },
+        { type: 'reorder', level: 'outer', id: firstOuter, toIndex: 1 },
+        { type: 'select', level: 'outer', id: firstOuter },
+        addInner
+      )
+    ).toEqual([])
+    expect(removedSectionIds(full, full)).toEqual([])
   })
 })
 

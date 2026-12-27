@@ -68,7 +68,7 @@ export type SectionDeckProps = {
    * Chords per command, merged over the defaults: a supplied command replaces its default chords, an
    * empty array disables it. The scroll commands have no default chords (RSD-15).
    * A chord bound to several commands goes to the first of `focusPrevious`, `focusNext`,
-   * `scrollLeft`, `scrollRight`, so reusing `h` and `l` for scrolling means emptying or rebinding the
+   * `scrollLeft`, `scrollRight`, `enterContent`, so reusing `h` and `l` for scrolling means emptying or rebinding the
    * focus commands.
    */
   keymap?: Partial<DeckKeymap>
@@ -512,7 +512,8 @@ export function SectionDeck({
       return
     }
     const command = resolveDeckCommand(chordOf(event.nativeEvent), keymap)
-    if (command === null) {
+    // `enterContent` is not acted on yet, so its key stays unhandled.
+    if (command === null || command === 'enterContent') {
       // The browser may scroll the deck for it.
       noteUserInput()
       return

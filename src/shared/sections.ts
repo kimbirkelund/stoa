@@ -252,8 +252,11 @@ export function resizeByKey(key: string, bounds: ResizeBounds): number | null {
 /** Commands that scroll the deck from the keyboard (RSD-14). */
 export type ScrollCommand = 'scrollLeft' | 'scrollRight'
 
-/** Commands the deck handles from the keyboard: moving section focus (RSD-21) and scrolling. */
-export type DeckCommand = 'focusPrevious' | 'focusNext' | ScrollCommand
+/**
+ * Commands the deck handles from the keyboard: moving section focus (RSD-21), scrolling and entering
+ * the focused section's content (RSD-30).
+ */
+export type DeckCommand = 'focusPrevious' | 'focusNext' | ScrollCommand | 'enterContent'
 
 /** Chords per command, in the format of `chordOf` in tabs.ts: `[Ctrl+][Alt+][Shift+][Meta+]<key>`. */
 export type DeckKeymap = Record<DeckCommand, readonly string[]>
@@ -262,7 +265,8 @@ export const defaultDeckKeymap: DeckKeymap = {
   focusPrevious: ['h'],
   focusNext: ['l'],
   scrollLeft: [],
-  scrollRight: []
+  scrollRight: [],
+  enterContent: ['i']
 }
 
 /** Smallest scroll offset change of one scroll command: a tap moves this far. */
@@ -288,6 +292,14 @@ export function resolveDeckCommand(
     if (keymap[command].includes(chord)) return command
   }
   return null
+}
+
+/**
+ * True for the chord that takes focus from a section's content back to the section (RSD-31). It is
+ * fixed, not part of the keymap.
+ */
+export function isLeaveChord(chord: string): boolean {
+  return chord === 'Shift+Escape'
 }
 
 /**

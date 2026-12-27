@@ -61,8 +61,9 @@ A thin bar above the terminal shows the status and the "Remove section" button:
 The terminal below it fills the rest of the section and works for line-mode shells and full-screen
 programs alike. A click in it gives it focus. It then receives all typing, including the key chords
 that the tab control and the section deck use elsewhere, since full-screen programs use them too.
-The one exception is `Shift+Escape`, which leaves the terminal for its section element (RSD-31) and
-does not reach the session.
+The one exception is `Escape`, which leaves the terminal for its section element (RSD-31) and does not
+reach the session. `Shift+Escape` sends the program an escape instead. The key that leaves can be
+rebound through the section deck's keymap; whatever it is, the program does not get it.
 
 The section keeps what the terminal shows, so the screen is still there after a tab switch, also that
 of a full-screen program. The process keeps running meanwhile. Removing the section or closing its tab

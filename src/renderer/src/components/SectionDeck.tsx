@@ -70,7 +70,8 @@ export type SectionDeckProps = {
    * empty array disables it. The scroll commands have no default chords (RSD-15).
    * A chord bound to several commands goes to the first of `focusPrevious`, `focusNext`,
    * `scrollLeft`, `scrollRight`, `enterContent`, so reusing `h` and `l` for scrolling means emptying or
-   * rebinding the focus commands.
+   * rebinding the focus commands. `leaveContent` acts only inside content, so it shares no precedence
+   * with them; content never sees its chords.
    */
   keymap?: Partial<DeckKeymap>
   /** Whether `focusPrevious` and `focusNext` wrap past the ends; default false (RSD-22). */
@@ -526,8 +527,10 @@ export function SectionDeck({
 
   // RSD-31: taken on the way down, so that the content never sees it. Only the deck whose section
   // content is the innermost around the target acts; an outer one finds another deck's section there.
+  // A key that an input method is using, such as Escape to cancel a composition, is the content's.
   function handleLeaveKey(event: KeyboardEvent<HTMLElement>): void {
-    if (!isLeaveChord(chordOf(event.nativeEvent))) return
+    if (event.nativeEvent.isComposing) return
+    if (!isLeaveChord(chordOf(event.nativeEvent), keymap)) return
     const content = (event.target as Element).closest('.section-deck__content')
     const section = content?.closest<HTMLElement>('.section-deck__section')
     if (!section || !sectionElements().includes(section)) return

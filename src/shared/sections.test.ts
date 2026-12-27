@@ -487,22 +487,42 @@ describe('resolveDeckCommand (RSD-14, RSD-15, RSD-21, RSD-30)', () => {
       focusNext: ['l'],
       scrollLeft: [],
       scrollRight: [],
-      enterContent: ['i']
+      enterContent: ['i'],
+      leaveContent: ['Escape']
     })
   })
 })
 
 describe('isLeaveChord (RSD-31)', () => {
-  it('is Shift+Escape', () => {
-    expect(isLeaveChord('Shift+Escape')).toBe(true)
+  it('is Escape by default', () => {
+    expect(isLeaveChord('Escape')).toBe(true)
   })
 
-  it.each(['Escape', 'Ctrl+Shift+Escape', 'Alt+Shift+Escape', 'Shift+Meta+Escape'])(
-    'is not %s',
+  it.each(['Shift+Escape', 'Ctrl+Escape', 'Alt+Escape', 'Meta+Escape', 'i', 'h'])(
+    'is not %s by default',
     (chord) => {
       expect(isLeaveChord(chord)).toBe(false)
     }
   )
+
+  it('is rebound and disabled by the keymap', () => {
+    const overrides = { leaveContent: ['Shift+Escape', 'Ctrl+q'] }
+    expect(isLeaveChord('Shift+Escape', overrides)).toBe(true)
+    expect(isLeaveChord('Ctrl+q', overrides)).toBe(true)
+    expect(isLeaveChord('Escape', overrides)).toBe(false)
+    expect(isLeaveChord('Escape', { leaveContent: [] })).toBe(false)
+  })
+
+  it('keeps its default when only other commands are overridden', () => {
+    expect(isLeaveChord('Escape', { enterContent: ['Enter'] })).toBe(true)
+  })
+
+  it('is no command on a section element, so a chord can serve in both places', () => {
+    expect(resolveDeckCommand('Escape')).toBeNull()
+    const overrides = { enterContent: ['F2'], leaveContent: ['F2'] }
+    expect(resolveDeckCommand('F2', overrides)).toBe('enterContent')
+    expect(isLeaveChord('F2', overrides)).toBe(true)
+  })
 })
 
 describe('focusTarget (RSD-21, RSD-22)', () => {

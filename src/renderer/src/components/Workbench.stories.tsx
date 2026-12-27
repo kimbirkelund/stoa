@@ -1,8 +1,8 @@
 import { StrictMode, useState, type JSX } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, waitFor, within, type UserEventObject } from 'storybook/test'
-import { placeholderSectionType } from '../sections/placeholderSectionType'
 import type { SectionType } from '@stoa/plugin-api/renderer'
+import { builtinSectionTypes } from '../builtinPlugins'
 import { terminalSectionType } from '../sections/terminalSectionType'
 import { fakeTerminalApi } from '../terminal/fakeTerminalApi'
 import { element, pressKey, screenLines } from '../terminal/storyHelpers'
@@ -13,7 +13,7 @@ type Canvas = Parameters<NonNullable<Story['play']>>[0]['canvas']
 const meta = {
   title: 'Controls/Workbench',
   component: Workbench,
-  args: { sectionTypes: [placeholderSectionType] },
+  args: { sectionTypes: builtinSectionTypes },
   parameters: {
     a11y: {
       test: 'error',
@@ -74,6 +74,10 @@ export const Default: Story = {
     await expect(tabNames(canvas, 'Projects')).toEqual(['Project 1'])
     await expect(tabNames(canvas, 'Tabs')).toEqual(['Tab 2'])
     await expect(sectionTitles(canvas)).toEqual(['Section 3', 'Section 4', 'Add'])
+    for (const name of ['Section 3', 'Section 4']) {
+      const section = within(canvas.getByRole('region', { name }))
+      await expect(section.getByText('Placeholder content')).toBeVisible()
+    }
     const root = canvas.getByTestId('workbench')
     const tabs = canvas.getByTestId('tab-control')
     const deck = canvas.getByRole('group', { name: 'Sections' })
@@ -297,7 +301,7 @@ function recordingType(id = 'recording') {
 // RWB-14, RWB-9 — one button per type, in order; a section gets its type's widths and content (RWB-15).
 const offered = recordingType()
 export const OffersEachType: Story = {
-  args: { sectionTypes: [placeholderSectionType, offered.type] },
+  args: { sectionTypes: [...builtinSectionTypes, offered.type] },
   beforeEach: offered.reset,
   play: async ({ canvas, userEvent }) => {
     await removeInitialSections(userEvent, canvas)
@@ -318,7 +322,7 @@ export const OffersEachType: Story = {
 // RWB-16, RWB-17 — content is created once, and is the same after a tab switch and back.
 const kept = recordingType()
 export const KeepsContent: Story = {
-  args: { sectionTypes: [placeholderSectionType, kept.type] },
+  args: { sectionTypes: [...builtinSectionTypes, kept.type] },
   beforeEach: kept.reset,
   play: async ({ canvas, userEvent }) => {
     await removeInitialSections(userEvent, canvas)
@@ -336,7 +340,7 @@ export const KeepsContent: Story = {
 // RWB-18 — removing a section disposes its content and no other.
 const removed = recordingType()
 export const DisposesRemovedSection: Story = {
-  args: { sectionTypes: [placeholderSectionType, removed.type] },
+  args: { sectionTypes: [...builtinSectionTypes, removed.type] },
   beforeEach: removed.reset,
   play: async ({ canvas, userEvent }) => {
     await removeInitialSections(userEvent, canvas)
@@ -354,7 +358,7 @@ export const DisposesRemovedSection: Story = {
 // tab is shown.
 const closed = recordingType()
 export const DisposesClosedTab: Story = {
-  args: { sectionTypes: [placeholderSectionType, closed.type] },
+  args: { sectionTypes: [...builtinSectionTypes, closed.type] },
   beforeEach: closed.reset,
   play: async ({ canvas, userEvent }) => {
     await click(userEvent, canvas, 'button', 'Add recording')
@@ -375,7 +379,7 @@ export const DisposesClosedTab: Story = {
 // RWB-16 — a section whose tab has never been shown has no content; it gets it when the tab is shown.
 const unopened = recordingType()
 export const CreatesNothingUnseen: Story = {
-  args: { sectionTypes: [placeholderSectionType, unopened.type] },
+  args: { sectionTypes: [...builtinSectionTypes, unopened.type] },
   beforeEach: unopened.reset,
   play: async ({ canvas, userEvent }) => {
     await click(userEvent, canvas, 'button', 'Add tab to Tabs')
@@ -468,7 +472,7 @@ const addTerminal = async (
 // RTM-16 — adding a terminal section starts one process for it; none runs before.
 const started = fakeTerminalType()
 export const AddsTerminal: Story = {
-  args: { sectionTypes: [placeholderSectionType, started.type] },
+  args: { sectionTypes: [...builtinSectionTypes, started.type] },
   beforeEach: started.reset,
   play: async ({ canvas, canvasElement, userEvent }) => {
     await removeInitialSections(userEvent, canvas)
@@ -486,7 +490,7 @@ export const AddsTerminal: Story = {
 // RTM-21 — a terminal keeps its screen and its process across a tab switch.
 const switched = fakeTerminalType()
 export const KeepsTerminal: Story = {
-  args: { sectionTypes: [placeholderSectionType, switched.type] },
+  args: { sectionTypes: [...builtinSectionTypes, switched.type] },
   beforeEach: switched.reset,
   play: async ({ canvas, canvasElement, userEvent }) => {
     await removeInitialSections(userEvent, canvas)
@@ -505,7 +509,7 @@ export const KeepsTerminal: Story = {
 // RTM-22 — removing a terminal section, or closing its tab, ends its process and no other.
 const ended = fakeTerminalType()
 export const EndsTerminals: Story = {
-  args: { sectionTypes: [placeholderSectionType, ended.type] },
+  args: { sectionTypes: [...builtinSectionTypes, ended.type] },
   beforeEach: ended.reset,
   play: async ({ canvas, canvasElement, userEvent }) => {
     await removeInitialSections(userEvent, canvas)
@@ -525,7 +529,7 @@ export const EndsTerminals: Story = {
 // change nothing else. There is a tab before and after the terminal's in both rows, so each would act.
 const typed = fakeTerminalType()
 export const TerminalTakesKeys: Story = {
-  args: { sectionTypes: [placeholderSectionType, typed.type] },
+  args: { sectionTypes: [...builtinSectionTypes, typed.type] },
   beforeEach: typed.reset,
   play: async ({ canvas, canvasElement, userEvent }) => {
     await click(userEvent, canvas, 'button', 'Add tab to Projects')

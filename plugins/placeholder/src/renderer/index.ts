@@ -1,0 +1,1 @@
+export { placeholderSectionType } from './placeholderSectionType'

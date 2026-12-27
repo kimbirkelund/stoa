@@ -61,6 +61,7 @@
     "playwright": "1.66.1",
     "playwright-bdd": "10.0.0",
     "prettier": "3.10.3",
+    "stoa-plugin-placeholder": "0.0.0",
     "storybook": "11.1.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",

@@ -1,0 +1,22 @@
+{
+  "name": "stoa-plugin-placeholder",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The placeholder section type",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./renderer": "./src/renderer/index.ts"
+  },
+  "dependencies": {
+    "@stoa/plugin-api": "0.0.0"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@storybook/react-vite": "11.1.0",
+    "@types/react": "19.3.4",
+    "storybook": "11.1.0"
+  }
+}

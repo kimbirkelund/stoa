@@ -1,12 +1,18 @@
 import { app, BrowserWindow, ipcMain, webContents, type WebContents } from 'electron'
 import { join } from 'path'
 import { WORKSPACE_CHANNELS } from '../shared/api'
+import type { ClientId } from '@stoa/plugin-api/shared'
+import { checkedHalves } from '../shared/builtinPlugin'
+import { PLUGIN_CHANNELS, parsePluginCall, toReply } from '../shared/pluginIpc'
 import { TERMINAL_CHANNELS, type TerminalSpawnOptions } from '../shared/terminal'
 import type { Workspace } from '../shared/workspace'
 import { listWorkspaceNames, createWorkspace, readWorkspace } from './workspaces'
 import { workspaceNameFromArgv } from './cli'
 import { createPty } from './pty'
 import { TerminalSessions } from './terminals'
+import { builtinPlugins } from './builtinPlugins'
+import { PluginRouter } from './pluginRouter'
+import { QuitHold } from './quitHold'
 
 // Workspace IPC (RWS-1/3/4, RWL-1/2). Handlers reject on invalid/duplicate/
 // unopenable so the renderer can degrade gracefully.
@@ -52,6 +58,44 @@ ipcMain.on(TERMINAL_CHANNELS.resize, (_event, id: string, cols: number, rows: nu
 )
 ipcMain.handle(TERMINAL_CHANNELS.kill, (_event, id: string) => terminals.kill(id))
 
+// Plugin IPC (RPL-11..18). Every window is a client of the plugins from its
+// creation until its web contents are destroyed, whether or not it uses them.
+const pluginClients = new Map<ClientId, WebContents>()
+const pluginRouter = new PluginRouter((client, pluginId, name, args) =>
+  pluginClients.get(client)?.send(PLUGIN_CHANNELS.event, pluginId, name, args)
+)
+pluginRouter.activate(checkedHalves(builtinPlugins))
+
+function pluginClientId(contents: WebContents): ClientId {
+  return String(contents.id) as ClientId
+}
+
+function addPluginClient(contents: WebContents): void {
+  const client = pluginClientId(contents)
+  pluginClients.set(client, contents)
+  contents.once('destroyed', () => pluginClientGone(client))
+}
+
+function pluginClientGone(client: ClientId): void {
+  pluginClients.delete(client)
+  pluginRouter.clientGone(client)
+}
+
+ipcMain.handle(PLUGIN_CHANNELS.invoke, (event, ...payload: unknown[]) =>
+  toReply(async () => {
+    const { pluginId, name, args } = parsePluginCall(payload)
+    return await pluginRouter.invoke(pluginClientId(event.sender), pluginId, name, args)
+  })
+)
+ipcMain.on(PLUGIN_CHANNELS.send, (event, ...payload: unknown[]) => {
+  try {
+    const { pluginId, name, args } = parsePluginCall(payload)
+    pluginRouter.send(pluginClientId(event.sender), pluginId, name, args)
+  } catch (error) {
+    console.error('Dropped a plugin message.', error)
+  }
+})
+
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
     width: 1024,
@@ -63,6 +107,8 @@ function createWindow(): void {
       contextIsolation: true
     }
   })
+
+  addPluginClient(mainWindow.webContents)
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
@@ -80,26 +126,36 @@ void app.whenReady().then(() => {
   createWindow()
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    if (BrowserWindow.getAllWindows().length === 0 && !quitHold.isEnding) createWindow()
   })
 })
 
-// RTM-13. Not before-quit: a window can still cancel the quit after that.
-// Quits again once the sessions have ended; by then there are none to wait for.
-// If a process could not be ended (RTM-15), a normal quit would hang: node-pty
-// waits for that process while Node is torn down. SIGKILL skips that.
-let endingTerminals = false
-app.on('will-quit', (event) => {
-  if (terminals.isEmpty) return
-  event.preventDefault()
-  if (endingTerminals) return
-  endingTerminals = true
-  void terminals.killAll().then((allExited) => {
-    endingTerminals = false
-    if (allExited) app.quit()
-    else process.kill(process.pid, 'SIGKILL')
-  })
-})
+// RTM-13, RTM-15: node-pty waits for a process that could not be ended while Node
+// is torn down, so a normal quit would hang. SIGKILL skips that.
+const quitHold = new QuitHold(
+  [
+    {
+      get isDone() {
+        return terminals.isEmpty
+      },
+      end: async () => {
+        if (!(await terminals.killAll())) throw new Error('A terminal process could not be ended.')
+      }
+    },
+    {
+      get isDone() {
+        return pluginRouter.isShutDown
+      },
+      end: () => {
+        // RPL-19: a plugin shuts down only after it was told that every window is gone.
+        for (const client of [...pluginClients.keys()]) pluginClientGone(client)
+        return pluginRouter.shutdown()
+      }
+    }
+  ],
+  { quit: () => app.quit(), forceQuit: () => process.kill(process.pid, 'SIGKILL') }
+)
+app.on('will-quit', (event) => quitHold.onWillQuit(event))
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

@@ -1,3 +1,4 @@
+import type { PluginBridge } from './pluginIpc'
 import type { TerminalApi } from './terminal'
 import type { Workspace } from './workspace'
 
@@ -18,6 +19,8 @@ export interface StoaApi {
   openWorkspace(name: string): Promise<Workspace>
   /** Interactive processes on pseudo-terminals (RTM-*). */
   terminal: TerminalApi
+  /** Connects the renderer half of each plugin to its main half (RPL-*). */
+  plugins: PluginBridge
 }
 
 // IPC channel names, shared so main and preload can't drift.

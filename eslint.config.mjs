@@ -13,6 +13,35 @@ const reactFiles = [
   '{platform,plugins/*}/src/{renderer,react}/**/*.{ts,tsx}'
 ]
 
+// Import boundaries between the app, the platform and the plugins; see docs/architecture.md. When
+// several blocks configure a rule for the same file, the last one replaces the others, so each file
+// must match only one of the boundary blocks below.
+const builtinPluginsFile = 'src/renderer/src/builtinPlugins.ts'
+
+const leavesPackage = {
+  regex: String.raw`^(?:\./)?\.\./(?:.*/)?(?:src|plugins|platform)/`,
+  message:
+    'Package boundary: a relative import must stay inside its package. Import the platform by package name; the app and other plugins are off limits. See docs/architecture.md.'
+}
+const pluginFromPackage = {
+  regex: '^stoa-plugin-',
+  message:
+    'Plugin boundary: neither the platform nor a plugin may import a plugin package. See docs/architecture.md.'
+}
+const packageByPath = {
+  regex: String.raw`^(?:\./)?\.\./(?:.*/)?(?:plugins|platform)/`,
+  message:
+    'Package boundary: the app imports the platform and plugins by package name, never by relative path. See docs/architecture.md.'
+}
+const pluginFromApp = {
+  regex: '^stoa-plugin-',
+  message: `Composition boundary: in the app, only ${builtinPluginsFile} may import plugin packages. See docs/architecture.md.`
+}
+
+const restrictImports = (...patterns) => ({
+  'no-restricted-imports': ['error', { patterns }]
+})
+
 export default tseslint.config(
   { ignores: ['out/', 'dist/', '.features-gen/', 'node_modules/', 'storybook-static/'] },
 
@@ -76,6 +105,21 @@ export default tseslint.config(
     rules: {
       'no-empty-pattern': ['error', { allowObjectPatternsAsParameters: true }]
     }
+  },
+
+  // Import boundaries.
+  {
+    files: ['{platform,plugins}/**/*.{js,mjs,cjs,ts,tsx}'],
+    rules: restrictImports(leavesPackage, pluginFromPackage)
+  },
+  {
+    files: ['src/**/*.{js,mjs,cjs,ts,tsx}'],
+    ignores: [builtinPluginsFile],
+    rules: restrictImports(packageByPath, pluginFromApp)
+  },
+  {
+    files: [builtinPluginsFile],
+    rules: restrictImports(packageByPath)
   },
 
   // Keep ESLint formatting rules out of the way; Prettier owns formatting.

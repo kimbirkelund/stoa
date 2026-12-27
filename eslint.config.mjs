@@ -6,6 +6,13 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import prettier from 'eslint-config-prettier'
 import globals from 'globals'
 
+// React code: the app's renderer, and the renderer and react directories of the
+// platform and plugin packages.
+const reactFiles = [
+  'src/renderer/**/*.{ts,tsx}',
+  '{platform,plugins/*}/src/{renderer,react}/**/*.{ts,tsx}'
+]
+
 export default tseslint.config(
   { ignores: ['out/', 'dist/', '.features-gen/', 'node_modules/', 'storybook-static/'] },
 
@@ -13,7 +20,7 @@ export default tseslint.config(
   js.configs.recommended,
 
   // Type-aware linting for all TypeScript. projectService resolves each file to
-  // the nearest tsconfig (src/, tests/, and the *.config.ts files are covered).
+  // the nearest tsconfig (src/, platform/, plugins/, tests/, and the *.config.ts files are covered).
   {
     files: ['**/*.{ts,tsx}'],
     extends: [...tseslint.configs.recommendedTypeChecked],
@@ -33,7 +40,7 @@ export default tseslint.config(
 
   // Renderer: React (browser environment).
   {
-    files: ['src/renderer/**/*.{ts,tsx}'],
+    files: reactFiles,
     ...react.configs.flat.recommended,
     settings: { react: { version: 'detect' } },
     languageOptions: {
@@ -42,11 +49,11 @@ export default tseslint.config(
     }
   },
   {
-    files: ['src/renderer/**/*.{ts,tsx}'],
+    files: reactFiles,
     ...react.configs.flat['jsx-runtime']
   },
   {
-    files: ['src/renderer/**/*.{ts,tsx}'],
+    files: reactFiles,
     plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
     rules: {
       ...reactHooks.configs['recommended-latest'].rules,
@@ -56,7 +63,7 @@ export default tseslint.config(
 
   // Main and preload run in Node.
   {
-    files: ['src/main/**/*.ts', 'src/preload/**/*.ts'],
+    files: ['src/main/**/*.ts', 'src/preload/**/*.ts', '{platform,plugins/*}/src/main/**/*.ts'],
     languageOptions: { globals: globals.node }
   },
 

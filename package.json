@@ -5,6 +5,10 @@
   "license": "MIT",
   "author": "Kim Birkelund <stoa@birkelund.me>",
   "main": "./out/main/index.js",
+  "workspaces": [
+    "platform",
+    "plugins/*"
+  ],
   "scripts": {
     "postinstall": "node scripts/fix-node-pty.mjs",
     "dev": "electron-vite dev",
@@ -34,6 +38,7 @@
   "devDependencies": {
     "@eslint/js": "9.39.5",
     "@playwright/test": "1.66.1",
+    "@stoa/plugin-api": "0.0.0",
     "@storybook/addon-a11y": "11.1.0",
     "@storybook/addon-docs": "11.1.0",
     "@storybook/addon-vitest": "11.1.0",

@@ -564,5 +564,15 @@ export const TerminalTakesKeys: Story = {
     await waitFor(() => expect(typed.api.input()).toBe('hlHJKL\x08\x0a\x0b\x0c\x1b[3~\x1b[2~'))
     await expect(shown()).toEqual(before)
     await expect(input).toHaveFocus()
+
+    // Shift+Escape sends the process an escape; Escape alone leaves the terminal and sends nothing.
+    const sent = typed.api.input()
+    pressKey(input, { key: 'Escape', code: 'Escape', keyCode: 27, shiftKey: true })
+    await waitFor(() => expect(typed.api.input()).toBe(`${sent}\x1b`))
+    await expect(input).toHaveFocus()
+    // By userEvent, whose keyup goes to what has focus by then, as in a browser.
+    await userEvent.keyboard('{Escape}')
+    await expect(input.closest('.section-deck__section')).toHaveFocus()
+    await expect(typed.api.input()).toBe(`${sent}\x1b`)
   }
 }

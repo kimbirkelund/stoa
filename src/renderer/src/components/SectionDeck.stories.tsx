@@ -1825,25 +1825,62 @@ export const EntersNothingWhenCollapsed: Story = {
   }
 }
 
-// RSD-31 — Shift+Escape in content focuses the section and never reaches the content; plain Escape
-// and the deck's own keys do.
+// RSD-31 — Escape in content focuses the section and never reaches the content; Shift+Escape and the
+// deck's own keys do.
 export const LeavesContent: Story = {
   args: { sections: withFields },
   play: async ({ canvas, canvasElement, userEvent }) => {
     const field = canvas.getByRole('textbox', { name: 'Alpha name' })
     const keys = keysOf(field)
     field.focus()
-    await userEvent.keyboard('{Escape}h')
+    await userEvent.keyboard('{Shift>}{Escape}{/Shift}h')
     await expect(keys).toEqual(['Escape', 'h'])
     await expect(field).toHaveFocus()
     await expect(field).toHaveValue('h')
     keys.length = 0
-    await userEvent.keyboard('{Shift>}{Escape}{/Shift}')
+    await userEvent.keyboard('{Escape}')
     await expectFocused(canvasElement, 'a')
     await expect(keys).toEqual([])
     await userEvent.keyboard('l')
     await expectFocused(canvasElement, 'b')
     await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-15, RSD-31 — the keymap rebinds leaving; the default chord then belongs to the content.
+export const LeavesContentByCustomKey: Story = {
+  args: { sections: withFields, keymap: { leaveContent: ['Shift+Escape'] } },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const field = canvas.getByRole('textbox', { name: 'Alpha name' })
+    const keys = keysOf(field)
+    field.focus()
+    await userEvent.keyboard('{Escape}')
+    await expect(keys).toEqual(['Escape'])
+    await expect(field).toHaveFocus()
+    keys.length = 0
+    await userEvent.keyboard('{Shift>}{Escape}{/Shift}')
+    await expectFocused(canvasElement, 'a')
+    await expect(keys).toEqual([])
+  }
+}
+
+// RSD-31 — the Escape that cancels an input method's composition stays with the content.
+export const ComposingKeepsEscape: Story = {
+  args: { sections: withFields },
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole('textbox', { name: 'Alpha name' })
+    const keys = keysOf(field)
+    field.focus()
+    field.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+        isComposing: true
+      })
+    )
+    await expect(keys).toEqual(['Escape'])
+    await expect(field).toHaveFocus()
   }
 }
 
@@ -1869,7 +1906,7 @@ export const LeavesNestedContent: Story = {
     )
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    const leave = '{Shift>}{Escape}{/Shift}'
+    const leave = '{Escape}'
     const field = canvas.getByRole('textbox', { name: 'Inner name' })
     const keys = keysOf(field)
     field.focus()

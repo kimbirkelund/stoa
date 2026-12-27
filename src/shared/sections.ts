@@ -258,15 +258,19 @@ export type ScrollCommand = 'scrollLeft' | 'scrollRight'
  */
 export type DeckCommand = 'focusPrevious' | 'focusNext' | ScrollCommand | 'enterContent'
 
+/** The one command handled inside a section's content: focus goes back to the section (RSD-31). */
+export type ContentCommand = 'leaveContent'
+
 /** Chords per command, in the format of `chordOf` in tabs.ts: `[Ctrl+][Alt+][Shift+][Meta+]<key>`. */
-export type DeckKeymap = Record<DeckCommand, readonly string[]>
+export type DeckKeymap = Record<DeckCommand | ContentCommand, readonly string[]>
 
 export const defaultDeckKeymap: DeckKeymap = {
   focusPrevious: ['h'],
   focusNext: ['l'],
   scrollLeft: [],
   scrollRight: [],
-  enterContent: ['i']
+  enterContent: ['i'],
+  leaveContent: ['Escape']
 }
 
 /** Smallest scroll offset change of one scroll command: a tap moves this far. */
@@ -276,30 +280,27 @@ export const SCROLL_STEP = 40
 export const SCROLL_SPEED = 360
 
 /**
- * The command bound to exactly this chord, or `null`. An override replaces a command's chords
- * entirely; an empty array disables the command.
+ * The command bound to exactly this chord on a section element, or `null`; `leaveContent` is none, as
+ * it acts only inside content. An override replaces a command's chords entirely; an empty array
+ * disables the command.
  */
 export function resolveDeckCommand(
   chord: string,
   overrides: Partial<DeckKeymap> = {}
 ): DeckCommand | null {
-  const keymap: DeckKeymap = { ...defaultDeckKeymap }
-  for (const command of Object.keys(defaultDeckKeymap) as DeckCommand[]) {
-    const override = overrides[command]
-    if (override !== undefined) keymap[command] = override
-  }
-  for (const command of Object.keys(keymap) as DeckCommand[]) {
-    if (keymap[command].includes(chord)) return command
+  for (const command of Object.keys(defaultDeckKeymap) as (keyof DeckKeymap)[]) {
+    if (command === 'leaveContent') continue
+    if ((overrides[command] ?? defaultDeckKeymap[command]).includes(chord)) return command
   }
   return null
 }
 
 /**
- * True for the chord that takes focus from a section's content back to the section (RSD-31). It is
- * fixed, not part of the keymap.
+ * True for a chord that takes focus from a section's content back to the section (RSD-31), by the
+ * same keymap and overrides.
  */
-export function isLeaveChord(chord: string): boolean {
-  return chord === 'Shift+Escape'
+export function isLeaveChord(chord: string, overrides: Partial<DeckKeymap> = {}): boolean {
+  return (overrides.leaveContent ?? defaultDeckKeymap.leaveContent).includes(chord)
 }
 
 /**

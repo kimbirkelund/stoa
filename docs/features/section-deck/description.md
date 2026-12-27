@@ -89,7 +89,7 @@ the pure module `src/shared/sections.ts`.
   the scroll range minus `max(rest offset, centred)`, clamped to the scroll range: the section is
   then in the middle of the deck, or beside a pinned section that reaches past the middle. The rest
   offset exceeds `centred` only because of such a pinned section. Once revealed, a section is fully
-  visible, so revealing it again does not scroll. Leaving content (`Shift+Escape`) does not scroll
+  visible, so revealing it again does not scroll. Leaving content (`leaveContent`) does not scroll
   the deck.
 - **Smooth reveal.** The scroll takes 200ms, fast at first and then slowing down; it is a jump when
   the user prefers reduced motion (`prefers-reduced-motion: reduce`). Focus does not wait for it. A
@@ -119,8 +119,8 @@ does (see owner-held focus below).
   in the tab order of that section's content; the header and the resize handle are not content.
   Disabled, hidden and inert elements, those with `tabindex="-1"` and scroll containers that are in
   the tab order only because they scroll do not count. When there is none, or the section is
-  collapsed, focus stays, and the key is consumed all the same. `Shift+Escape` from inside content
-  focuses the element of the section that holds it, so the two are inverses.
+  collapsed, focus stays, and the key is consumed all the same. `leaveContent` (`Escape`) from inside
+  content focuses the element of the section that holds it, so the two are inverses.
 - **Entering a section.** When focus enters a section, on its element or anything inside it and by any
   means, that section becomes the focused section and focus stays where it landed.
 - **Clicking a section.** A click on a part of a section that is not in an element that can take
@@ -164,13 +164,14 @@ does (see owner-held focus below).
   and a scroll key's own repeat events do nothing.
 - **Keys** are handled only when a section element of this deck is the target, with one exception. A
   key pressed in a section's content, a spine, a pin toggle, a resize handle or a nested deck is not
-  handled, so content receives every key but the leave chord.
-- **Leave chord.** `Shift+Escape`, with no other modifier, pressed inside a section's content is
-  taken by the deck before the content sees it (in the capture phase) and consumed. Plain `Escape`
-  reaches the content, which full-screen programs depend on. The chord is fixed, not part of the
-  keymap. With nested decks it leaves to the innermost section whose content holds the focused
-  element, through that section's own deck, and an outer deck leaves it alone; from an inner deck's
-  section element, spine, pin toggle or resize handle it leaves to the outer section.
+  handled, so content receives every key but those bound to `leaveContent`.
+- **Leaving content.** A `leaveContent` key, `Escape` by default, pressed inside a section's content is
+  taken by the deck before the content sees it (in the capture phase) and consumed. Content that
+  needs `Escape` itself does not get it unless a keymap rebinds the command; `Shift+Escape` does reach
+  the content. While an input method is composing text the key stays with the content, so `Escape`
+  cancels the composition. With nested decks it leaves to the innermost section whose content holds
+  the focused element, through that section's own deck, and an outer deck leaves it alone; from an
+  inner deck's section element, spine, pin toggle or resize handle it leaves to the outer section.
 - **Consumed keys.** A handled key is consumed even at the end of the scroll range or at the first or
   last section; a key with no command is left alone and bubbles. A scroll command with an empty
   binding, the default, leaves the arrow keys to the browser's own scroll.
@@ -196,7 +197,8 @@ does (see owner-held focus below).
 Keys are data, as in the [Tab control](../tab-control/description.md#keymap-model): the deck handles
 a key only by resolving it through a keymap.
 
-- **Commands:** `focusPrevious`, `focusNext`, `scrollLeft`, `scrollRight`, `enterContent`.
+- **Commands:** `focusPrevious`, `focusNext`, `scrollLeft`, `scrollRight`, `enterContent`,
+  `leaveContent`.
 - **Chord format:** `[Ctrl+][Alt+][Shift+][Meta+]<key>`, with `<key>` the `KeyboardEvent.key`.
   Chords are literal and matched exactly, modifiers included, so `Shift+L` matches nothing
   by default.
@@ -204,17 +206,19 @@ a key only by resolving it through a keymap.
   supplied command replaces its default chords entirely; an empty array disables the command.
 - **Precedence:** a chord bound to several commands goes to the first of them in the order
   `focusPrevious`, `focusNext`, `scrollLeft`, `scrollRight`, `enterContent`. Reusing `h` and `l` for
-  scrolling therefore means emptying or rebinding the focus commands as well.
+  scrolling therefore means emptying or rebinding the focus commands as well. `leaveContent` acts only
+  inside content and the others only on a section element, so they can share a chord.
 
 Default keymap:
 
-| Command         | Chords |
-| --------------- | ------ |
-| `focusPrevious` | `h`    |
-| `focusNext`     | `l`    |
-| `scrollLeft`    | none   |
-| `scrollRight`   | none   |
-| `enterContent`  | `i`    |
+| Command         | Chords   |
+| --------------- | -------- |
+| `focusPrevious` | `h`      |
+| `focusNext`     | `l`      |
+| `scrollLeft`    | none     |
+| `scrollRight`   | none     |
+| `enterContent`  | `i`      |
+| `leaveContent`  | `Escape` |
 
 The scroll commands have no default keys because moving focus already brings sections into view; a
 custom keymap can bind them. `j` and `k` are left unbound for later work (see the [open

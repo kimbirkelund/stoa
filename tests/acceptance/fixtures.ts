@@ -49,8 +49,14 @@ export async function launchApp(
       return await electron.launch({
         args: [entry, `--user-data-dir=${world.userDataDir}`, ...args],
         // Point workspace storage at the scenario's throwaway dir so tests never
-        // touch the real ~/.config/stoa.
-        env: { ...process.env, STOA_CONFIG_DIR: world.userDataDir }
+        // touch the real ~/.config/stoa. The XDG dirs keep a PowerShell started in the app away from
+        // the user's profile and command history (macOS and Linux).
+        env: {
+          ...process.env,
+          STOA_CONFIG_DIR: world.userDataDir,
+          XDG_CONFIG_HOME: join(world.userDataDir, 'xdg-config'),
+          XDG_DATA_HOME: join(world.userDataDir, 'xdg-data')
+        }
       })
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)

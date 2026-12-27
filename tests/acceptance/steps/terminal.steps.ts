@@ -2,8 +2,9 @@ import { expect, type Page } from '@playwright/test'
 import { Given, When, Then, isRunning, type ShellWorld } from '../fixtures'
 
 // Step definitions for the Terminal acceptance features
-// (docs/features/terminal/acceptance/*.feature). There is no user interface yet,
-// so they drive window.stoa.terminal in the page.
+// (docs/features/terminal/acceptance/*.feature). Those for sessions drive
+// window.stoa.terminal in the page; those for the terminal section, at the end,
+// use the real keyboard and read the screen.
 
 const SESSION = 'session'
 
@@ -53,6 +54,12 @@ async function startSession(world: ShellWorld, command: string, args: string[]):
   world.sessionPid = Number(pid.exec(await outputOf(page))![1])
 }
 
+// A PowerShell expression for the text, in two parts, so that the echo of the
+// command does not contain the text.
+function inTwoParts(text: string): string {
+  return `'${text.slice(0, 4)}' + '${text.slice(4)}'`
+}
+
 async function typeLine(page: Page, line: string): Promise<void> {
   await page.evaluate(({ id, data }) => window.stoa.terminal.write(id, data), {
     id: SESSION,
@@ -100,9 +107,7 @@ When(
 When(
   'a command that puts together {string} is typed into the session',
   async ({ shell }, text: string) => {
-    // In two parts, so that the echo of the command does not contain the text.
-    const parts = [text.slice(0, 4), text.slice(4)]
-    await typeLine(shell.window!, `Write-Output ('${parts[0]}' + '${parts[1]}')`)
+    await typeLine(shell.window!, `Write-Output (${inTwoParts(text)})`)
   }
 )
 
@@ -153,4 +158,116 @@ Then('the application is still running', async ({ shell }) => {
 Then('the application exits normally', async ({ shell }) => {
   const appProcess = shell.appProcess!
   await expect.poll(() => appProcess.exitCode ?? appProcess.signalCode, SLOW).toBe(0)
+})
+
+// --- The terminal section ---
+
+const terminalSection = (page: Page) =>
+  page.getByRole('region').filter({ has: page.locator('.xterm') })
+
+/** The rows of the terminal's screen, without trailing spaces. */
+const screenRows = (page: Page): Promise<string[]> =>
+  page
+    .locator('.xterm-rows > div')
+    .evaluateAll((rows) =>
+      rows.map((row) => (row.textContent ?? '').replaceAll('\u00a0', ' ').trimEnd())
+    )
+
+// What stands after the last prompt, without spaces; empty until the shell has coloured some of it.
+const lineBeingEdited = (page: Page): Promise<string> =>
+  page.locator('.xterm-rows > div').evaluateAll((rows) => {
+    const start = rows.map((row) => /^PS .*>/.test(row.textContent ?? '')).lastIndexOf(true)
+    const edited = start < 0 ? [] : rows.slice(start)
+    if (!edited.some((row) => row.querySelector('[class*="xterm-fg-"]'))) return ''
+    const text = edited.map((row) => row.textContent ?? '').join('')
+    return text.replace(/^PS .*?>/, '').replace(/\s/g, '')
+  })
+
+// Types a line and enters it once the shell has taken it. Between showing its prompt and reading a
+// line, PowerShell leaves the keyboard to the pseudo-terminal, which echoes what is typed but turns
+// Enter into another key. The shell's own echo is told by its colours: it colours the command.
+async function enterLine(page: Page, line: string): Promise<void> {
+  await page.keyboard.type(line)
+  // A long line is wrapped, so compare without spaces. The pseudo-terminal's echo of what came too early
+  // can stand before the line; the shell has read that too, so the line it runs is right.
+  const packed = line.replace(/\s/g, '')
+  await expect.poll(async () => (await lineBeingEdited(page)).endsWith(packed), SLOW).toBe(true)
+  await page.keyboard.press('Enter')
+}
+
+const expectPrompt = (page: Page): Promise<void> =>
+  expect
+    .poll(async () => (await screenRows(page)).filter((row) => row !== '').at(-1), SLOW)
+    .toMatch(/^PS .*>$/)
+
+When('the user adds a terminal section', async ({ shell }) => {
+  await shell.window!.getByRole('button', { name: 'Add terminal' }).click()
+})
+
+Then('the terminal shows a prompt', async ({ shell }) => {
+  await expectPrompt(shell.window!)
+})
+
+When('the user goes to the terminal and turns off its command history', async ({ shell }) => {
+  const page = shell.window!
+  await page.locator('.xterm-screen').click()
+  // PowerShell saves a line before it runs it, except one that looks like it holds a secret, which the
+  // comment makes this one do. Without it this very line would end up in the user's history on Windows,
+  // where the shell is not kept away from it (see launchApp).
+  await enterLine(
+    page,
+    'Set-PSReadLineOption -HistorySaveStyle SaveNothing -PredictionSource None # token'
+  )
+  await expectPrompt(page)
+})
+
+When('the user types {string} into the terminal', async ({ shell }, line: string) => {
+  await enterLine(shell.window!, line)
+})
+
+When('the user types a command that puts together {string}', async ({ shell }, text: string) => {
+  await enterLine(shell.window!, `Write-Output (${inTwoParts(text)})`)
+})
+
+When(
+  'the user runs a full-screen program that puts together {string} at row {int}, column {int}',
+  async ({ shell }, text: string, row: number, column: number) => {
+    const page = shell.window!
+    await expectPrompt(page)
+    await enterLine(
+      page,
+      `[Console]::Write("\`e[?1049h\`e[2J\`e[${row};${column}H" + ${inTwoParts(text)}); ` +
+        '[void][Console]::ReadKey($true); [Console]::Write("`e[?1049l")'
+    )
+  }
+)
+
+When('the user presses {string} in the terminal', async ({ shell }, key: string) => {
+  await shell.window!.keyboard.press(key)
+})
+
+Then('the terminal shows the line {string}', async ({ shell }, line: string) => {
+  await expect.poll(() => screenRows(shell.window!), SLOW).toContain(line)
+})
+
+Then('the terminal no longer shows the line {string}', async ({ shell }, line: string) => {
+  await expect
+    .poll(async () => (await screenRows(shell.window!)).map((row) => row.trim()), SLOW)
+    .not.toContain(line)
+})
+
+Then(
+  'the terminal shows only {string}, at row {int}, column {int}',
+  async ({ shell }, text: string, row: number, column: number) => {
+    await expect
+      .poll(async () => {
+        const rows = await screenRows(shell.window!)
+        return rows.flatMap((content, i) => (content === '' ? [] : [{ row: i + 1, content }]))
+      }, SLOW)
+      .toEqual([{ row, content: ' '.repeat(column - 1) + text }])
+  }
+)
+
+Then('the terminal section shows {string}', async ({ shell }, status: string) => {
+  await expect(terminalSection(shell.window!).getByRole('status')).toHaveText(status, SLOW)
 })

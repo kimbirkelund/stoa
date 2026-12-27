@@ -18,6 +18,7 @@ import {
   deckLayout,
   focusTarget,
   focusedSection,
+  isLeaveChord,
   isReplaced,
   resizeByKey,
   resolveDeckCommand,
@@ -68,8 +69,8 @@ export type SectionDeckProps = {
    * Chords per command, merged over the defaults: a supplied command replaces its default chords, an
    * empty array disables it. The scroll commands have no default chords (RSD-15).
    * A chord bound to several commands goes to the first of `focusPrevious`, `focusNext`,
-   * `scrollLeft`, `scrollRight`, `enterContent`, so reusing `h` and `l` for scrolling means emptying or rebinding the
-   * focus commands.
+   * `scrollLeft`, `scrollRight`, `enterContent`, so reusing `h` and `l` for scrolling means emptying or
+   * rebinding the focus commands.
    */
   keymap?: Partial<DeckKeymap>
   /** Whether `focusPrevious` and `focusNext` wrap past the ends; default false (RSD-22). */
@@ -94,6 +95,27 @@ const FALLBACK_SPINE = 40
 const FADE_SPINES = 2
 
 type Resize = { id: string; startX: number; startWidth: number }
+
+// An editing host without a `tabindex` attribute is in the tab order, yet reports a tab index of -1.
+const isTabbable = (element: HTMLElement): boolean =>
+  element.tabIndex >= 0 ||
+  (!element.hasAttribute('tabindex') &&
+    element.matches('[contenteditable]:not([contenteditable="false" i])'))
+
+// Focuses the first element in the tab order of `container`, if there is one (RSD-30). The browser
+// itself turns down what is disabled, hidden or inert, so each candidate is tried until one takes it.
+function focusFirstTabbable(container: HTMLElement): void {
+  const order = (element: HTMLElement): number =>
+    element.tabIndex > 0 ? element.tabIndex : Infinity
+  const candidates = [...container.querySelectorAll<HTMLElement>('*')]
+    .filter(isTabbable)
+    // Positive tab indexes come first, in ascending order; the sort keeps document order otherwise.
+    .sort((a, b) => (order(a) === order(b) ? 0 : order(a) - order(b)))
+  for (const element of candidates) {
+    element.focus()
+    if (document.activeElement === element) return
+  }
+}
 
 // A keyboard scroll under way (RSD-14): the physical key (`KeyboardEvent.code`, which unlike `key`
 // does not change with Shift or CapsLock) that drives it, its direction (-1 or 1), where and when it
@@ -126,7 +148,7 @@ type Reveal = {
   frame: number
 }
 
-// Presentational deck of horizontally scrolling sections (RSD-1..RSD-29). The parent owns the
+// Presentational deck of horizontally scrolling sections (RSD-1..RSD-31). The parent owns the
 // sections, widths and pinned state; the deck keeps only the focused section, unless the parent does,
 // and the scroll position lives in the DOM. Placement is computed by the pure layout rules and written straight to the DOM on
 // scroll, with no render per scroll event.
@@ -502,8 +524,20 @@ export function SectionDeck({
     if (resume) startKeyScroll(resume[0], resume[1])
   }
 
-  // RSD-14, RSD-15, RSD-21: keys act only while a section element of this deck is the target; any
-  // other key is left alone. A focus command acts on every key event. A scroll key's press starts the
+  // RSD-31: taken on the way down, so that the content never sees it. Only the deck whose section
+  // content is the innermost around the target acts; an outer one finds another deck's section there.
+  function handleLeaveKey(event: KeyboardEvent<HTMLElement>): void {
+    if (!isLeaveChord(chordOf(event.nativeEvent))) return
+    const content = (event.target as Element).closest('.section-deck__content')
+    const section = content?.closest<HTMLElement>('.section-deck__section')
+    if (!section || !sectionElements().includes(section)) return
+    event.preventDefault()
+    event.stopPropagation()
+    section.focus({ preventScroll: true })
+  }
+
+  // RSD-14, RSD-15, RSD-21, RSD-30: these keys act only while a section element of this deck is the
+  // target; any other key is left alone. A focus command acts on every key event. A scroll key's press starts the
   // motion, in its direction; a repeat of it is consumed and does nothing more.
   function handleDeckKey(event: KeyboardEvent<HTMLElement>): void {
     const index = sectionElements().indexOf(event.target as HTMLElement)
@@ -512,8 +546,7 @@ export function SectionDeck({
       return
     }
     const command = resolveDeckCommand(chordOf(event.nativeEvent), keymap)
-    // `enterContent` is not acted on yet, so its key stays unhandled.
-    if (command === null || command === 'enterContent') {
+    if (command === null) {
       // The browser may scroll the deck for it.
       noteUserInput()
       return
@@ -524,6 +557,13 @@ export function SectionDeck({
     if (command === 'focusPrevious' || command === 'focusNext') {
       const target = focusTarget(ids, ids[index], command === 'focusNext' ? 1 : -1, wrap)
       if (target !== null) focusSection(ids.indexOf(target))
+      return
+    }
+    if (command === 'enterContent') {
+      const content = (event.target as HTMLElement).querySelector<HTMLElement>(
+        ':scope > .section-deck__body > .section-deck__content'
+      )
+      if (content) focusFirstTabbable(content)
       return
     }
     if (event.repeat) return
@@ -586,6 +626,7 @@ export function SectionDeck({
       onScroll={place}
       onWheelCapture={handleWheel}
       onPointerDownCapture={noteUserInput}
+      onKeyDownCapture={handleLeaveKey}
       onKeyDown={handleDeckKey}
       onKeyUp={handleDeckKeyUp}
       onBlur={(event) => {

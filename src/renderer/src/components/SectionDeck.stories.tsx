@@ -1720,3 +1720,166 @@ export const NestedDeck: Story = {
     await waitFor(() => expect(inner.scrollLeft).toBe(0))
   }
 }
+
+// Content with a field, and before it everything that looks focusable but is not in the tab order.
+const fieldContent = (name: string): JSX.Element => (
+  <div>
+    <button type="button" disabled>
+      Disabled
+    </button>
+    <button type="button" tabIndex={-1}>
+      Untabbable
+    </button>
+    <div inert>
+      <button type="button">Inert</button>
+    </div>
+    <button type="button" style={{ visibility: 'hidden' }}>
+      Invisible
+    </button>
+    <button type="button" style={{ display: 'none' }}>
+      Not rendered
+    </button>
+    {/* An anchor without href reports a tab index of 0 and takes no focus. */}
+    <a>Nowhere</a>
+    <input aria-label={name} />
+    <button type="button">{name} action</button>
+  </div>
+)
+
+const withFields = sections.map((s) =>
+  s.id === 'a' ? { ...s, content: fieldContent('Alpha name') } : s
+)
+
+// The keys an element itself gets, as its content would see them.
+function keysOf(element: HTMLElement): string[] {
+  const keys: string[] = []
+  element.addEventListener('keydown', (event) => {
+    if (event.key !== 'Shift') keys.push(event.key)
+  })
+  return keys
+}
+
+// RSD-30 — i on a section element focuses the first element in its content's tab order.
+export const EntersContent: Story = {
+  args: { sections: withFields },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    focusSection(canvasElement, 'a')
+    await userEvent.keyboard('i')
+    const field = canvas.getByRole('textbox', { name: 'Alpha name' })
+    await expect(field).toHaveFocus()
+    await expect(field).toHaveValue('')
+  }
+}
+
+// RSD-30 — an editing host is in the tab order although it reports no tab index.
+export const EntersEditor: Story = {
+  args: {
+    sections: sections.map((s) =>
+      s.id === 'a'
+        ? {
+            ...s,
+            content: (
+              <div>
+                <div contentEditable={false}>Not an editor</div>
+                <div contentEditable suppressContentEditableWarning tabIndex={-1}>
+                  Untabbable editor
+                </div>
+                <div
+                  role="textbox"
+                  aria-label="Editor"
+                  contentEditable
+                  suppressContentEditableWarning
+                />
+                <button type="button">After the editor</button>
+              </div>
+            )
+          }
+        : s
+    )
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    focusSection(canvasElement, 'a')
+    await userEvent.keyboard('i')
+    await expect(canvas.getByRole('textbox', { name: 'Editor' })).toHaveFocus()
+  }
+}
+
+// RSD-30 — with nothing to enter, i is consumed and focus stays on the section.
+export const EntersNothingWithoutContent: Story = {
+  play: async ({ canvasElement }) => {
+    focusSection(canvasElement, 'b')
+    await expect(pressed(sectionOf(canvasElement, 'b'), 'i')).toBe(true)
+    await expectFocused(canvasElement, 'b')
+  }
+}
+
+// RSD-10, RSD-30 — a collapsed section's content is not entered.
+export const EntersNothingWhenCollapsed: Story = {
+  args: { sections: withFields },
+  play: async ({ canvasElement }) => {
+    await scrollDeck(canvasElement, 400)
+    await expect(sectionOf(canvasElement, 'a')).toHaveAttribute('data-collapsed', 'true')
+    focusSection(canvasElement, 'a')
+    await expect(pressed(sectionOf(canvasElement, 'a'), 'i')).toBe(true)
+    await expectFocused(canvasElement, 'a')
+  }
+}
+
+// RSD-31 — Shift+Escape in content focuses the section and never reaches the content; plain Escape
+// and the deck's own keys do.
+export const LeavesContent: Story = {
+  args: { sections: withFields },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const field = canvas.getByRole('textbox', { name: 'Alpha name' })
+    const keys = keysOf(field)
+    field.focus()
+    await userEvent.keyboard('{Escape}h')
+    await expect(keys).toEqual(['Escape', 'h'])
+    await expect(field).toHaveFocus()
+    await expect(field).toHaveValue('h')
+    keys.length = 0
+    await userEvent.keyboard('{Shift>}{Escape}{/Shift}')
+    await expectFocused(canvasElement, 'a')
+    await expect(keys).toEqual([])
+    await userEvent.keyboard('l')
+    await expectFocused(canvasElement, 'b')
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RSD-31 — in nested decks the key leaves one section at a time: from the inner content to the inner
+// section, and from anything else of the inner deck to the outer section.
+export const LeavesNestedContent: Story = {
+  args: {
+    sections: sections.map((s) =>
+      s.id === 'b'
+        ? {
+            ...s,
+            content: (
+              <SectionDeck
+                label="Inner sections"
+                onPinChange={() => {}}
+                sections={[
+                  { id: 'x', title: 'Inner one', width: 200, content: fieldContent('Inner name') }
+                ]}
+              />
+            )
+          }
+        : s
+    )
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const leave = '{Shift>}{Escape}{/Shift}'
+    const field = canvas.getByRole('textbox', { name: 'Inner name' })
+    const keys = keysOf(field)
+    field.focus()
+    await userEvent.keyboard(leave)
+    await expect(sectionOf(canvasElement, 'x')).toHaveFocus()
+    await expect(keys).toEqual([])
+    await userEvent.keyboard(leave)
+    await expectFocused(canvasElement, 'b')
+    canvas.getByRole('button', { name: 'Pin Inner one' }).focus()
+    await userEvent.keyboard(leave)
+    await expectFocused(canvasElement, 'b')
+  }
+}

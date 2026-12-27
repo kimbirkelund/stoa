@@ -2,12 +2,15 @@
 
 The session rules are owned by the **unit** tier, tested against a fake pseudo-terminal. The round
 trip through a real pseudo-terminal is owned by the **system** tier (see
-[testing](../../../testing.md)). There is no user interface, so nothing is owned by the component
-tier.
+[testing](../../../testing.md)). The terminal section is owned by the **component** tier,
+tested against a fake terminal API.
 
 The unit tests exist, in `src/main/terminals.test.ts`; for finding the command
 (RTM-3), in `src/main/command-lookup.test.ts`; and for requests before the first output on Windows, in
-`src/main/held-pty.test.ts`. The system tier is `pty-session.feature`.
+`src/main/held-pty.test.ts`. The component tests are
+`TerminalSection.stories.tsx` and, for the section in the workbench (RTM-16, RTM-21, RTM-22),
+`Workbench.stories.tsx`. The system tier is `pty-session.feature` for sessions and
+`terminal-section.feature` for the terminal section.
 
 | Requirement | Owning tier | What is proven there                                                     |
 | ----------- | ----------- | ------------------------------------------------------------------------ |
@@ -26,6 +29,17 @@ The unit tests exist, in `src/main/terminals.test.ts`; for finding the command
 | RTM-13      | Unit        | All sessions are ended, and waited for; a real quit in system            |
 | RTM-14      | Unit        | Force after the grace period, called off by an exit; real in system      |
 | RTM-15      | Unit        | Pseudo-terminal closed, then given up on, in bounded time                |
+| RTM-16      | Component   | Adding a section starts one session; a real `pwsh` prompt in system      |
+| RTM-17      | Component   | Typing is written, also chords used elsewhere; a real shell in system    |
+| RTM-18      | Component   | Output is visible; the alternate screen of a real program in system      |
+| RTM-19      | Component   | A mouse action is written as a report once reporting is on               |
+| RTM-20      | Component   | A width change, also one while hidden, gives the session a new size      |
+| RTM-21      | Component   | Text kept and no kill across a tab switch                                |
+| RTM-22      | Component   | Removing the section and closing its tab kill the session                |
+| RTM-23      | Component   | The bar shows the command                                                |
+| RTM-24      | Component   | The bar shows the exit code; a real exit in system                       |
+| RTM-25      | Component   | The message of a rejected start is shown                                 |
+| RTM-26      | Component   | Colours match the theme tokens, also after a theme change                |
 
 ## Scenarios
 

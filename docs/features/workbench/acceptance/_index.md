@@ -17,6 +17,13 @@ in an open workspace by the **system** tier (see [testing](../../../testing.md))
 | RWB-10      | Unit        | `src/shared/workbench.test.ts`; button in `Workbench.stories.tsx`      |
 | RWB-11      | Unit        | `src/shared/workbench.test.ts` (`initialWorkbench`)                    |
 | RWB-12      | Component   | `Workbench.stories.tsx`; on opening a workspace in `workbench.feature` |
+| RWB-13      | Unit        | `src/shared/workbench.test.ts`                                         |
+| RWB-14      | Component   | `Workbench.stories.tsx`                                                |
+| RWB-15      | Component   | `Workbench.stories.tsx`                                                |
+| RWB-16      | Component   | `Workbench.stories.tsx`                                                |
+| RWB-17      | Component   | `Workbench.stories.tsx`                                                |
+| RWB-18      | Unit        | `src/shared/workbench.test.ts`; disposing in `Workbench.stories.tsx`   |
+| RWB-19      | Component   | `Workbench.stories.tsx`                                                |
 
 ## Scenarios
 

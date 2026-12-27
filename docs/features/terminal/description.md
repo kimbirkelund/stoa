@@ -10,6 +10,8 @@ so interactive shells and full-screen programs behave as they do in any terminal
 - **Session id.** The name the creator gives the session when starting it. The creator chooses it, so
   that it can listen for the session's output before the process starts and miss none of it.
 - **Size.** The width and height of the pseudo-terminal, in columns and rows of characters.
+- **Terminal section.** A section of the [Workbench](../workbench/description.md#section-types) that
+  shows one session and lets the user interact with it.
 
 ## Starting a session
 
@@ -42,3 +44,27 @@ quits, so its own process is not left behind. Processes started by that process 
 
 Output is passed on as it arrives and is not kept: output from before the creator listened cannot be
 asked for again.
+
+## The terminal section
+
+"Add terminal" in the workbench adds a terminal section. It runs `pwsh -NoLogo` in a session of its
+own, started when the section is first shown. It is 640 pixels wide at first and at least 240.
+
+A thin bar above the terminal shows the status and the "Remove section" button:
+
+| Status          | Bar shows                           |
+| --------------- | ----------------------------------- |
+| Running         | The command.                        |
+| Exited          | "Exited (code N)".                  |
+| Failed to start | The message stating why it did not. |
+
+The terminal below it fills the rest of the section and works for line-mode shells and full-screen
+programs alike. A click in it gives it focus. It then receives all typing, including the key chords
+that the tab control and the section deck use elsewhere, since full-screen programs use them too.
+
+The section keeps what the terminal shows, so the screen is still there after a tab switch, also that
+of a full-screen program. The process keeps running meanwhile. Removing the section or closing its tab
+ends the process, as described in [Life of a session](#life-of-a-session).
+
+After its process has exited, the section stays with its last screen. It cannot be restarted; remove
+it and add another.

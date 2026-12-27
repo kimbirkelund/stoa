@@ -7,7 +7,12 @@ export type PtyExit = Omit<TerminalExit, 'id'>
 export interface Pty {
   write(data: string): void
   resize(cols: number, rows: number): void
+  /** Asks the process to end; it may ignore that. */
   kill(): void
+  /** Ends a process that is still there after `kill`. */
+  forceKill(): void
+  /** Closes the pseudo-terminal, which hangs up a process that may not be signalled. */
+  close(): void
   onData(listener: (data: string) => void): void
   onExit(listener: (exit: PtyExit) => void): void
 }
@@ -15,15 +20,47 @@ export interface Pty {
 /** Starts a process on a new pseudo-terminal; throws if it cannot be started. */
 export type PtyFactory = (options: PtyOptions) => Pty
 
+type Environment = Record<string, string | undefined>
+
+// RTM-2: what a session gets when its creator leaves it out.
+export function withDefaults(
+  options: PtyOptions,
+  app: { home: string; env: Environment }
+): Omit<PtyOptions, 'env'> & { args: string[]; cwd: string; env: Environment } {
+  return {
+    ...options,
+    args: options.args ?? [],
+    cwd: options.cwd ?? app.home,
+    env: options.env ?? app.env
+  }
+}
+
 /** Receives what sessions report, with the owner that created the session. */
 export interface TerminalCallbacks {
   onData(ownerId: number, event: TerminalData): void
   onExit(ownerId: number, event: TerminalExit): void
 }
 
+/** How long a process gets to end by itself, such as a shell saving its history. */
+export const KILL_GRACE_MS = 2000
+
+/**
+ * How long to wait for an exit to be reported, once after forcing the process and
+ * once more after closing its pseudo-terminal. A normal quit before that report
+ * crashes or hangs, as node-pty is still waiting for the process.
+ */
+export const EXIT_REPORT_MS = 1000
+
 interface Session {
   ownerId: number
   pty: Pty
+  /** Set once the session is being ended; resolves on exit, or when given up on. */
+  ending?: Promise<void>
+  /** Resolves `ending` and calls off what is still to be done for it. */
+  ended?: () => void
+  exited: boolean
+  /** The pseudo-terminal is closed, although the process has not exited. */
+  closed: boolean
 }
 
 // RTM-8: a pseudo-terminal has at least one column and one row.
@@ -69,38 +106,81 @@ export class TerminalSessions {
       cols: atLeastOne(options.cols),
       rows: atLeastOne(options.rows)
     })
-    this.sessions.set(id, { ownerId, pty })
+    const session: Session = { ownerId, pty, exited: false, closed: false }
+    this.sessions.set(id, session)
 
     pty.onData((data) => this.callbacks.onData(ownerId, { id, data }))
     pty.onExit((exit) => {
       this.sessions.delete(id)
+      session.exited = true
+      session.ended?.()
       this.callbacks.onExit(ownerId, { id, ...exit })
     })
   }
 
   // A process can exit at any moment, so an unknown id is ignored (RTM-9).
+  // Requests come over IPC unchecked, so one with unusable values is dropped.
   write(id: string, data: string): void {
-    ignoreFailure(() => this.sessions.get(id)?.pty.write(data))
+    if (typeof data !== 'string') return
+    ignoreFailure(() => this.openPty(id)?.write(data))
   }
 
   resize(id: string, cols: number, rows: number): void {
-    ignoreFailure(() => this.sessions.get(id)?.pty.resize(atLeastOne(cols), atLeastOne(rows)))
+    if (!Number.isFinite(cols) || !Number.isFinite(rows)) return
+    ignoreFailure(() => this.openPty(id)?.resize(atLeastOne(cols), atLeastOne(rows)))
   }
 
-  // The session stays, and its id in use, until its process has exited.
+  // Once closed, a pseudo-terminal must not be used: its file descriptor may by
+  // then belong to that of another session.
+  private openPty(id: string): Pty | undefined {
+    const session = this.sessions.get(id)
+    return session?.closed ? undefined : session?.pty
+  }
+
+  // RTM-10. The session stays, and its id in use, until its process has exited.
   kill(id: string): void {
-    ignoreFailure(() => this.sessions.get(id)?.pty.kill())
+    const session = this.sessions.get(id)
+    if (session) void this.end(session)
+  }
+
+  // Asks the process to end; if it is still there after the grace period, forces
+  // it (RTM-14); and if that fails too, closes its pseudo-terminal (RTM-15).
+  // Resolves when it has exited, or when it is given up on.
+  private end(session: Session): Promise<void> {
+    session.ending ??= new Promise((resolve) => {
+      let timer = setTimeout(() => {
+        ignoreFailure(() => session.pty.forceKill())
+        timer = setTimeout(() => {
+          session.closed = true
+          ignoreFailure(() => session.pty.close())
+          timer = setTimeout(resolve, EXIT_REPORT_MS)
+        }, EXIT_REPORT_MS)
+      }, KILL_GRACE_MS)
+      session.ended = () => {
+        clearTimeout(timer)
+        resolve()
+      }
+      ignoreFailure(() => session.pty.kill())
+    })
+    return session.ending
   }
 
   // RTM-12: the owner is gone.
   killOwner(ownerId: number): void {
-    for (const [id, session] of [...this.sessions]) {
-      if (session.ownerId === ownerId) this.kill(id)
+    for (const session of [...this.sessions.values()]) {
+      if (session.ownerId === ownerId) void this.end(session)
     }
   }
 
-  // RTM-13: the application quits.
-  killAll(): void {
-    for (const id of [...this.sessions.keys()]) this.kill(id)
+  // RTM-13: the application quits. Resolves, in bounded time, to whether every
+  // process has exited; if not, some were given up on and are still there.
+  async killAll(): Promise<boolean> {
+    const sessions = [...this.sessions.values()]
+    await Promise.all(sessions.map((session) => this.end(session)))
+    return sessions.every((session) => session.exited)
+  }
+
+  get isEmpty(): boolean {
+    return this.sessions.size === 0
   }
 }

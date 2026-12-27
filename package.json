@@ -6,6 +6,7 @@
   "author": "Kim Birkelund <stoa@birkelund.me>",
   "main": "./out/main/index.js",
   "scripts": {
+    "postinstall": "node scripts/fix-node-pty.mjs",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
@@ -23,6 +24,7 @@
     "build-storybook": "storybook build"
   },
   "dependencies": {
+    "node-pty": "1.1.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "yaml": "2.9.1"
@@ -61,6 +63,7 @@
   "allowScripts": {
     "esbuild@0.25.12": true,
     "esbuild@0.27.7": true,
-    "electron@42.5.1": true
+    "electron@42.5.1": true,
+    "node-pty@1.1.0": true
   }
 }

@@ -118,7 +118,40 @@ export const Types: Story = {
     await waitFor(() => expect(api.input()).toBe('ls\rH\x0c'))
     pressKey(input, { key: 'Delete', code: 'Delete', keyCode: 46 })
     await waitFor(() => expect(api.input()).toBe('ls\rH\x0c\x1b[3~'))
+    const sent = api.input()
+    pressKey(input, { key: 'h', code: 'KeyH', keyCode: 72, ctrlKey: true })
+    pressKey(input, { key: 'j', code: 'KeyJ', keyCode: 74, ctrlKey: true })
+    pressKey(input, { key: 'k', code: 'KeyK', keyCode: 75, ctrlKey: true })
+    pressKey(input, { key: 'Insert', code: 'Insert', keyCode: 45 })
+    pressKey(input, { key: 'Escape', code: 'Escape', keyCode: 27, shiftKey: true })
+    await waitFor(() => expect(api.input()).toBe(`${sent}\x08\x0a\x0b\x1b[2~\x1b`))
+    await expect(input).toHaveFocus()
     await expect(canvasElement.querySelector('[data-normal-mode]')).toBeNull()
+  }
+}
+
+// RTM-17 — an Escape that the deck takes on the way down, moving focus out (RSD-31), writes nothing,
+// although its release still comes. A listener stands in for the deck here.
+export const LeavesByEscape: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const outside = canvas.getByRole('button', { name: 'Hide' })
+    const leave = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      outside.focus()
+    }
+    canvasElement.addEventListener('keydown', leave, true)
+    try {
+      await focusTerminal(userEvent, canvas, canvasElement)
+      await userEvent.keyboard('a{Escape}')
+      await expect(outside).toHaveFocus()
+      await focusTerminal(userEvent, canvas, canvasElement)
+      await userEvent.keyboard('b')
+      await waitFor(() => expect(api.input()).toBe('ab'))
+    } finally {
+      canvasElement.removeEventListener('keydown', leave, true)
+    }
   }
 }
 

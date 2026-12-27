@@ -25,6 +25,12 @@ in an open workspace by the **system** tier (see [testing](../../../testing.md))
 | RWB-18      | Unit        | `src/shared/workbench.test.ts`; disposing in `Workbench.stories.tsx`   |
 | RWB-19      | Component   | `Workbench.stories.tsx`                                                |
 
+In `Workbench.stories.tsx` the rules for section content (RWB-14 to RWB-19) are proven on section
+types made for the stories, which record what happens to their content; no plugin with a main half is
+involved. `ContentTakesKeys` shows that the tab control and the section deck leave an input in the
+content its keys, except the one that leaves it (RSD-31). What a terminal does with all this is owned
+by [terminal acceptance](../../terminal/acceptance/_index.md).
+
 ## Scenarios
 
 The `.feature` files are the executable acceptance tests (see

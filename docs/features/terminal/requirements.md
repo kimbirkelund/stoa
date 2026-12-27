@@ -89,7 +89,7 @@ RWB-18), and how the app applies that to a plugin's content by the
   system shall show the message of the rejection (RTM-3) in the section, and keep the section until
   the user removes it.
 - **RTM-26 (ubiquitous) — Themed colours.** The system shall take a terminal's background,
-  foreground, cursor, selection and 16 ANSI colours from the shared theme, and apply the new colours
+  foreground, cursor, selection and 16 ANSI colours from the current theme, and apply the new colours
   to existing terminals when the theme changes.
 
 ## Open seeds (not yet specified)

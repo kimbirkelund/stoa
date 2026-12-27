@@ -1,7 +1,7 @@
 import type { JSX } from 'react'
 import type { Workspace } from '../../../shared/workspace'
 import './WorkspaceView.css'
-import type { SectionType } from '../sections/sectionTypes'
+import type { SectionType } from '@stoa/plugin-api/renderer'
 import { Workbench } from './Workbench'
 
 export type WorkspaceViewProps = {

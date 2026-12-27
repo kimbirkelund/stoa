@@ -1,5 +1,5 @@
 import { PLACEHOLDER_TYPE_ID, PLACEHOLDER_WIDTH } from '../../../shared/workbench'
-import type { SectionType } from './sectionTypes'
+import type { SectionType } from '@stoa/plugin-api/renderer'
 
 /** A section with a line of text and nothing behind it. The initial sections have this type (RWB-11). */
 export const placeholderSectionType: SectionType = {

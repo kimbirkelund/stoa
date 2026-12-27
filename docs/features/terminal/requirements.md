@@ -58,7 +58,8 @@ When the content of a section is created, kept and disposed is specified by the
   session running `pwsh` for that section alone.
 - **RTM-17 (event) — Keyboard input.** When the user types in a focused terminal, the system shall
   write the keystrokes to its session, including the keys that the tab control and the section deck
-  act on elsewhere, and neither of those shall act on them.
+  act on elsewhere, and neither of those shall act on them. The one exception is `Shift+Escape`,
+  which the section deck takes to leave the terminal and does not write to the session (RSD-31).
 - **RTM-18 (event) — Rendered output.** When a terminal section's session delivers output, the system
   shall render it as a terminal does, including cursor addressing, colours, and the alternate screen,
   restoring the earlier screen when a program leaves the alternate screen.

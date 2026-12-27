@@ -37,3 +37,5 @@ wiring only.
 | RSD-27      | Component   | `SectionDeck.stories.tsx`; easing in unit (`revealMotion`)                           |
 | RSD-28      | Unit        | `src/shared/sections.test.ts` (`focusedSection`); reports and focus in component     |
 | RSD-29      | Unit        | `src/shared/sections.test.ts` (`isReplaced`); view and focus in component            |
+| RSD-30      | Unit        | `src/shared/sections.test.ts` (`resolveDeckCommand`); focus target in component      |
+| RSD-31      | Unit        | `src/shared/sections.test.ts` (`isLeaveChord`); focus and nesting in component       |

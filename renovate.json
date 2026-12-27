@@ -4,6 +4,11 @@
   "rangeStrategy": "pin",
   "packageRules": [
     {
+      "description": "Keep peer dependencies as ranges: an exact one would conflict with the version a consumer has",
+      "matchDepTypes": ["peerDependencies"],
+      "rangeStrategy": "widen"
+    },
+    {
       "description": "Auto-merge non-major (maintenance) updates once CI passes",
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "automerge": true,

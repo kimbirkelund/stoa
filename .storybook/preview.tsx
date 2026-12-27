@@ -1,5 +1,5 @@
 import type { Preview, Decorator } from '@storybook/react-vite'
-import '../src/renderer/src/theme.css'
+import '@stoa/plugin-api/theme.css'
 
 // Theme toolbar (X-3): switch the active theme token set for every story, so
 // components can be reviewed against light and dark without code changes.

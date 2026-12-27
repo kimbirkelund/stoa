@@ -6,6 +6,13 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    "./renderer": "./src/renderer/index.ts"
+    "./renderer": "./src/renderer/index.ts",
+    "./theme.css": "./src/theme.css"
+  },
+  "peerDependencies": {
+    "@types/react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4"
   }
 }

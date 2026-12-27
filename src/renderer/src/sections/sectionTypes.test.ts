@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { SectionContents, type SectionType } from './sectionTypes'
+import type { SectionType } from '@stoa/plugin-api/renderer'
+import { SectionContents } from './sectionTypes'
 
 // Unit tier: content that fails to dispose does not keep other content alive (RWB-18).
 describe('SectionContents', () => {

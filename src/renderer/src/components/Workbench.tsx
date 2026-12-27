@@ -11,7 +11,8 @@ import {
 import './Workbench.css'
 import type { OuterTab } from '../../../shared/tabs'
 import { initialWorkbench, reduce, removedSectionIds } from '../../../shared/workbench'
-import { SectionContents, type SectionType } from '../sections/sectionTypes'
+import type { SectionType } from '@stoa/plugin-api/renderer'
+import { SectionContents } from '../sections/sectionTypes'
 import { SectionDeck, type DeckSection } from './SectionDeck'
 import { TabControl } from './TabControl'
 

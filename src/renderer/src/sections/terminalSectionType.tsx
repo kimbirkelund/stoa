@@ -1,7 +1,7 @@
 import type { TerminalApi } from '../../../shared/terminal'
 import { TerminalSection } from '../components/TerminalSection'
 import { TerminalSession, type TerminalCommand } from '../terminal/session'
-import type { SectionType } from './sectionTypes'
+import type { SectionType } from '@stoa/plugin-api/renderer'
 
 /** What every terminal section runs (RTM-16). */
 const COMMAND: TerminalCommand = { command: 'pwsh', args: ['-NoLogo'] }

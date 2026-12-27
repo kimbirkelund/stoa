@@ -9,7 +9,7 @@ The unit tests exist, in `src/main/terminals.test.ts`; for finding the command
 (RTM-3), in `src/main/command-lookup.test.ts`; and for requests before the first output on Windows, in
 `src/main/held-pty.test.ts`. For the terminal section's session without a view they are in
 `src/renderer/src/terminal/session.test.ts`. The component tests are
-`TerminalSection.stories.tsx` and, for the section in the workbench (RTM-16, RTM-21, RTM-22),
+`TerminalSection.stories.tsx` and, for the section in the workbench (RTM-16, RTM-17, RTM-21, RTM-22),
 `Workbench.stories.tsx`. The system tier is `pty-session.feature` for sessions and
 `terminal-section.feature` for the terminal section.
 

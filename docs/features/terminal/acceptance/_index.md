@@ -7,8 +7,7 @@ tier.
 
 The unit tests exist, in `src/main/terminals.test.ts`; for finding the command
 (RTM-3), in `src/main/command-lookup.test.ts`; and for requests before the first output on Windows, in
-`src/main/held-pty.test.ts`. No system test exists yet: what the table
-assigns to the system tier, and the scenarios below, are still to be written.
+`src/main/held-pty.test.ts`. The system tier is `pty-session.feature`.
 
 | Requirement | Owning tier | What is proven there                                                     |
 | ----------- | ----------- | ------------------------------------------------------------------------ |
@@ -23,14 +22,20 @@ assigns to the system tier, and the scenarios below, are still to be written.
 | RTM-9       | Unit        | Input, resize and kill for an unknown id                                 |
 | RTM-10      | Unit        | The right session is killed                                              |
 | RTM-11      | Unit        | Report and freed id; a real exit code in system                          |
-| RTM-12      | Unit        | Only the sessions of that creator are ended                              |
-| RTM-13      | Unit        | All sessions are ended, and waited for                                   |
-| RTM-14      | Unit        | Force after the grace period, called off by an exit                      |
+| RTM-12      | Unit        | Only the sessions of that creator are ended; a real window in system     |
+| RTM-13      | Unit        | All sessions are ended, and waited for; a real quit in system            |
+| RTM-14      | Unit        | Force after the grace period, called off by an exit; real in system      |
+| RTM-15      | Unit        | Pseudo-terminal closed, then given up on, in bounded time                |
 
 ## Scenarios
 
-| Scenario                                   | Validates   | Status  |
-| ------------------------------------------ | ----------- | ------- |
-| A command typed into a shell yields output | RTM-1, 5, 6 | Planned |
-| Leaving a shell reports its exit code      | RTM-5, 11   | Planned |
-| A command that does not exist is rejected  | RTM-3       | Planned |
+The `.feature` files are the executable acceptance tests (see
+[testing](../../../testing.md)); their steps are in `tests/acceptance/steps/`.
+
+| Scenario                                                 | Validates           | Status        |
+| -------------------------------------------------------- | ------------------- | ------------- |
+| A command typed into a shell yields output               | RTM-1, RTM-5, RTM-6 | ✅ Executable |
+| Leaving a shell reports its exit code                    | RTM-5, RTM-11       | ✅ Executable |
+| A command that does not exist is rejected                | RTM-3               | ✅ Executable |
+| Closing a window ends a process that ignores the hang-up | RTM-12, RTM-14      | ✅ Executable |
+| Quitting ends a process that ignores the hang-up         | RTM-13, RTM-14      | ✅ Executable |

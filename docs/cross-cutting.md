@@ -15,5 +15,5 @@ acceptance tests at the feature level.
   shall derive their colors from shared theme tokens rather than hard-coded
   values, so a theme change requires no per-component work. _Deferred: the
   theme-selection UI and its persistence are not yet specified; the token system
-  (`src/renderer/src/theme.css`) is the foundation, and Storybook exposes a theme
+  (`platform/src/theme.css`) is the foundation, and Storybook exposes a theme
   toolbar for reviewing components against each theme._

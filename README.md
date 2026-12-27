@@ -22,8 +22,9 @@ in isolation. It runs in a **browser** (Chromium engine, to match Electron's
 renderer), not in Electron — so components must keep the Electron boundary
 (preload/IPC) injectable (props/callbacks) and be free of direct IPC access, so
 the showcase can render and mock them. Stories live next to their components
-(`src/renderer/src/**/*.stories.tsx`). A theme toolbar (light/dark) exercises the
-shared theme tokens (`src/renderer/src/theme.css`).
+(`*.stories.tsx` under `src/renderer/src/`, `platform/src/` and `plugins/*/src/`).
+A theme toolbar (light/dark) exercises the shared theme tokens
+(`platform/src/theme.css`).
 
 - `./build.ps1 -DoStorybook` — serve the showcase locally (browser, port 6006).
 - `./build.ps1 -DoStorybook -Static` — build the static site to `storybook-static/`.

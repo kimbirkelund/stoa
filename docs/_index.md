@@ -17,13 +17,16 @@ Global rules that apply across all features:
 
 - [Conventions](conventions.md) — requirement ID scheme (`C-*`, `X-*`, `R-*`,
   `RF-*`) and feature codes. **Read before adding requirements.**
+- [Architecture](architecture.md) — the platform, the built-in plugins and the app,
+  and which may depend on which.
 - [Testing strategy](testing.md) — the three test tiers (unit / component /
   system), what each owns, and how to run them.
 - [Constraints](constraints.md) — non-functional constraints (C-\*) that inform
   architecture and tech-stack selection.
 - [Cross-cutting requirements](cross-cutting.md) — behavioral requirements (X-\*)
   that apply to every feature.
-- [Definitions](definitions.md) — shared domain vocabulary (Workspace, Project).
+- [Definitions](definitions.md) — shared domain vocabulary (Workspace, Project,
+  Plugin, Section type).
 
 ## Features
 

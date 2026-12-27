@@ -1,9 +1,9 @@
 # Terminal — Requirements
 
-Behavioral requirements for terminal sessions (feature code `TM`). See
+Behavioral requirements for terminal sessions and the terminal section (feature code `TM`). See
 [conventions](../../conventions.md) for the ID scheme and [foundations](../../_index.md#foundations)
-for `C-*`/`X-*`. Terms (session, creator, session id, size) are defined in
-[description](description.md).
+for `C-*`/`X-*`. Terms (session, creator, session id, size, terminal
+section) are defined in [description](description.md).
 
 ## Starting
 
@@ -49,6 +49,44 @@ for `C-*`/`X-*`. Terms (session, creator, session id, size) are defined in
   one of another user, then the system shall close its pseudo-terminal, and shall not let the process
   keep the application from quitting.
 
+## Terminal section
+
+When the content of a section is created, kept and disposed is specified by the
+[Workbench](../workbench/requirements.md#section-types-and-content) (RWB-16 to RWB-18).
+
+- **RTM-16 (event) — Runs a shell.** When a terminal section is first shown, the system shall start a
+  session running `pwsh` for that section alone.
+- **RTM-17 (event) — Keyboard input.** When the user types in a focused terminal, the system shall
+  write the keystrokes to its session, including the keys that the tab control and the section deck
+  act on elsewhere, and neither of those shall act on them.
+- **RTM-18 (event) — Rendered output.** When a terminal section's session delivers output, the system
+  shall render it as a terminal does, including cursor addressing, colours, and the alternate screen,
+  restoring the earlier screen when a program leaves the alternate screen.
+- **RTM-19 (state) — Mouse reporting.** While the program in a terminal section has mouse reporting
+  turned on, the system shall write the user's mouse actions in the terminal to its session as mouse
+  reports.
+- **RTM-20 (event) — Size follows the section.** When a terminal section is shown, also
+  after having been hidden, or the space for the terminal in a shown terminal section changes, the
+  system shall fit the terminal's columns and rows to that space and, if they changed, give the
+  session the new size.
+- **RTM-21 (state) — Survives a tab switch.** While a terminal section exists but is not shown, the
+  system shall keep its process running and its size unchanged, and when the section is shown again
+  shall show its screen, fitted to the space it then has (RTM-20), including output delivered in the
+  meantime.
+- **RTM-22 (event) — Ends with the section.** When a terminal section is removed, or its content is
+  disposed for another reason such as its tab being closed, the system shall end its process.
+- **RTM-23 (state) — Status while running.** While a terminal section's process is running, the
+  system shall show the command it runs above the terminal.
+- **RTM-24 (event) — Status after exit.** When a terminal section's process ends by itself, the system
+  shall show "Exited (code N)", where N is the exit code, above the terminal, and keep the section
+  and its last screen.
+- **RTM-25 (unwanted) — Start failure.** If a terminal section's session cannot be started, then the
+  system shall show the message of the rejection (RTM-3) in the section, and keep the section until
+  the user removes it.
+- **RTM-26 (ubiquitous) — Themed colours.** The system shall take a terminal's background,
+  foreground, cursor, selection and 16 ANSI colours from the shared theme, and apply the new colours
+  to existing terminals when the theme changes.
+
 ## Open seeds (not yet specified)
 
 - **Flow control** — slowing down a process that produces output faster than it can be shown.
@@ -56,6 +94,4 @@ for `C-*`/`X-*`. Terms (session, creator, session id, size) are defined in
   keep running until the window is closed, and their ids stay in use.
 - **Children that outlive their shell** — a process started from a session that ignores the hang-up
   keeps running after its shell has ended. Whether to end it too is undecided.
-- **Terminal section** — showing a session in the user interface, as a section of the
-  [Workbench](../workbench/_index.md), with keyboard, mouse and theming (X-1, X-2, X-3).
 - **Predefined programs** — the list of shells and other programs the user can choose to start.

@@ -14,8 +14,8 @@ Each feature has a unique **2-character code** used to form its requirement IDs
 | [Tab control](tab-control/_index.md)               | `TC` | In progress | Reusable two-level tab control: select, close, add, configurable keymap, CSS-driven layout and theme.                                                |
 | [Section deck](section-deck/_index.md)             | `SD` | In progress | Reusable horizontally scrolling deck of sections that overlap like paper: spines, pinning, resizing.                                                 |
 | [Projects](projects/_index.md)                     | `PJ` | In progress | Presenting the open workspace's active projects as navigable tabs.                                                                                   |
-| [Workbench](workbench/_index.md)                   | `WB` | In progress | What an open workspace shows: the tab control with a section deck in its panel, with placeholder content.                                            |
-| [Terminal](terminal/_index.md)                     | `TM` | In progress | Interactive processes on real pseudo-terminals: start, input, output, resize, kill, exit code. No user interface yet.                                |
+| [Workbench](workbench/_index.md)                   | `WB` | In progress | What an open workspace shows: the tab control with a section deck in its panel; each section has a type that provides its content.                   |
+| [Terminal](terminal/_index.md)                     | `TM` | In progress | Interactive processes on real pseudo-terminals: start, input, output, resize, kill, exit code; shown in a terminal section.                          |
 
 See the [foundations](../_index.md#foundations) for global constraints,
 cross-cutting requirements, and definitions that all features must honor.

@@ -3,11 +3,12 @@
 Feature code: **`WB`** (requirement IDs `RWB-*`; see [conventions](../../conventions.md)).
 
 The **Workbench** is what an open workspace shows: the [Tab control](../tab-control/_index.md)
-filling the window, with a [Section deck](../section-deck/_index.md) in its panel. The content is
-placeholder; the structure is live: tabs and sections can be added and removed. It does not satisfy
-the [Projects](../projects/_index.md) requirements.
+filling the window, with a [Section deck](../section-deck/_index.md) in its panel. Tabs and
+sections can be added and removed, and each section has a type that provides its content: a
+[terminal](../terminal/_index.md) or a placeholder. The tabs are placeholders and do not satisfy the
+[Projects](../projects/_index.md) requirements.
 
-- [Description](description.md) — the composition, what it holds, and the placeholder content.
+- [Description](description.md) — the composition, what it holds, and the section types.
 - [Requirements](requirements.md) — behavioral requirements (`RWB-*`) and open seeds.
 - [Acceptance](acceptance/_index.md) — which test tier owns each requirement.
 

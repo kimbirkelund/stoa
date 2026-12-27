@@ -3,6 +3,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, waitFor, within, type UserEventObject } from 'storybook/test'
 import { placeholderSectionType } from '../sections/placeholderSectionType'
 import type { SectionType } from '../sections/sectionTypes'
+import { terminalSectionType } from '../sections/terminalSectionType'
+import { fakeTerminalApi } from '../terminal/fakeTerminalApi'
+import { element, pressKey, screenLines } from '../terminal/storyHelpers'
 import { Workbench } from './Workbench'
 
 type Canvas = Parameters<NonNullable<Story['play']>>[0]['canvas']
@@ -440,5 +443,126 @@ export const StrictModeAndUnmount: Story = {
     await click(userEvent, canvas, 'button', 'Unmount')
     await waitFor(() => expect(living()).toEqual([]))
     await expect(new Set(strict.disposed).size).toBe(strict.disposed.length)
+  }
+}
+
+/** The terminal type on an API of its own, for one story. */
+function fakeTerminalType() {
+  const api = fakeTerminalApi()
+  const reset = (): void => {
+    for (const calls of [api.created, api.written, api.resized, api.killed]) calls.length = 0
+  }
+  return { api, reset, type: terminalSectionType(api) }
+}
+
+/** Adds a terminal section as the only section of the shown tab, and waits for its screen. */
+const addTerminal = async (
+  userEvent: UserEventObject,
+  canvas: Canvas,
+  root: HTMLElement
+): Promise<void> => {
+  await click(userEvent, canvas, 'button', 'Add terminal')
+  await waitFor(() => expect(element(root, '.xterm-screen')).toBeVisible())
+}
+
+// RTM-16 — adding a terminal section starts one process for it; none runs before.
+const started = fakeTerminalType()
+export const AddsTerminal: Story = {
+  args: { sectionTypes: [placeholderSectionType, started.type] },
+  beforeEach: started.reset,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await removeInitialSections(userEvent, canvas)
+    await expect(started.api.created).toEqual([])
+    await addTerminal(userEvent, canvas, canvasElement)
+    await expect(sectionTitles(canvas)).toEqual(['Section 5', 'Add'])
+    await expect(started.api.created).toHaveLength(1)
+    await expect(started.api.created[0]).toMatchObject({ command: 'pwsh', args: ['-NoLogo'] })
+    const handle = canvas.getByRole('separator', { name: 'Resize Section 5' })
+    await expect(handle).toHaveAttribute('aria-valuenow', '640')
+    await expect(handle).toHaveAttribute('aria-valuemin', '240')
+  }
+}
+
+// RTM-21 — a terminal keeps its screen and its process across a tab switch.
+const switched = fakeTerminalType()
+export const KeepsTerminal: Story = {
+  args: { sectionTypes: [placeholderSectionType, switched.type] },
+  beforeEach: switched.reset,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await removeInitialSections(userEvent, canvas)
+    await addTerminal(userEvent, canvas, canvasElement)
+    switched.api.pushData('before')
+    await waitFor(() => expect(screenLines(canvasElement)[0]).toBe('before'))
+    await click(userEvent, canvas, 'button', 'Add tab to Tabs')
+    await waitFor(() => expect(canvasElement.querySelector('.xterm')).toBeNull())
+    await click(userEvent, canvas, 'tab', 'Tab 2')
+    await waitFor(() => expect(screenLines(canvasElement)[0]).toBe('before'))
+    await expect(switched.api.created).toHaveLength(1)
+    await expect(switched.api.killed).toEqual([])
+  }
+}
+
+// RTM-22 — removing a terminal section, or closing its tab, ends its process and no other.
+const ended = fakeTerminalType()
+export const EndsTerminals: Story = {
+  args: { sectionTypes: [placeholderSectionType, ended.type] },
+  beforeEach: ended.reset,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await removeInitialSections(userEvent, canvas)
+    await addTerminal(userEvent, canvas, canvasElement)
+    await click(userEvent, canvas, 'button', 'Add tab to Tabs')
+    await waitFor(() => expect(canvasElement.querySelector('.xterm')).toBeNull())
+    await addTerminal(userEvent, canvas, canvasElement)
+    const [inClosedTab, removedByButton] = ended.api.created.map(({ id }) => id)
+    await click(userEvent, canvas, 'button', 'Remove section')
+    await waitFor(() => expect(ended.api.killed).toEqual([removedByButton]))
+    await click(userEvent, canvas, 'button', 'Close Tab 2')
+    await waitFor(() => expect(ended.api.killed).toEqual([removedByButton, inClosedTab]))
+  }
+}
+
+// RTM-17 — the keys that the deck and the tab control act on elsewhere go to a focused terminal, and
+// change nothing else. There is a tab before and after the terminal's in both rows, so each would act.
+const typed = fakeTerminalType()
+export const TerminalTakesKeys: Story = {
+  args: { sectionTypes: [placeholderSectionType, typed.type] },
+  beforeEach: typed.reset,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await click(userEvent, canvas, 'button', 'Add tab to Projects')
+    await click(userEvent, canvas, 'button', 'Add tab to Projects')
+    await click(userEvent, canvas, 'tab', 'Project 5')
+    await click(userEvent, canvas, 'button', 'Add tab to Tabs')
+    await click(userEvent, canvas, 'button', 'Add tab to Tabs')
+    await click(userEvent, canvas, 'tab', 'Tab 9')
+    await addTerminal(userEvent, canvas, canvasElement)
+    const shown = () => ({
+      projects: tabNames(canvas, 'Projects'),
+      project: selectedTab(canvas, 'Projects'),
+      tabs: tabNames(canvas, 'Tabs'),
+      tab: selectedTab(canvas, 'Tabs'),
+      sections: sectionTitles(canvas)
+    })
+    const before = shown()
+    await expect(before).toEqual({
+      projects: ['Project 1', 'Project 5', 'Project 7'],
+      project: 'Project 5',
+      tabs: ['Tab 6', 'Tab 9', 'Tab 10'],
+      tab: 'Tab 9',
+      sections: ['Section 11', 'Add']
+    })
+
+    await userEvent.click(element(canvasElement, '.xterm-screen'))
+    const input = canvas.getByRole('textbox', { name: 'Terminal input' })
+    await expect(input).toHaveFocus()
+    await userEvent.keyboard('hl{Shift>}HJKL{/Shift}')
+    pressKey(input, { key: 'h', code: 'KeyH', keyCode: 72, ctrlKey: true })
+    pressKey(input, { key: 'j', code: 'KeyJ', keyCode: 74, ctrlKey: true })
+    pressKey(input, { key: 'k', code: 'KeyK', keyCode: 75, ctrlKey: true })
+    pressKey(input, { key: 'l', code: 'KeyL', keyCode: 76, ctrlKey: true })
+    pressKey(input, { key: 'Delete', code: 'Delete', keyCode: 46 })
+    pressKey(input, { key: 'Insert', code: 'Insert', keyCode: 45 })
+    await waitFor(() => expect(typed.api.input()).toBe('hlHJKL\x08\x0a\x0b\x0c\x1b[3~\x1b[2~'))
+    await expect(shown()).toEqual(before)
+    await expect(input).toHaveFocus()
   }
 }

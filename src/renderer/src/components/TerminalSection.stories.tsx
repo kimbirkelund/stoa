@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, spyOn, waitFor, type UserEventObject } from 'storybook/test'
 import { fakeTerminalApi, type FakeTerminalApi } from '../terminal/fakeTerminalApi'
 import { TerminalSession } from '../terminal/session'
+import { element, pressKey, screenLines } from '../terminal/storyHelpers'
 import { TerminalSection, type TerminalSectionProps } from './TerminalSection'
 
 type Canvas = Parameters<NonNullable<Story['play']>>[0]['canvas']
@@ -55,18 +56,6 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const element = (root: HTMLElement, selector: string): HTMLElement => {
-  const found = root.querySelector<HTMLElement>(selector)
-  if (!found) throw new Error(`No ${selector}`)
-  return found
-}
-
-/** The lines on the screen, without trailing spaces and empty lines at the end. */
-const screenLines = (root: HTMLElement): string[] =>
-  Array.from(element(root, '.xterm-rows').children, (row) =>
-    (row.textContent ?? '').replaceAll('\u00a0', ' ').trimEnd()
-  )
-
 const expectLine = (root: HTMLElement, row: number, text: string): Promise<void> =>
   waitFor(() => expect(screenLines(root)[row - 1]).toBe(text))
 
@@ -80,14 +69,6 @@ const focusTerminal = async (
 ): Promise<void> => {
   await userEvent.click(element(root, '.xterm-screen'))
   await expect(canvas.getByRole('textbox', { name: 'Terminal input' })).toHaveFocus()
-}
-
-// By hand for keys that are not a plain character: xterm goes by the key code of the key, as browsers
-// give it, and userEvent gives another one or none.
-const pressKey = (target: HTMLElement, key: KeyboardEventInit): void => {
-  const init = { ...key, bubbles: true, cancelable: true }
-  target.dispatchEvent(new KeyboardEvent('keydown', init))
-  target.dispatchEvent(new KeyboardEvent('keyup', init))
 }
 
 // RTM-23, RTM-18 — the bar shows the command, the rest of the section shows the output.

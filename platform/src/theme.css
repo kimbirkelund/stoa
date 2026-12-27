@@ -1,7 +1,7 @@
 /*
  * Theme tokens (X-3). Components must source their colors from these custom
- * properties rather than hard-coded values, so a theme switch only re-defines
- * the tokens. `:root` is the light theme; `[data-theme='dark']` overrides it.
+ * properties rather than hard-coded values. `:root` gives the defaults; a theme
+ * is a set of other values for the same properties, and needs no rule here.
  */
 :root {
   --color-bg: #ffffff;
@@ -13,28 +13,6 @@
   --color-accent-text: #ffffff;
   --color-danger: #c0392b;
 
-  /* Terminal (RTM-26): the 16 ANSI colours are what programs pick by number. */
-  --color-terminal-background: #ffffff;
-  --color-terminal-foreground: #1a1d21;
-  --color-terminal-cursor: #2d6cdf;
-  --color-terminal-selection: #b7d0f7;
-  --color-terminal-black: #1a1d21;
-  --color-terminal-red: #c0392b;
-  --color-terminal-green: #1e7b34;
-  --color-terminal-yellow: #8a6100;
-  --color-terminal-blue: #2458b8;
-  --color-terminal-magenta: #9b2f9b;
-  --color-terminal-cyan: #0b7480;
-  --color-terminal-white: #5c636b;
-  --color-terminal-bright-black: #6b727a;
-  --color-terminal-bright-red: #d4483b;
-  --color-terminal-bright-green: #2a9645;
-  --color-terminal-bright-yellow: #a67c00;
-  --color-terminal-bright-blue: #2d6cdf;
-  --color-terminal-bright-magenta: #b84ab8;
-  --color-terminal-bright-cyan: #148f9c;
-  --color-terminal-bright-white: #8a9199;
-
   --radius: 8px;
   --space-1: 4px;
   --space-2: 8px;
@@ -42,36 +20,4 @@
   --space-4: 24px;
 
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-}
-
-[data-theme='dark'] {
-  --color-bg: #16191d;
-  --color-surface: #1f242a;
-  --color-text: #e8eaed;
-  --color-text-muted: #9aa1a9;
-  --color-border: #333a42;
-  --color-accent: #5b8def;
-  --color-accent-text: #0c0f12;
-  --color-danger: #e06155;
-
-  --color-terminal-background: #16191d;
-  --color-terminal-foreground: #e8eaed;
-  --color-terminal-cursor: #5b8def;
-  --color-terminal-selection: #34507d;
-  --color-terminal-black: #333a42;
-  --color-terminal-red: #e06155;
-  --color-terminal-green: #6cc07a;
-  --color-terminal-yellow: #d9b25f;
-  --color-terminal-blue: #5b8def;
-  --color-terminal-magenta: #c58be0;
-  --color-terminal-cyan: #5bbfcc;
-  --color-terminal-white: #c9ced4;
-  --color-terminal-bright-black: #7d858e;
-  --color-terminal-bright-red: #f0877d;
-  --color-terminal-bright-green: #8fdb9b;
-  --color-terminal-bright-yellow: #f0cf86;
-  --color-terminal-bright-blue: #86adf5;
-  --color-terminal-bright-magenta: #dcaef0;
-  --color-terminal-bright-cyan: #86dbe6;
-  --color-terminal-bright-white: #ffffff;
 }

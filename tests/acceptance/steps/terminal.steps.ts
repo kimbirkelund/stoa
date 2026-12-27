@@ -2,9 +2,9 @@ import { expect, type Page } from '@playwright/test'
 import { Given, When, Then, isRunning, type ShellWorld } from '../fixtures'
 
 // Step definitions for the Terminal acceptance features
-// (docs/features/terminal/acceptance/*.feature). Those for sessions drive
-// window.stoa.terminal in the page; those for the terminal section, at the end,
-// use the real keyboard and read the screen.
+// (docs/features/terminal/acceptance/*.feature). Those for sessions drive the
+// plugin's main half through window.stoa.plugins in the page; those for the
+// terminal section, at the end, use the real keyboard and read the screen.
 
 const SESSION = 'session'
 
@@ -35,16 +35,21 @@ async function startSession(world: ShellWorld, command: string, args: string[]):
     async ({ id, command, args }) => {
       const log: SessionLog = { output: '', exitCode: null }
       ;(window as unknown as LoggedWindow).sessionLog = log
-      const { terminal } = window.stoa
-      terminal.onData((event) => {
+      const { plugins } = window.stoa
+      plugins.on('terminal', 'data', (payload) => {
+        const event = payload as { id: string; data: string }
         log.output += event.data
         // Shells ask where the cursor is and wait for the terminal to answer.
-        if (event.data.includes('\x1b[6n')) terminal.write(event.id, '\x1b[1;1R')
+        if (event.data.includes('\x1b[6n')) {
+          plugins.send('terminal', 'write', event.id, '\x1b[1;1R')
+        }
       })
-      terminal.onExit((event) => {
-        log.exitCode = event.exitCode
+      plugins.on('terminal', 'exit', (payload) => {
+        log.exitCode = (payload as { exitCode: number }).exitCode
       })
-      await terminal.create({ id, command, args, cols: 120, rows: 30 })
+      const options = { id, command, args, cols: 120, rows: 30 }
+      const reply = await plugins.invoke('terminal', 'create', options)
+      if (!reply.ok) throw new Error(reply.message)
     },
     { id: SESSION, command, args }
   )
@@ -61,7 +66,7 @@ function inTwoParts(text: string): string {
 }
 
 async function typeLine(page: Page, line: string): Promise<void> {
-  await page.evaluate(({ id, data }) => window.stoa.terminal.write(id, data), {
+  await page.evaluate(({ id, data }) => window.stoa.plugins.send('terminal', 'write', id, data), {
     id: SESSION,
     data: `${line}\r`
   })
@@ -94,11 +99,11 @@ When(
   'a terminal session is requested with the command {string}',
   async ({ shell }, command: string) => {
     shell.rejection = await shell.window!.evaluate(
-      ({ id, command }) =>
-        window.stoa.terminal.create({ id, command, cols: 80, rows: 24 }).then(
-          () => undefined,
-          (error: Error) => error.message
-        ),
+      async ({ id, command }) => {
+        const options = { id, command, cols: 80, rows: 24 }
+        const reply = await window.stoa.plugins.invoke('terminal', 'create', options)
+        return reply.ok ? undefined : reply.message
+      },
       { id: SESSION, command }
     )
   }

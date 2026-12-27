@@ -1,0 +1,27 @@
+/*
+ * The terminal's theme tokens (RTM-26), beside those of the platform's theme.css. `:root` gives the
+ * defaults, which a theme can assign other values. The 16 ANSI colours are what programs pick by
+ * number.
+ */
+:root {
+  --color-terminal-background: #ffffff;
+  --color-terminal-foreground: #1a1d21;
+  --color-terminal-cursor: #2d6cdf;
+  --color-terminal-selection: #b7d0f7;
+  --color-terminal-black: #1a1d21;
+  --color-terminal-red: #c0392b;
+  --color-terminal-green: #1e7b34;
+  --color-terminal-yellow: #8a6100;
+  --color-terminal-blue: #2458b8;
+  --color-terminal-magenta: #9b2f9b;
+  --color-terminal-cyan: #0b7480;
+  --color-terminal-white: #5c636b;
+  --color-terminal-bright-black: #6b727a;
+  --color-terminal-bright-red: #d4483b;
+  --color-terminal-bright-green: #2a9645;
+  --color-terminal-bright-yellow: #a67c00;
+  --color-terminal-bright-blue: #2d6cdf;
+  --color-terminal-bright-magenta: #b84ab8;
+  --color-terminal-bright-cyan: #148f9c;
+  --color-terminal-bright-white: #8a9199;
+}

@@ -28,6 +28,8 @@ A **section type** has an id, a label, a default width and optionally a minimum 
 the content of its sections. The workbench is given the available types and knows none of them
 itself.
 
+The types come from [plugins](../plugins/description.md). The built-in plugins contribute these:
+
 | Type        | Button            | Content                                                                           |
 | ----------- | ----------------- | --------------------------------------------------------------------------------- |
 | Placeholder | "Add placeholder" | A line of text and a "Remove section" button.                                     |

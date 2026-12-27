@@ -1,6 +1,8 @@
 import type { RendererPlugin, SectionType } from '@stoa/plugin-api/renderer'
 import placeholder from 'stoa-plugin-placeholder/renderer'
 import placeholderManifest from 'stoa-plugin-placeholder/manifest'
+import terminal from 'stoa-plugin-terminal/renderer'
+import terminalManifest from 'stoa-plugin-terminal/manifest'
 import { checkedHalves, type BuiltinPlugin } from '../../shared/builtinPlugin'
 import type { PluginBridge } from '../../shared/pluginIpc'
 import { pluginChannel } from './plugins/pluginChannel'
@@ -10,7 +12,8 @@ import { pluginChannel } from './plugins/pluginChannel'
  * may import plugin packages (see docs/architecture.md).
  */
 const builtinPlugins: readonly BuiltinPlugin<RendererPlugin>[] = [
-  { manifest: placeholderManifest, half: placeholder }
+  { manifest: placeholderManifest, half: placeholder },
+  { manifest: terminalManifest, half: terminal }
 ]
 
 /**

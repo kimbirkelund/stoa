@@ -51,8 +51,10 @@ section) are defined in [description](description.md).
 
 ## Terminal section
 
-When the content of a section is created, kept and disposed is specified by the
-[Workbench](../workbench/requirements.md#section-types-and-content) (RWB-16 to RWB-18).
+The terminal is a built-in plugin. When the content of a section is created, kept and disposed is
+specified by the [Workbench](../workbench/requirements.md#section-types-and-content) (RWB-16 to
+RWB-18), and how the app applies that to a plugin's content by the
+[Plugins requirements](../plugins/requirements.md#content) (RPL-7 to RPL-9).
 
 - **RTM-16 (event) — Runs a shell.** When a terminal section is first shown, the system shall start a
   session running `pwsh` for that section alone.
@@ -87,8 +89,8 @@ When the content of a section is created, kept and disposed is specified by the
   system shall show the message of the rejection (RTM-3) in the section, and keep the section until
   the user removes it.
 - **RTM-26 (ubiquitous) — Themed colours.** The system shall take a terminal's background,
-  foreground, cursor, selection and 16 ANSI colours from the shared theme, and apply the new colours
-  to existing terminals when the theme changes.
+  foreground, cursor, selection and 16 ANSI colours from the theme tokens in effect, reading them
+  when the terminal is created and each time it is shown again.
 
 ## Open seeds (not yet specified)
 
@@ -102,3 +104,6 @@ When the content of a section is created, kept and disposed is specified by the
 - **Resizing on Windows** — the terminal is not told that it runs on ConPTY, whose handling of a resize
   differs, so lines scrolled out of view may be lost when the number of rows increases.
 - **Predefined programs** — the list of shells and other programs the user can choose to start.
+- **Theme change while shown** — applying a new theme to terminals that are already shown. It depends
+  on how the app
+  [announces a theme change](../../cross-cutting.md#open-seeds-not-yet-specified).

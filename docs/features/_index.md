@@ -15,7 +15,7 @@ Each feature has a unique **2-character code** used to form its requirement IDs
 | [Section deck](section-deck/_index.md)             | `SD` | In progress | Reusable horizontally scrolling deck of sections that overlap like paper: spines, pinning, resizing.                                                 |
 | [Projects](projects/_index.md)                     | `PJ` | In progress | Presenting the open workspace's active projects as navigable tabs.                                                                                   |
 | [Workbench](workbench/_index.md)                   | `WB` | In progress | What an open workspace shows: the tab control with a section deck in its panel; each section has a type that provides its content.                   |
-| [Terminal](terminal/_index.md)                     | `TM` | In progress | Interactive processes on real pseudo-terminals: start, input, output, resize, kill, exit code; shown in a terminal section.                          |
+| [Terminal](terminal/_index.md)                     | `TM` | In progress | Built-in plugin: interactive processes on real pseudo-terminals (start, input, output, resize, kill, exit code), shown in a terminal section.        |
 | [Plugins](plugins/_index.md)                       | `PL` | In progress | The contract between the app and a plugin: manifest, renderer and main halves, section content, the channel between the halves, shutdown.            |
 
 See the [foundations](../_index.md#foundations) for global constraints,

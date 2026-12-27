@@ -1,6 +1,6 @@
 import type { ITheme } from '@xterm/xterm'
 
-/** The terminal colours of the theme that applies to `element` (RTM-26), from the tokens in theme.css. */
+/** The terminal colours of the theme that applies to `element` (RTM-26), from the tokens in terminal-theme.css. */
 export function readTerminalTheme(element: HTMLElement): ITheme {
   const style = getComputedStyle(element)
   const token = (name: string): string => style.getPropertyValue(`--color-terminal-${name}`).trim()
@@ -27,11 +27,4 @@ export function readTerminalTheme(element: HTMLElement): ITheme {
     brightCyan: token('bright-cyan'),
     brightWhite: token('bright-white')
   }
-}
-
-/** Calls `listener` when the theme of any part of the page changes; returns the stop function. */
-export function onThemeChange(listener: () => void): () => void {
-  const observer = new MutationObserver(listener)
-  observer.observe(document.documentElement, { attributeFilter: ['data-theme'], subtree: true })
-  return () => observer.disconnect()
 }

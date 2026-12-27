@@ -33,7 +33,9 @@ function builtin(
 
 describe('activateBuiltinPlugins', () => {
   it('activates the plugins shipped with the app (RPL-4)', () => {
-    expect(activateBuiltinPlugins(fakeBridge()).map(({ id }) => id)).toEqual(['placeholder'])
+    const ids = activateBuiltinPlugins(fakeBridge()).map(({ id }) => id)
+    expect(ids).toHaveLength(2)
+    expect(ids[0]).toBe('placeholder')
   })
 
   it('returns the section types of every plugin, in order (RPL-5)', () => {

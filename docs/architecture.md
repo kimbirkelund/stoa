@@ -15,8 +15,6 @@ The parts are npm workspace packages, with the app as the root package. The plat
 contract and what helps a plugin author meet it; the code that serves the contract, such as routing
 calls and keeping track of section contents, belongs to the app.
 
-The terminal section type is still part of the app.
-
 ## Built-in and third-party plugins
 
 The aim is that third parties build plugins the same way the built-in ones are built. A built-in
@@ -90,6 +88,39 @@ have to share any module instance with the app. The cost is that each React plug
 that React context and error boundaries do not cross the boundary.
 
 Renderer halves run in the sandboxed window. Main halves are not sandboxed and have full Node access.
+
+### Worked example: the terminal
+
+The [terminal](features/terminal/_index.md), in `plugins/terminal/`, is a built-in plugin with both
+halves. It is written as a third party would write it: it imports the platform only as
+`@stoa/plugin-api/...` and declares its own dependencies, among them `@xterm/xterm` and `node-pty`.
+
+- `stoa-plugin.json` gives the id `terminal` and the entry of each half.
+- `src/main/index.ts` default-exports the `MainPlugin`. It runs the sessions on pseudo-terminals, and
+  remembers for each the client id of the window that created it, which gets its output and exit.
+- `src/renderer/index.ts` default-exports the `RendererPlugin`. It builds the plugin's own terminal
+  API from the `PluginChannel` and contributes the terminal section type, whose content it makes with
+  the React helper.
+  Its stylesheet defines the defaults of the terminal's own theme tokens under `:root`.
+- `src/shared/` holds the types of that API and its payloads, which both halves use.
+
+The calls between the halves are:
+
+| Name     | Kind    | Purpose                                 |
+| -------- | ------- | --------------------------------------- |
+| `create` | Request | Start a session.                        |
+| `kill`   | Request | End a session's process.                |
+| `write`  | Message | Send input to a session.                |
+| `resize` | Message | Change the size of a session.           |
+| `data`   | Event   | Output of a session, to its creator.    |
+| `exit`   | Event   | Exit code of a session, to its creator. |
+
+The main half ends a window's sessions when the host reports the window gone (`onClientGone`). Its
+`shutdown` resolves once every process has ended and rejects if one survives, which makes the host end
+the app by force.
+
+`node-pty` is a native module. The root package therefore also lists it under `dependencies`, which
+keeps it out of the bundle and in the packaged app.
 
 ## Package layout
 

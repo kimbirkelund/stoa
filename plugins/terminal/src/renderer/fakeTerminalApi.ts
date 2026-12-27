@@ -3,7 +3,7 @@ import type {
   TerminalData,
   TerminalExit,
   TerminalSpawnOptions
-} from '../../../shared/terminal'
+} from '../shared/terminal'
 
 export interface FakeTerminalApi extends TerminalApi {
   /** The calls made, in order. */

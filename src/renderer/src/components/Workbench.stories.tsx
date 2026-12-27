@@ -3,17 +3,14 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, waitFor, within, type UserEventObject } from 'storybook/test'
 import type { SectionType } from '@stoa/plugin-api/renderer'
 import { activateBuiltinPlugins } from '../builtinPlugins'
-import { terminalSectionType } from '../sections/terminalSectionType'
-import { fakeTerminalApi } from '../terminal/fakeTerminalApi'
-import { element, pressKey, screenLines } from '../terminal/storyHelpers'
 import { Workbench } from './Workbench'
 
-// No plugin here has a main half to talk to.
+// Only the type of the initial sections (RWB-11), which has no main half to talk to.
 const builtinSectionTypes = activateBuiltinPlugins({
   invoke: () => Promise.reject(new Error('No main process')),
   send: () => {},
   on: () => () => {}
-})
+}).filter(({ id }) => id === 'placeholder')
 
 type Canvas = Parameters<NonNullable<Story['play']>>[0]['canvas']
 
@@ -274,8 +271,8 @@ const removeInitialSections = async (userEvent: UserEventObject, canvas: Canvas)
 }
 
 /**
- * A section type that records what happens to its content. Each content shows its own number. Made
- * without React, since content may use anything (RPL-7).
+ * A section type that records what happens to its content. Each content shows its own number and has
+ * an input to type in. Made without React, since content may use anything (RPL-7).
  */
 function recordingType(id = 'recording') {
   const created: string[] = []
@@ -293,6 +290,8 @@ function recordingType(id = 'recording') {
       created.push(name)
       const text = document.createElement('p')
       text.textContent = name
+      const input = document.createElement('input')
+      input.setAttribute('aria-label', `Input of ${name}`)
       const button = document.createElement('button')
       button.type = 'button'
       button.textContent = 'Remove section'
@@ -303,11 +302,12 @@ function recordingType(id = 'recording') {
           if (container.hasChildNodes()) throw new Error('The container is not empty')
           calls.push(`attach ${name}`)
           containers.set(name, container)
-          container.append(text, button)
+          container.append(text, input, button)
         },
         detach: () => {
           calls.push(`detach ${name}`)
           text.remove()
+          input.remove()
           button.remove()
         },
         dispose: () => {
@@ -346,10 +346,16 @@ export const OffersEachType: Story = {
     await expect(canvas.getByText('section-5 content 1')).toBeInTheDocument()
     // RPL-7: each has an element of its own.
     await expect(new Set(offered.containers.values()).size).toBe(2)
+    // Content can fill its section.
+    const container = offered.containers.get('section-5 content 1')
+    const available = container?.closest('.section-deck__content')?.getBoundingClientRect().height
+    await expect(available).toBeGreaterThan(200)
+    await expect(container?.getBoundingClientRect().height).toBeCloseTo(available ?? 0)
   }
 }
 
-// RWB-16, RWB-17, RPL-8 — content is created once, and is the same after a tab switch and back.
+// RWB-16, RWB-17, RPL-8 — content is created once, and is the same after a tab switch and back, with
+// what was typed in it.
 const kept = recordingType()
 export const KeepsContent: Story = {
   args: { sectionTypes: [...builtinSectionTypes, kept.type] },
@@ -358,10 +364,14 @@ export const KeepsContent: Story = {
     await removeInitialSections(userEvent, canvas)
     await click(userEvent, canvas, 'button', 'Add recording')
     await waitFor(() => expect(canvas.getByText('section-5 content 1')).toBeVisible())
+    const input = canvas.getByRole('textbox', { name: 'Input of section-5 content 1' })
+    await userEvent.type(input, 'before')
     await click(userEvent, canvas, 'button', 'Add tab to Tabs')
     await waitFor(() => expect(canvas.queryByText('section-5 content 1')).toBeNull())
     await click(userEvent, canvas, 'tab', 'Tab 2')
     await waitFor(() => expect(canvas.getByText('section-5 content 1')).toBeVisible())
+    await expect(canvas.getByRole('textbox')).toBe(input)
+    await expect(input).toHaveValue('before')
     await expect(kept.created).toEqual(['section-5 content 1'])
     await expect(kept.disposed).toEqual([])
     await expect(kept.calls).toEqual([
@@ -532,132 +542,22 @@ export const StrictModeAndUnmount: Story = {
   }
 }
 
-/** The terminal type on an API of its own, for one story. */
-function fakeTerminalType() {
-  const api = fakeTerminalApi()
-  const reset = (): void => {
-    for (const calls of [api.created, api.written, api.resized, api.killed]) calls.length = 0
-  }
-  return { api, reset, type: terminalSectionType(api) }
-}
-
-/** Adds a terminal section as the only section of the shown tab, and waits for its screen. */
-const addTerminal = async (
-  userEvent: UserEventObject,
-  canvas: Canvas,
-  root: HTMLElement
-): Promise<void> => {
-  await click(userEvent, canvas, 'button', 'Add terminal')
-  await waitFor(() => expect(element(root, '.xterm-screen')).toBeVisible())
-}
-
-// The terminal fills its section, through the elements between them (RTM-20), and takes on the theme
-// that was set while it was not shown (RTM-26).
-const filled = fakeTerminalType()
-export const TerminalFillsSection: Story = {
-  args: { sectionTypes: [...builtinSectionTypes, filled.type] },
-  beforeEach: filled.reset,
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    const themed = element(canvasElement, '[data-theme]')
-    const original = themed.dataset.theme
-    const background = (): string =>
-      getComputedStyle(element(canvasElement, '.xterm-scrollable-element')).backgroundColor
-    const token = (): string =>
-      getComputedStyle(element(canvasElement, '.terminal-section__view')).backgroundColor
-    try {
-      themed.dataset.theme = 'light'
-      await removeInitialSections(userEvent, canvas)
-      await addTerminal(userEvent, canvas, canvasElement)
-      const height = (selector: string): number =>
-        element(canvasElement, selector).getBoundingClientRect().height
-      await expect(height('.terminal-section')).toBeCloseTo(height('.section-deck__content'))
-      await waitFor(() => expect(filled.api.resized).toHaveLength(1))
-      await waitFor(() => expect(background()).toBe(token()))
-      const light = background()
-
-      await click(userEvent, canvas, 'button', 'Add tab to Tabs')
-      await waitFor(() => expect(canvasElement.querySelector('.xterm')).toBeNull())
-      themed.dataset.theme = 'dark'
-      await click(userEvent, canvas, 'tab', 'Tab 2')
-      await waitFor(() => expect(background()).toBe(token()))
-      await expect(background()).not.toBe(light)
-      await expect(filled.api.resized).toHaveLength(1)
-    } finally {
-      themed.dataset.theme = original
-    }
-  }
-}
-
-// RTM-16 — adding a terminal section starts one process for it; none runs before.
-const started = fakeTerminalType()
-export const AddsTerminal: Story = {
-  args: { sectionTypes: [...builtinSectionTypes, started.type] },
-  beforeEach: started.reset,
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    await removeInitialSections(userEvent, canvas)
-    await expect(started.api.created).toEqual([])
-    await addTerminal(userEvent, canvas, canvasElement)
-    await expect(sectionTitles(canvas)).toEqual(['Section 5', 'Add'])
-    await expect(started.api.created).toHaveLength(1)
-    await expect(started.api.created[0]).toMatchObject({ command: 'pwsh', args: ['-NoLogo'] })
-    const handle = canvas.getByRole('separator', { name: 'Resize Section 5' })
-    await expect(handle).toHaveAttribute('aria-valuenow', '640')
-    await expect(handle).toHaveAttribute('aria-valuemin', '240')
-  }
-}
-
-// RTM-21 — a terminal keeps its screen and its process across a tab switch.
-const switched = fakeTerminalType()
-export const KeepsTerminal: Story = {
-  args: { sectionTypes: [...builtinSectionTypes, switched.type] },
-  beforeEach: switched.reset,
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    await removeInitialSections(userEvent, canvas)
-    await addTerminal(userEvent, canvas, canvasElement)
-    switched.api.pushData('before')
-    await waitFor(() => expect(screenLines(canvasElement)[0]).toBe('before'))
-    await click(userEvent, canvas, 'button', 'Add tab to Tabs')
-    await waitFor(() => expect(canvasElement.querySelector('.xterm')).toBeNull())
-    await click(userEvent, canvas, 'tab', 'Tab 2')
-    await waitFor(() => expect(screenLines(canvasElement)[0]).toBe('before'))
-    await expect(switched.api.created).toHaveLength(1)
-    await expect(switched.api.killed).toEqual([])
-  }
-}
-
-// RTM-22 — removing a terminal section, or closing its tab, ends its process and no other.
-const ended = fakeTerminalType()
-export const EndsTerminals: Story = {
-  args: { sectionTypes: [...builtinSectionTypes, ended.type] },
-  beforeEach: ended.reset,
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    await removeInitialSections(userEvent, canvas)
-    await addTerminal(userEvent, canvas, canvasElement)
-    await click(userEvent, canvas, 'button', 'Add tab to Tabs')
-    await waitFor(() => expect(canvasElement.querySelector('.xterm')).toBeNull())
-    await addTerminal(userEvent, canvas, canvasElement)
-    const [inClosedTab, removedByButton] = ended.api.created.map(({ id }) => id)
-    await click(userEvent, canvas, 'button', 'Remove section')
-    await waitFor(() => expect(ended.api.killed).toEqual([removedByButton]))
-    await click(userEvent, canvas, 'button', 'Close Tab 2')
-    await waitFor(() => expect(ended.api.killed).toEqual([removedByButton, inClosedTab]))
-  }
-}
-
-// RTM-17 — the keys that the deck and the tab control act on elsewhere go to a focused terminal, and
-// change nothing else. There is a tab before and after the terminal's in both rows, so each would act.
-const typed = fakeTerminalType()
-export const TerminalTakesKeys: Story = {
+// RTC-5, RSD-21, RSD-31 — the keys that the deck and the tab control act on elsewhere are left to an
+// input in the content, and change nothing else. There is a tab before and after the shown one in both
+// rows, so each would act.
+const typed = recordingType()
+export const ContentTakesKeys: Story = {
   args: { sectionTypes: [...builtinSectionTypes, typed.type] },
   beforeEach: typed.reset,
-  play: async ({ canvas, canvasElement, userEvent }) => {
+  play: async ({ canvas, userEvent }) => {
     await click(userEvent, canvas, 'button', 'Add tab to Projects')
     await click(userEvent, canvas, 'button', 'Add tab to Projects')
     await click(userEvent, canvas, 'tab', 'Project 5')
     await click(userEvent, canvas, 'button', 'Add tab to Tabs')
     await click(userEvent, canvas, 'button', 'Add tab to Tabs')
     await click(userEvent, canvas, 'tab', 'Tab 9')
-    await addTerminal(userEvent, canvas, canvasElement)
+    await click(userEvent, canvas, 'button', 'Add recording')
+    const input = await canvas.findByRole('textbox', { name: 'Input of section-11 content 1' })
     const shown = () => ({
       projects: tabNames(canvas, 'Projects'),
       project: selectedTab(canvas, 'Projects'),
@@ -674,28 +574,35 @@ export const TerminalTakesKeys: Story = {
       sections: ['Section 11', 'Add']
     })
 
-    await userEvent.click(element(canvasElement, '.xterm-screen'))
-    const input = canvas.getByRole('textbox', { name: 'Terminal input' })
-    await expect(input).toHaveFocus()
-    await userEvent.keyboard('hl{Shift>}HJKL{/Shift}')
-    pressKey(input, { key: 'h', code: 'KeyH', keyCode: 72, ctrlKey: true })
-    pressKey(input, { key: 'j', code: 'KeyJ', keyCode: 74, ctrlKey: true })
-    pressKey(input, { key: 'k', code: 'KeyK', keyCode: 75, ctrlKey: true })
-    pressKey(input, { key: 'l', code: 'KeyL', keyCode: 76, ctrlKey: true })
-    pressKey(input, { key: 'Delete', code: 'Delete', keyCode: 46 })
-    pressKey(input, { key: 'Insert', code: 'Insert', keyCode: 45 })
-    await waitFor(() => expect(typed.api.input()).toBe('hlHJKL\x08\x0a\x0b\x0c\x1b[3~\x1b[2~'))
-    await expect(shown()).toEqual(before)
-    await expect(input).toHaveFocus()
+    // The keys that nothing on the way up to the document has stopped or prevented.
+    const leftAlone: string[] = []
+    const note = (event: KeyboardEvent): void => {
+      if (['Shift', 'Control'].includes(event.key) || event.defaultPrevented) return
+      leftAlone.push(event.ctrlKey ? `Ctrl+${event.key}` : event.key)
+    }
+    document.addEventListener('keydown', note)
+    try {
+      await userEvent.click(input)
+      await expect(input).toHaveFocus()
+      await userEvent.keyboard('hl{Shift>}HJKL{/Shift}')
+      await userEvent.keyboard('{Control>}hjkl{/Control}{Delete}{Insert}')
+      await userEvent.keyboard('{Shift>}{Escape}{/Shift}')
+      await expect(leftAlone).toEqual([
+        ...['h', 'l', 'H', 'J', 'K', 'L'],
+        ...['Ctrl+h', 'Ctrl+j', 'Ctrl+k', 'Ctrl+l'],
+        ...['Delete', 'Insert', 'Escape']
+      ])
+      await expect(input).toHaveValue('hlHJKL')
+      await expect(input).toHaveFocus()
+      await expect(shown()).toEqual(before)
 
-    // Shift+Escape sends the process an escape; Escape alone leaves the terminal and sends nothing.
-    const sent = typed.api.input()
-    pressKey(input, { key: 'Escape', code: 'Escape', keyCode: 27, shiftKey: true })
-    await waitFor(() => expect(typed.api.input()).toBe(`${sent}\x1b`))
-    await expect(input).toHaveFocus()
-    // By userEvent, whose keyup goes to what has focus by then, as in a browser.
-    await userEvent.keyboard('{Escape}')
-    await expect(input.closest('.section-deck__section')).toHaveFocus()
-    await expect(typed.api.input()).toBe(`${sent}\x1b`)
+      // Escape alone is the deck's: it leaves the content.
+      leftAlone.length = 0
+      await userEvent.keyboard('{Escape}')
+      await expect(canvas.getByRole('region', { name: 'Section 11' })).toHaveFocus()
+      await expect(leftAlone).toEqual([])
+    } finally {
+      document.removeEventListener('keydown', note)
+    }
   }
 }

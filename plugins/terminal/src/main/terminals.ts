@@ -1,3 +1,4 @@
+import type { ClientId } from '@stoa/plugin-api/shared'
 import type { TerminalData, TerminalExit, TerminalSpawnOptions } from '../shared/terminal'
 
 export type PtyOptions = Omit<TerminalSpawnOptions, 'id'>
@@ -37,8 +38,8 @@ export function withDefaults(
 
 /** Receives what sessions report, with the owner that created the session. */
 export interface TerminalCallbacks {
-  onData(ownerId: number, event: TerminalData): void
-  onExit(ownerId: number, event: TerminalExit): void
+  onData(ownerId: ClientId, event: TerminalData): void
+  onExit(ownerId: ClientId, event: TerminalExit): void
 }
 
 /** How long a process gets to end by itself, such as a shell saving its history. */
@@ -52,7 +53,7 @@ export const KILL_GRACE_MS = 2000
 export const EXIT_REPORT_MS = 1000
 
 interface Session {
-  ownerId: number
+  ownerId: ClientId
   pty: Pty
   /** Set once the session is being ended; resolves on exit, or when given up on. */
   ending?: Promise<void>
@@ -90,7 +91,7 @@ export class TerminalSessions {
 
   // RTM-1: start a session for an owner. Rejects if the id is in use (RTM-4) or
   // the command cannot be started (RTM-3).
-  create(ownerId: number, options: TerminalSpawnOptions): Promise<void> {
+  create(ownerId: ClientId, options: TerminalSpawnOptions): Promise<void> {
     // The executor runs at once, and a throw in it rejects the promise.
     return new Promise((resolve) => {
       this.start(ownerId, options)
@@ -98,7 +99,7 @@ export class TerminalSessions {
     })
   }
 
-  private start(ownerId: number, { id, ...options }: TerminalSpawnOptions): void {
+  private start(ownerId: ClientId, { id, ...options }: TerminalSpawnOptions): void {
     if (this.sessions.has(id)) throw new Error(`The terminal session id "${id}" is already in use.`)
 
     const pty = this.createPty({
@@ -166,7 +167,7 @@ export class TerminalSessions {
   }
 
   // RTM-12: the owner is gone.
-  killOwner(ownerId: number): void {
+  killOwner(ownerId: ClientId): void {
     for (const session of [...this.sessions.values()]) {
       if (session.ownerId === ownerId) void this.end(session)
     }
@@ -178,9 +179,5 @@ export class TerminalSessions {
     const sessions = [...this.sessions.values()]
     await Promise.all(sessions.map((session) => this.end(session)))
     return sessions.every((session) => session.exited)
-  }
-
-  get isEmpty(): boolean {
-    return this.sessions.size === 0
   }
 }

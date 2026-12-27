@@ -1,15 +1,12 @@
-import { app, BrowserWindow, ipcMain, webContents, type WebContents } from 'electron'
+import { app, BrowserWindow, ipcMain, type WebContents } from 'electron'
 import { join } from 'path'
 import { WORKSPACE_CHANNELS } from '../shared/api'
 import type { ClientId } from '@stoa/plugin-api/shared'
 import { checkedHalves } from '../shared/builtinPlugin'
 import { PLUGIN_CHANNELS, parsePluginCall, toReply } from '../shared/pluginIpc'
-import { TERMINAL_CHANNELS, type TerminalSpawnOptions } from '../shared/terminal'
 import type { Workspace } from '../shared/workspace'
 import { listWorkspaceNames, createWorkspace, readWorkspace } from './workspaces'
 import { workspaceNameFromArgv } from './cli'
-import { createPty } from './pty'
-import { TerminalSessions } from './terminals'
 import { builtinPlugins } from './builtinPlugins'
 import { PluginRouter } from './pluginRouter'
 import { QuitHold } from './quitHold'
@@ -31,32 +28,6 @@ ipcMain.handle(WORKSPACE_CHANNELS.initial, async (): Promise<Workspace | null> =
 ipcMain.handle(WORKSPACE_CHANNELS.list, () => listWorkspaceNames())
 ipcMain.handle(WORKSPACE_CHANNELS.create, (_event, name: string) => createWorkspace(name))
 ipcMain.handle(WORKSPACE_CHANNELS.open, (_event, name: string) => readWorkspace(name))
-
-// Terminal IPC (RTM-*). A session is owned by the web contents that created it:
-// that is where its output and exit go (RTM-6/11), unless it is gone.
-const terminals = new TerminalSessions(createPty, {
-  onData: (ownerId, event) => webContents.fromId(ownerId)?.send(TERMINAL_CHANNELS.data, event),
-  onExit: (ownerId, event) => webContents.fromId(ownerId)?.send(TERMINAL_CHANNELS.exit, event)
-})
-
-// RTM-12: end a window's sessions when it is closed. Listens once per web contents.
-const terminalOwners = new WeakSet<WebContents>()
-function endTerminalsWith(owner: WebContents): void {
-  if (terminalOwners.has(owner)) return
-  terminalOwners.add(owner)
-  const ownerId = owner.id
-  owner.once('destroyed', () => terminals.killOwner(ownerId))
-}
-
-ipcMain.handle(TERMINAL_CHANNELS.create, (event, options: TerminalSpawnOptions) => {
-  endTerminalsWith(event.sender)
-  return terminals.create(event.sender.id, options)
-})
-ipcMain.on(TERMINAL_CHANNELS.write, (_event, id: string, data: string) => terminals.write(id, data))
-ipcMain.on(TERMINAL_CHANNELS.resize, (_event, id: string, cols: number, rows: number) =>
-  terminals.resize(id, cols, rows)
-)
-ipcMain.handle(TERMINAL_CHANNELS.kill, (_event, id: string) => terminals.kill(id))
 
 // Plugin IPC (RPL-11..18). Every window is a client of the plugins from its
 // creation until its web contents are destroyed, whether or not it uses them.
@@ -130,18 +101,10 @@ void app.whenReady().then(() => {
   })
 })
 
-// RTM-13, RTM-15: node-pty waits for a process that could not be ended while Node
-// is torn down, so a normal quit would hang. SIGKILL skips that.
+// RPL-19, RPL-20: a normal quit can hang on what a plugin could not stop, such as
+// a child process that a native module waits for. SIGKILL skips that.
 const quitHold = new QuitHold(
   [
-    {
-      get isDone() {
-        return terminals.isEmpty
-      },
-      end: async () => {
-        if (!(await terminals.killAll())) throw new Error('A terminal process could not be ended.')
-      }
-    },
     {
       get isDone() {
         return pluginRouter.isShutDown

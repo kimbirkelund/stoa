@@ -1,9 +1,9 @@
 # Plugins — Acceptance
 
-There are **no system-tier scenarios** and no `.feature` file: no built-in plugin has a main half yet,
-so nothing in the app exercises the channel end to end. The rules live in pure modules, owned by the
-**unit** tier. What needs a page to observe, attaching content to an element, is owned by the
-**component** tier (see [testing](../../../testing.md)).
+The rules live in pure modules, owned by the **unit** tier. What needs a page to observe, attaching
+content to an element, is owned by the **component** tier. There is no `.feature` file here: the
+**system** tier proves the plugin bridge through the [terminal](../../terminal/acceptance/_index.md),
+the built-in plugin with both halves (see [testing](../../../testing.md)).
 
 | Requirement | Owning tier | Where                                                                                                                                                                      |
 | ----------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -38,8 +38,18 @@ so nothing in the app exercises the channel end to end. The rules live in pure m
 | RPL-29      | Unit        | `src/main/quitHold.test.ts`                                                                                                                                                |
 | RPL-30      | Unit        | `src/renderer/src/sections/sectionTypes.test.ts`; what the section shows in `Workbench.stories.tsx`                                                                        |
 
-The unit tier proves the rules, including how the quit is held and forced. What has no test of its own
-is the wiring to Electron in `src/main/index.ts` and `src/preload/index.ts`: the IPC channels, the
-events of a window's web contents and of `will-quit`, telling plugins that every window is gone
-before `shutdown` is called (RPL-19), and opening no window while quitting (RPL-29). Cloning by the
-real IPC (RPL-26) is not tested either.
+## System tier
+
+The scenarios of the terminal run the real app, preload and IPC.
+
+| Scenarios                  | What they exercise                                                                  |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `terminal-section.feature` | A built-in plugin's section type and channel (RPL-4, RPL-5, RPL-11)                 |
+| `pty-session.feature`      | Requests, messages and events through `window.stoa.plugins` (RPL-14 to RPL-16)      |
+| `pty-session.feature`      | A closed window reported to the main half, and quit after shutdown (RPL-18, RPL-19) |
+
+The unit tier proves the rules, including how the quit is held and forced. Of the wiring to Electron
+in `src/main/index.ts` and `src/preload/index.ts`, these have no test of their own: ending the process
+when a shutdown fails (RPL-20), telling plugins that every window is gone before `shutdown` is called
+(RPL-19), and opening no window while quitting (RPL-29). That the real IPC refuses a value that cannot
+be cloned (RPL-26) is not tested either.

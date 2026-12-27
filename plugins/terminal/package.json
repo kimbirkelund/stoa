@@ -1,0 +1,29 @@
+{
+  "name": "stoa-plugin-terminal",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Sections that run a shell",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./main": "./src/main/index.ts",
+    "./manifest": "./stoa-plugin.json",
+    "./renderer": "./src/renderer/index.ts"
+  },
+  "dependencies": {
+    "@stoa/plugin-api": "0.0.0",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
+    "node-pty": "1.1.0"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@storybook/react-vite": "11.1.0",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "storybook": "11.1.0"
+  }
+}

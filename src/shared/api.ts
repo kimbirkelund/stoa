@@ -1,5 +1,4 @@
 import type { PluginBridge } from './pluginIpc'
-import type { TerminalApi } from './terminal'
 import type { Workspace } from './workspace'
 
 // The API the preload bridge exposes to the renderer as `window.stoa`. Keeping
@@ -17,8 +16,6 @@ export interface StoaApi {
   createWorkspace(name: string): Promise<Workspace>
   /** Open an existing workspace by name (RWL-1); rejects if unopenable (RWS-4). */
   openWorkspace(name: string): Promise<Workspace>
-  /** Interactive processes on pseudo-terminals (RTM-*). */
-  terminal: TerminalApi
   /** Connects the renderer half of each plugin to its main half (RPL-*). */
   plugins: PluginBridge
 }

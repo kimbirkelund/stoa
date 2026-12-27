@@ -6,8 +6,8 @@ export interface QuitTask {
   end(): Promise<void>
 }
 
-// Holds the quit until every task has ended (RTM-13, RPL-19), then quits again;
-// by then there is nothing to wait for. If a task fails (RTM-15, RPL-20), a
+// Holds the quit until every task has ended (RPL-19), then quits again;
+// by then there is nothing to wait for. If a task fails (RPL-20), a
 // normal quit could hang, so the process is ended by force instead.
 export class QuitHold {
   private ending = false
@@ -34,7 +34,11 @@ export class QuitHold {
   }
 
   private async end(tasks: QuitTask[]): Promise<void> {
+    // Electron ignores a quit made before will-quit is over, microtasks included, so
+    // also tasks that end at once take a turn of the event loop.
+    const eventOver = new Promise((resolve) => setImmediate(resolve))
     const results = await Promise.allSettled(tasks.map((task) => task.end()))
+    await eventOver
     this.ending = false
     const failures = results.filter((result) => result.status === 'rejected')
     for (const { reason } of failures) console.error('Could not quit normally.', reason)

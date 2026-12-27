@@ -20,7 +20,7 @@ class FakeTask implements QuitTask {
 
 const quit = vi.fn()
 const forceQuit = vi.fn()
-const settle = () => new Promise((resolve) => setTimeout(resolve))
+const settle = () => new Promise((resolve) => setTimeout(() => setImmediate(resolve)))
 
 /** Whether the hold let the quit continue. */
 function willQuit(hold: QuitHold): boolean {
@@ -62,6 +62,16 @@ it('ends all tasks together, then quits once and lets that quit continue', async
   expect(quit).toHaveBeenCalledOnce()
   expect(willQuit(hold)).toBe(true)
   expect(forceQuit).not.toHaveBeenCalled()
+})
+
+it('quits only after the event that was held, also when the tasks end at once', async () => {
+  const task: QuitTask = { isDone: false, end: () => Promise.resolve() }
+  willQuit(new QuitHold([task], { quit, forceQuit }))
+  // Everything that needs no new turn of the event loop has run by then.
+  await new Promise<void>((resolve) => queueMicrotask(() => process.nextTick(resolve)))
+  expect(quit).not.toHaveBeenCalled()
+  await settle()
+  expect(quit).toHaveBeenCalledOnce()
 })
 
 it('holds a repeated quit without ending the tasks again', () => {

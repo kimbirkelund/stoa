@@ -1,6 +1,6 @@
-import type { TerminalApi } from '../../../shared/terminal'
-import { TerminalSection } from '../components/TerminalSection'
-import { TerminalSession, type TerminalCommand } from '../terminal/session'
+import type { TerminalApi } from '../shared/terminal'
+import { TerminalSection } from './TerminalSection'
+import { TerminalSession, type TerminalCommand } from './session'
 import { reactContent } from '@stoa/plugin-api/react'
 import type { SectionType } from '@stoa/plugin-api/renderer'
 

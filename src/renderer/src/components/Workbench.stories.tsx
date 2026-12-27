@@ -5,12 +5,12 @@ import type { SectionType } from '@stoa/plugin-api/renderer'
 import { activateBuiltinPlugins } from '../builtinPlugins'
 import { Workbench } from './Workbench'
 
-// No plugin here has a main half to talk to.
+// Only the type of the initial sections (RWB-11), which has no main half to talk to.
 const builtinSectionTypes = activateBuiltinPlugins({
   invoke: () => Promise.reject(new Error('No main process')),
   send: () => {},
   on: () => () => {}
-})
+}).filter(({ id }) => id === 'placeholder')
 
 type Canvas = Parameters<NonNullable<Story['play']>>[0]['canvas']
 

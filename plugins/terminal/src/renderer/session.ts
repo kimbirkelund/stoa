@@ -1,6 +1,6 @@
 import { FitAddon } from '@xterm/addon-fit'
 import { Terminal, type ITheme } from '@xterm/xterm'
-import type { TerminalApi } from '../../../shared/terminal'
+import type { TerminalApi } from '../shared/terminal'
 
 export interface TerminalCommand {
   command: string

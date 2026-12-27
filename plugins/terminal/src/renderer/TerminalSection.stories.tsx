@@ -1,9 +1,9 @@
 import { StrictMode, useState, type JSX } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, spyOn, waitFor, type UserEventObject } from 'storybook/test'
-import { fakeTerminalApi, type FakeTerminalApi } from '../terminal/fakeTerminalApi'
-import { TerminalSession } from '../terminal/session'
-import { element, pressKey, screenLines } from '../terminal/storyHelpers'
+import { fakeTerminalApi, type FakeTerminalApi } from './fakeTerminalApi'
+import { TerminalSession } from './session'
+import { element, pressKey, screenLines } from './storyHelpers'
 import { TerminalSection, type TerminalSectionProps } from './TerminalSection'
 
 type Canvas = Parameters<NonNullable<Story['play']>>[0]['canvas']

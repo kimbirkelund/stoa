@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useSyncExternalStore, type JSX } from 'react'
 import '@xterm/xterm/css/xterm.css'
 import './TerminalSection.css'
-import type { TerminalSession } from '../terminal/session'
-import { onThemeChange, readTerminalTheme } from '../terminal/theme'
+import type { TerminalSession } from './session'
+import { onThemeChange, readTerminalTheme } from './theme'
 
 export type TerminalSectionProps = {
   /** The process and its screen. The owner disposes it; this component only shows it. */

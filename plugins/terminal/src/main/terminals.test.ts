@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import type { ClientId } from '@stoa/plugin-api/shared'
 import type { TerminalSpawnOptions } from '../shared/terminal'
 import {
   EXIT_REPORT_MS,
@@ -31,8 +32,8 @@ class FakePty {
   }
 }
 
-const OWNER = 1
-const OTHER_OWNER = 2
+const OWNER = '1' as ClientId
+const OTHER_OWNER = '2' as ClientId
 
 let ptys: FakePty[]
 const createPty = vi.fn<(options: PtyOptions) => FakePty>()
@@ -346,7 +347,6 @@ describe('forced ending', () => {
 
 describe('waiting for all sessions to end', () => {
   it('has nothing to wait for without sessions', async () => {
-    expect(sessions.isEmpty).toBe(true)
     await expect(sessions.killAll()).resolves.toBe(true)
   })
 
@@ -359,12 +359,14 @@ describe('waiting for all sessions to end', () => {
     a.emitExit({ exitCode: 0 })
     await vi.advanceTimersByTimeAsync(0)
     expect(done).not.toHaveBeenCalled()
-    expect(sessions.isEmpty).toBe(false)
+    await expect(sessions.create(OWNER, options('b'))).rejects.toThrow(/"b".*in use/)
 
     b.emitExit({ exitCode: 0 })
     await all
     expect(done).toHaveBeenCalledWith(true)
-    expect(sessions.isEmpty).toBe(true)
+    // Both ids are free again (RTM-11).
+    await expect(sessions.create(OWNER, options('a'))).resolves.toBeUndefined()
+    await expect(sessions.create(OWNER, options('b'))).resolves.toBeUndefined()
   })
 
   it('waits for a forced process to be reported as exited', async () => {
@@ -415,7 +417,8 @@ describe('a process that cannot be forced (RTM-15)', () => {
     ended.emitExit({ exitCode: 0 })
     await vi.advanceTimersByTimeAsync(KILL_GRACE_MS + 2 * EXIT_REPORT_MS)
     await expect(all).resolves.toBe(false)
-    expect(sessions.isEmpty).toBe(false)
+    // It is still there, so its id is still in use.
+    await expect(sessions.create(OWNER, options('a'))).rejects.toThrow(/"a".*in use/)
   })
 
   it('gets no input or resize once its pseudo-terminal is closed', async () => {

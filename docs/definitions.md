@@ -16,8 +16,9 @@ Shared domain vocabulary used across all features.
   **active** when open as a tab and **inactive** otherwise.
 - **Platform.** What plugins are built against: the package `@stoa/plugin-api` (see
   [Architecture](architecture.md)).
-- **Plugin.** A package, built against the platform, that adds functionality to the
-  app, such as a section type.
+- **Plugin.** A manifest and up to two halves, one for the renderer and one for the main
+  process, built against the platform. It adds functionality to the app, such as a
+  section type (see [Plugins](features/plugins/description.md)).
   - **Built-in plugin.** A plugin that is shipped with the app.
 - **Section type.** A kind of section. It has an id, a label and a default width, and
   creates the content of its sections (see

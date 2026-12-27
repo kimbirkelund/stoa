@@ -1,10 +1,12 @@
 // Pure state rules of the workbench: adding, closing, selecting and reordering tabs (RWB-2, RWB-3,
-// RWB-5, RWB-6) and the sections of each inner tab (RWB-7, RWB-9, RWB-10). The add section is not
-// state. Unit-tested in workbench.test.ts; no DOM, no React.
+// RWB-5, RWB-6) and the sections of each inner tab (RWB-7, RWB-9, RWB-10) with their type (RWB-13).
+// The add section and the sections' content are not state. Unit-tested in workbench.test.ts; no DOM, no React.
 import { moveItem, selectionAfterClose, type Level } from './tabs'
 
 export interface WbSection {
   id: string
+  /** The id of the section's type; its meaning is not known here (RWB-13). */
+  type: string
   title: string
   width: number
   pinned: boolean
@@ -36,18 +38,21 @@ export type WorkbenchAction =
   | { type: 'add'; level: Level }
   | { type: 'close'; level: Level; id: string }
   | { type: 'reorder'; level: Level; id: string; toIndex: number }
-  | { type: 'addSection' }
+  | { type: 'addSection'; sectionType: string; width: number }
   | { type: 'removeSection'; id: string }
   | { type: 'resizeSection'; id: string; width: number }
   | { type: 'pinSection'; id: string; pinned: boolean }
   | { type: 'focusSection'; id: string }
 
-const SECTION_WIDTH = 320
+/** The type of the initial sections (RWB-11), and their width. */
+export const PLACEHOLDER_TYPE_ID = 'placeholder'
+export const PLACEHOLDER_WIDTH = 320
 
-const section = (n: number): WbSection => ({
+const section = (n: number, type: string, width: number): WbSection => ({
   id: `section-${n}`,
+  type,
   title: `Section ${n}`,
-  width: SECTION_WIDTH,
+  width,
   pinned: false
 })
 
@@ -66,7 +71,8 @@ const outerTab = (n: number, inner: WbInner): WbOuter => ({
 })
 
 export function initialWorkbench(): WorkbenchState {
-  const first = outerTab(1, innerTab(2, [section(3), section(4)]))
+  const placeholder = (n: number) => section(n, PLACEHOLDER_TYPE_ID, PLACEHOLDER_WIDTH)
+  const first = outerTab(1, innerTab(2, [placeholder(3), placeholder(4)]))
   return { outer: [first], selectedOuterId: first.id, nextId: 5 }
 }
 
@@ -110,6 +116,15 @@ function onSection(state: WorkbenchState, id: string, change: Partial<WbSection>
       ? { ...inner, sections: inner.sections.map((s) => (s.id === id ? { ...s, ...change } : s)) }
       : inner
   )
+}
+
+const allSectionIds = (state: WorkbenchState): string[] =>
+  state.outer.flatMap((o) => o.inner.flatMap((i) => ids(i.sections)))
+
+/** The ids of the sections in any tab of `prev` that are in no tab of `next` (RWB-18). */
+export function removedSectionIds(prev: WorkbenchState, next: WorkbenchState): string[] {
+  const left = new Set(allSectionIds(next))
+  return allSectionIds(prev).filter((id) => !left.has(id))
 }
 
 export function reduce(state: WorkbenchState, action: WorkbenchAction): WorkbenchState {
@@ -162,7 +177,7 @@ export function reduce(state: WorkbenchState, action: WorkbenchAction): Workbenc
       )
 
     case 'addSection': {
-      const added = section(n)
+      const added = section(n, action.sectionType, action.width)
       const next = onInner(state, (inner) => ({
         ...inner,
         sections: [...inner.sections, added],

@@ -13,7 +13,7 @@ const INITIAL_SECTIONS = 3
 Then('the workbench shows its tabs and a section deck', async ({ shell }) => {
   const page = shell.window!
   await expect(page.getByTestId('tab-control')).toBeVisible()
-  await expect(deckOf(page).getByRole('button', { name: 'Add section' })).toBeVisible()
+  await expect(deckOf(page).getByRole('button', { name: 'Add placeholder' })).toBeVisible()
   await expect(deckOf(page).getByRole('region')).toHaveCount(INITIAL_SECTIONS)
 })
 
@@ -47,7 +47,7 @@ Then('the first section has focus', async ({ shell }) => {
 })
 
 When('the user adds a section', async ({ shell }) => {
-  await shell.window!.getByRole('button', { name: 'Add section' }).click()
+  await shell.window!.getByRole('button', { name: 'Add placeholder' }).click()
 })
 
 Then('the section deck has one more section', async ({ shell }) => {

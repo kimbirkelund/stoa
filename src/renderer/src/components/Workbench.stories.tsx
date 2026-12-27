@@ -1,5 +1,8 @@
+import { StrictMode, useState, type JSX } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, waitFor, within, type UserEventObject } from 'storybook/test'
+import { placeholderSectionType } from '../sections/placeholderSectionType'
+import type { SectionType } from '../sections/sectionTypes'
 import { Workbench } from './Workbench'
 
 type Canvas = Parameters<NonNullable<Story['play']>>[0]['canvas']
@@ -7,6 +10,7 @@ type Canvas = Parameters<NonNullable<Story['play']>>[0]['canvas']
 const meta = {
   title: 'Controls/Workbench',
   component: Workbench,
+  args: { sectionTypes: [placeholderSectionType] },
   parameters: {
     a11y: {
       test: 'error',
@@ -79,7 +83,7 @@ export const Default: Story = {
 // RWB-9 — a new section goes in before the add section, takes focus and is revealed.
 export const AddsSection: Story = {
   play: async ({ canvas, userEvent }) => {
-    await click(userEvent, canvas, 'button', 'Add section')
+    await click(userEvent, canvas, 'button', 'Add placeholder')
     await waitFor(() =>
       expect(sectionTitles(canvas)).toEqual(['Section 3', 'Section 4', 'Section 5', 'Add'])
     )
@@ -100,7 +104,7 @@ export const RemovesSections: Story = {
   play: async ({ canvas, userEvent }) => {
     const expectRegionFocused = (name: string): Promise<void> =>
       waitFor(() => expect(canvas.getByRole('region', { name })).toHaveFocus())
-    await click(userEvent, canvas, 'button', 'Add section')
+    await click(userEvent, canvas, 'button', 'Add placeholder')
     await removeSection(userEvent, canvas, 'Section 3')
     await waitFor(() => expect(sectionTitles(canvas)).toEqual(['Section 4', 'Section 5', 'Add']))
     await expectRegionFocused('Section 4')
@@ -110,7 +114,7 @@ export const RemovesSections: Story = {
     await removeSection(userEvent, canvas, 'Section 4')
     await waitFor(() => expect(sectionTitles(canvas)).toEqual(['Add']))
     await expectRegionFocused('Add')
-    await click(userEvent, canvas, 'button', 'Add section')
+    await click(userEvent, canvas, 'button', 'Add placeholder')
     await waitFor(() => expect(sectionTitles(canvas)).toEqual(['Section 6', 'Add']))
   }
 }
@@ -200,7 +204,7 @@ export const ReordersTabs: Story = {
 export const SectionsPerInnerTab: Story = {
   play: async ({ canvas, userEvent }) => {
     await click(userEvent, canvas, 'button', 'Add tab to Tabs')
-    await click(userEvent, canvas, 'button', 'Add section')
+    await click(userEvent, canvas, 'button', 'Add placeholder')
     await waitFor(() => expect(sectionTitles(canvas)).toEqual(['Section 6', 'Add']))
     await click(userEvent, canvas, 'tab', 'Tab 2')
     await waitFor(() => expect(sectionTitles(canvas)).toEqual(['Section 3', 'Section 4', 'Add']))
@@ -244,5 +248,197 @@ export const OwnsFocus: Story = {
     await expectRegionFocused('Add')
     await click(userEvent, canvas, 'button', 'Close Tab 5')
     await waitFor(() => expect(canvas.getByRole('tabpanel')).toHaveFocus())
+  }
+}
+
+// Leaves room for two more sections without overlap: a spine that is still fading in when a story ends
+// fails the contrast check.
+const removeInitialSections = async (userEvent: UserEventObject, canvas: Canvas): Promise<void> => {
+  await removeSection(userEvent, canvas, 'Section 3')
+  await removeSection(userEvent, canvas, 'Section 4')
+  await waitFor(() => expect(sectionTitles(canvas)).toEqual(['Add']))
+}
+
+/** A section type that records what happens to its content. Each content shows its own number. */
+function recordingType(id = 'recording') {
+  const created: string[] = []
+  const disposed: string[] = []
+  const type: SectionType = {
+    id,
+    label: id,
+    defaultWidth: 300,
+    minWidth: 240,
+    create: (sectionId) => {
+      const name = `${sectionId} content ${created.length + 1}`
+      created.push(name)
+      return {
+        render: ({ onRemove }) => (
+          <>
+            <p>{name}</p>
+            <button type="button" onClick={onRemove}>
+              Remove section
+            </button>
+          </>
+        ),
+        dispose: () => disposed.push(name)
+      }
+    }
+  }
+  const reset = (): void => {
+    created.length = 0
+    disposed.length = 0
+  }
+  return { type, created, disposed, reset }
+}
+
+// RWB-14, RWB-9 — one button per type, in order; a section gets its type's widths and content (RWB-15).
+const offered = recordingType()
+export const OffersEachType: Story = {
+  args: { sectionTypes: [placeholderSectionType, offered.type] },
+  beforeEach: offered.reset,
+  play: async ({ canvas, userEvent }) => {
+    await removeInitialSections(userEvent, canvas)
+    const add = within(canvas.getByRole('region', { name: 'Add' }))
+    const labels = add.getAllByRole('button', { name: /^Add / }).map((b) => b.textContent)
+    await expect(labels).toEqual(['Add placeholder', 'Add recording'])
+    await click(userEvent, canvas, 'button', 'Add recording')
+    await waitFor(() => expect(canvas.getByText('section-5 content 1')).toBeVisible())
+    const handle = canvas.getByRole('separator', { name: 'Resize Section 5' })
+    await expect(handle).toHaveAttribute('aria-valuenow', '300')
+    await expect(handle).toHaveAttribute('aria-valuemin', '240')
+    await click(userEvent, canvas, 'button', 'Add recording')
+    await waitFor(() => expect(canvas.getByText('section-6 content 2')).toBeVisible())
+    await expect(canvas.getByText('section-5 content 1')).toBeInTheDocument()
+  }
+}
+
+// RWB-16, RWB-17 — content is created once, and is the same after a tab switch and back.
+const kept = recordingType()
+export const KeepsContent: Story = {
+  args: { sectionTypes: [placeholderSectionType, kept.type] },
+  beforeEach: kept.reset,
+  play: async ({ canvas, userEvent }) => {
+    await removeInitialSections(userEvent, canvas)
+    await click(userEvent, canvas, 'button', 'Add recording')
+    await waitFor(() => expect(canvas.getByText('section-5 content 1')).toBeVisible())
+    await click(userEvent, canvas, 'button', 'Add tab to Tabs')
+    await waitFor(() => expect(canvas.queryByText('section-5 content 1')).toBeNull())
+    await click(userEvent, canvas, 'tab', 'Tab 2')
+    await waitFor(() => expect(canvas.getByText('section-5 content 1')).toBeVisible())
+    await expect(kept.created).toEqual(['section-5 content 1'])
+    await expect(kept.disposed).toEqual([])
+  }
+}
+
+// RWB-18 — removing a section disposes its content and no other.
+const removed = recordingType()
+export const DisposesRemovedSection: Story = {
+  args: { sectionTypes: [placeholderSectionType, removed.type] },
+  beforeEach: removed.reset,
+  play: async ({ canvas, userEvent }) => {
+    await removeInitialSections(userEvent, canvas)
+    await click(userEvent, canvas, 'button', 'Add recording')
+    await click(userEvent, canvas, 'button', 'Add recording')
+    await waitFor(() => expect(removed.created).toHaveLength(2))
+    await removeSection(userEvent, canvas, 'Section 5')
+    await waitFor(() => expect(removed.disposed).toEqual(['section-5 content 1']))
+    await expect(canvas.getByText('section-6 content 2')).toBeInTheDocument()
+    await expect(removed.created).toHaveLength(2)
+  }
+}
+
+// RWB-18 — closing a tab disposes the content of its sections, on either row and also when another
+// tab is shown.
+const closed = recordingType()
+export const DisposesClosedTab: Story = {
+  args: { sectionTypes: [placeholderSectionType, closed.type] },
+  beforeEach: closed.reset,
+  play: async ({ canvas, userEvent }) => {
+    await click(userEvent, canvas, 'button', 'Add recording')
+    await waitFor(() => expect(closed.created).toHaveLength(1))
+    await click(userEvent, canvas, 'button', 'Add tab to Tabs')
+    await click(userEvent, canvas, 'button', 'Add recording')
+    await waitFor(() => expect(closed.created).toHaveLength(2))
+    await click(userEvent, canvas, 'button', 'Close Tab 2')
+    await waitFor(() => expect(closed.disposed).toEqual(['section-5 content 1']))
+    await click(userEvent, canvas, 'button', 'Close Project 1')
+    await waitFor(() =>
+      expect(closed.disposed).toEqual(['section-5 content 1', 'section-7 content 2'])
+    )
+    await expect(closed.created).toHaveLength(2)
+  }
+}
+
+// RWB-16 — a section whose tab has never been shown has no content; it gets it when the tab is shown.
+const unopened = recordingType()
+export const CreatesNothingUnseen: Story = {
+  args: { sectionTypes: [placeholderSectionType, unopened.type] },
+  beforeEach: unopened.reset,
+  play: async ({ canvas, userEvent }) => {
+    await click(userEvent, canvas, 'button', 'Add tab to Tabs')
+    await waitFor(() => expect(selectedTab(canvas, 'Tabs')).toBe('Tab 5'))
+    // Both in one task, so React renders once, with the section added and its tab already left.
+    const add = canvas.getByRole('button', { name: 'Add recording' })
+    const tab = canvas.getByRole('tab', { name: 'Tab 2' })
+    add.click()
+    tab.click()
+    await waitFor(() => expect(selectedTab(canvas, 'Tabs')).toBe('Tab 2'))
+    await expect(unopened.created).toEqual([])
+    await click(userEvent, canvas, 'tab', 'Tab 5')
+    await waitFor(() => expect(canvas.getByText('section-6 content 1')).toBeVisible())
+    await expect(unopened.created).toEqual(['section-6 content 1'])
+  }
+}
+
+// RWB-19 — a section of an unknown type says so and can be removed; the others are as usual. The
+// initial sections are placeholders, a type this workbench is not given.
+const known = recordingType()
+export const UnknownType: Story = {
+  args: { sectionTypes: [known.type] },
+  beforeEach: known.reset,
+  play: async ({ canvas, userEvent }) => {
+    const unknown = within(canvas.getByRole('region', { name: 'Section 3' }))
+    await expect(unknown.getByText('Unknown section type: placeholder')).toBeVisible()
+    await click(userEvent, canvas, 'button', 'Add recording')
+    await waitFor(() => expect(canvas.getByText('section-5 content 1')).toBeVisible())
+    await removeSection(userEvent, canvas, 'Section 3')
+    await waitFor(() => expect(sectionTitles(canvas)).toEqual(['Section 4', 'Section 5', 'Add']))
+  }
+}
+
+function Unmountable({ sectionTypes }: { sectionTypes: readonly SectionType[] }): JSX.Element {
+  const [shown, setShown] = useState(true)
+  return (
+    <StrictMode>
+      <button type="button" onClick={() => setShown(false)}>
+        Unmount
+      </button>
+      {shown && <Workbench sectionTypes={sectionTypes} />}
+    </StrictMode>
+  )
+}
+
+// RWB-16, RWB-18 — StrictMode mounts, unmounts and mounts again: every section still ends up with one
+// living content, the one it shows, and unmounting the workbench disposes all that is left. The type
+// takes the placeholder's id, so the initial sections go through it too.
+const strict = recordingType('placeholder')
+export const StrictModeAndUnmount: Story = {
+  args: { sectionTypes: [strict.type] },
+  beforeEach: strict.reset,
+  render: ({ sectionTypes }) => <Unmountable sectionTypes={sectionTypes} />,
+  play: async ({ canvas, userEvent }) => {
+    const living = (): string[] => strict.created.filter((c) => !strict.disposed.includes(c))
+    const shown = (): (string | null)[] =>
+      canvas.queryAllByText(/^section-\d+ content \d+$/).map((p) => p.textContent)
+    await waitFor(() => expect(shown()).toHaveLength(2))
+    await expect(living()).toEqual(shown())
+    const before = strict.created.length
+    await click(userEvent, canvas, 'button', 'Add placeholder')
+    await waitFor(() => expect(shown()).toHaveLength(3))
+    await expect(living()).toEqual(shown())
+    await expect(strict.created).toHaveLength(before + 1)
+    await click(userEvent, canvas, 'button', 'Unmount')
+    await waitFor(() => expect(living()).toEqual([]))
+    await expect(new Set(strict.disposed).size).toBe(strict.disposed.length)
   }
 }

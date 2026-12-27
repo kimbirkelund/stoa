@@ -2,7 +2,10 @@ import { useEffect, useState, type JSX } from 'react'
 import './theme.css'
 import { WorkspaceLauncher } from './components/WorkspaceLauncher'
 import { WorkspaceView } from './components/WorkspaceView'
+import { placeholderSectionType } from './sections/placeholderSectionType'
 import type { Workspace } from '../../shared/workspace'
+
+const sectionTypes = [placeholderSectionType]
 
 // The `shell-ready` marker is the observable signal that the shell has reached
 // a ready state (RSH-1). It is present once React has mounted this component.
@@ -57,7 +60,7 @@ export default function App(): JSX.Element {
       }}
     >
       {open ? (
-        <WorkspaceView workspace={open} />
+        <WorkspaceView workspace={open} sectionTypes={sectionTypes} />
       ) : (
         <WorkspaceLauncher
           workspaces={workspaces}

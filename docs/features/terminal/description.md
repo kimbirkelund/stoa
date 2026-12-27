@@ -28,8 +28,17 @@ A session runs from a successful start until its process exits, by itself or bec
 Its id is then free to be used again. Input, resizing and killing have no effect on a session that is
 not running, since a process can exit at any moment, also just before such a request arrives.
 
-A session ends at the latest when its creator is closed or the application quits, so no process is
-left behind.
+Ending a session, by killing it, closing its window or quitting, first asks the process to end, so that
+a shell can save its history. A process that is still there after a grace period of 2 seconds is
+forced. On Windows a process cannot be asked: its terminal is closed, and it is terminated.
+
+A process that cannot be forced, such as one of another user, has its terminal closed, which most
+processes take as a reason to end. One that stays nevertheless does not stop the application from
+quitting, which takes about 4 seconds then.
+
+Apart from such a process, a session ends at the latest when its creator is closed or the application
+quits, so its own process is not left behind. Processes started by that process can be; see the
+[open seeds](requirements.md#open-seeds-not-yet-specified).
 
 Output is passed on as it arrives and is not kept: output from before the creator listened cannot be
 asked for again.

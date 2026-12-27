@@ -42,13 +42,20 @@ for `C-*`/`X-*`. Terms (session, creator, session id, size) are defined in
 - **RTM-12 (event) — Window closed.** When the window that created a session is closed, the system
   shall end that session's process and leave the sessions of other windows running.
 - **RTM-13 (event) — Application quits.** When the application quits, the system shall end the
-  processes of all sessions.
+  processes of all sessions, and quit once they have ended or could not be ended (RTM-15).
+- **RTM-14 (unwanted) — Forced ending.** If a process that the system is ending (RTM-10, RTM-12,
+  RTM-13) has not ended after a short grace period, then the system shall force it to end.
+- **RTM-15 (unwanted) — Process that cannot be ended.** If a process cannot be forced to end, such as
+  one of another user, then the system shall close its pseudo-terminal, and shall not let the process
+  keep the application from quitting.
 
 ## Open seeds (not yet specified)
 
 - **Flow control** — slowing down a process that produces output faster than it can be shown.
 - **Page reload and renderer crash** — whether either ends the window's sessions. Until decided, they
   keep running until the window is closed, and their ids stay in use.
+- **Children that outlive their shell** — a process started from a session that ignores the hang-up
+  keeps running after its shell has ended. Whether to end it too is undecided.
 - **Terminal section** — showing a session in the user interface, as a section of the
   [Workbench](../workbench/_index.md), with keyboard, mouse and theming (X-1, X-2, X-3).
 - **Predefined programs** — the list of shells and other programs the user can choose to start.

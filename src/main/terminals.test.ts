@@ -1,6 +1,13 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import type { TerminalSpawnOptions } from '../shared/terminal'
-import { TerminalSessions, type PtyExit, type PtyOptions } from './terminals'
+import {
+  EXIT_REPORT_MS,
+  KILL_GRACE_MS,
+  TerminalSessions,
+  withDefaults,
+  type PtyExit,
+  type PtyOptions
+} from './terminals'
 
 // Session rules (RTM-*) against a fake pseudo-terminal; the real one is covered
 // by the system tier.
@@ -8,6 +15,8 @@ class FakePty {
   write = vi.fn<(data: string) => void>()
   resize = vi.fn<(cols: number, rows: number) => void>()
   kill = vi.fn<() => void>()
+  forceKill = vi.fn<() => void>()
+  close = vi.fn<() => void>()
   emitData: (data: string) => void = () => {}
   emitExit: (exit: PtyExit) => void = () => {}
 
@@ -41,6 +50,7 @@ async function start(id: string, ownerId = OWNER): Promise<FakePty> {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers()
   ptys = []
   vi.resetAllMocks()
   createPty.mockImplementation((ptyOptions) => {
@@ -49,6 +59,36 @@ beforeEach(() => {
     return pty
   })
   sessions = new TerminalSessions(createPty, { onData, onExit })
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('withDefaults', () => {
+  const app = { home: '/home/me', env: { PATH: '/bin' } }
+
+  it("uses the home directory and the application's environment when not given (RTM-2)", () => {
+    const given = { command: 'pwsh', cols: 80, rows: 24 }
+    expect(withDefaults(given, app)).toEqual({
+      ...given,
+      args: [],
+      cwd: '/home/me',
+      env: { PATH: '/bin' }
+    })
+  })
+
+  it('keeps what is given, without adding to the environment (RTM-1)', () => {
+    const given = {
+      command: 'node',
+      args: ['-v'],
+      cwd: '/work',
+      env: { FOO: 'bar' },
+      cols: 80,
+      rows: 24
+    }
+    expect(withDefaults(given, app)).toEqual(given)
+  })
 })
 
 describe('create', () => {
@@ -115,6 +155,20 @@ describe('write, resize and kill', () => {
     expect(pty.resize).toHaveBeenCalledWith(1, 1)
   })
 
+  it('drop data that is not a string and sizes that are not finite', async () => {
+    const pty = await start('a')
+
+    // What arrives over IPC is not type-checked.
+    sessions.write('a', 5 as unknown as string)
+    sessions.write('a', undefined as unknown as string)
+    sessions.resize('a', NaN, 24)
+    sessions.resize('a', 80, Infinity)
+    sessions.resize('a', '80' as unknown as number, 24)
+
+    expect(pty.write).not.toHaveBeenCalled()
+    expect(pty.resize).not.toHaveBeenCalled()
+  })
+
   it('do nothing for an unknown id (RTM-9)', async () => {
     const pty = await start('a')
 
@@ -138,6 +192,7 @@ describe('when the pseudo-terminal throws', () => {
     pty.write.mockImplementation(fail)
     pty.resize.mockImplementation(fail)
     pty.kill.mockImplementation(fail)
+    pty.forceKill.mockImplementation(fail)
   }
 
   it.each([
@@ -231,9 +286,168 @@ describe('killAll', () => {
     const a = await start('a', OWNER)
     const b = await start('b', OTHER_OWNER)
 
-    sessions.killAll()
+    void sessions.killAll()
 
     expect(a.kill).toHaveBeenCalledOnce()
     expect(b.kill).toHaveBeenCalledOnce()
+  })
+})
+
+// The fake ignores kill, as a process that ignores being hung up does.
+describe('forced ending', () => {
+  it.each([
+    ['kill', () => sessions.kill('a')],
+    ['killOwner', () => sessions.killOwner(OWNER)],
+    ['killAll', () => void sessions.killAll()]
+  ])('%s forces a process that is left after the grace period', async (_name, request) => {
+    const pty = await start('a')
+    request()
+    expect(pty.kill).toHaveBeenCalledOnce()
+
+    vi.advanceTimersByTime(KILL_GRACE_MS - 1)
+    expect(pty.forceKill).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(pty.forceKill).toHaveBeenCalledOnce()
+  })
+
+  it('does not force a process that exits within the grace period', async () => {
+    const pty = await start('a')
+    sessions.kill('a')
+    pty.emitExit({ exitCode: 0 })
+
+    const next = await start('a')
+    vi.advanceTimersByTime(KILL_GRACE_MS * 2)
+    expect(pty.forceKill).not.toHaveBeenCalled()
+    expect(next.forceKill).not.toHaveBeenCalled()
+  })
+
+  it('does not hang up again or extend the grace period when killed again', async () => {
+    const pty = await start('a')
+    sessions.kill('a')
+    vi.advanceTimersByTime(KILL_GRACE_MS - 1)
+    sessions.kill('a')
+    vi.advanceTimersByTime(1)
+    expect(pty.kill).toHaveBeenCalledOnce()
+    expect(pty.forceKill).toHaveBeenCalledOnce()
+  })
+
+  it('forces a process that could not be hung up, and survives failing at that', async () => {
+    const pty = await start('a')
+    const fail = (): never => {
+      throw new Error('failed')
+    }
+    pty.kill.mockImplementation(fail)
+    pty.forceKill.mockImplementation(fail)
+    sessions.kill('a')
+    expect(() => vi.advanceTimersByTime(KILL_GRACE_MS)).not.toThrow()
+    expect(pty.forceKill).toHaveBeenCalledOnce()
+  })
+})
+
+describe('waiting for all sessions to end', () => {
+  it('has nothing to wait for without sessions', async () => {
+    expect(sessions.isEmpty).toBe(true)
+    await expect(sessions.killAll()).resolves.toBe(true)
+  })
+
+  it('waits until every process has exited', async () => {
+    const a = await start('a')
+    const b = await start('b', OTHER_OWNER)
+    const done = vi.fn()
+    const all = sessions.killAll().then(done)
+
+    a.emitExit({ exitCode: 0 })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(done).not.toHaveBeenCalled()
+    expect(sessions.isEmpty).toBe(false)
+
+    b.emitExit({ exitCode: 0 })
+    await all
+    expect(done).toHaveBeenCalledWith(true)
+    expect(sessions.isEmpty).toBe(true)
+  })
+
+  it('waits for a forced process to be reported as exited', async () => {
+    const pty = await start('a')
+    const done = vi.fn()
+    const all = sessions.killAll().then(done)
+    await vi.advanceTimersByTimeAsync(KILL_GRACE_MS)
+    expect(pty.forceKill).toHaveBeenCalledOnce()
+    expect(done).not.toHaveBeenCalled()
+
+    pty.emitExit({ exitCode: 0, signal: 9 })
+    await all
+    expect(done).toHaveBeenCalledWith(true)
+    expect(pty.close).not.toHaveBeenCalled()
+  })
+
+  it('waits for a session that was being killed already, within its grace period', async () => {
+    const pty = await start('a')
+    sessions.killOwner(OWNER)
+    await vi.advanceTimersByTimeAsync(KILL_GRACE_MS / 2)
+
+    const all = sessions.killAll()
+    await vi.advanceTimersByTimeAsync(KILL_GRACE_MS / 2)
+    expect(pty.forceKill).toHaveBeenCalledOnce()
+    pty.emitExit({ exitCode: 0, signal: 9 })
+    await expect(all).resolves.toBe(true)
+  })
+})
+
+// Such as one of another user, which may not be signalled.
+describe('a process that cannot be forced (RTM-15)', () => {
+  it('has its pseudo-terminal closed, and may end by that', async () => {
+    const pty = await start('a')
+    const all = sessions.killAll()
+    await vi.advanceTimersByTimeAsync(KILL_GRACE_MS + EXIT_REPORT_MS - 1)
+    expect(pty.close).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(pty.close).toHaveBeenCalledOnce()
+
+    pty.emitExit({ exitCode: 0, signal: 1 })
+    await expect(all).resolves.toBe(true)
+  })
+
+  it('is given up on when it is still there after that', async () => {
+    await start('a')
+    const ended = await start('b')
+    const all = sessions.killAll()
+    ended.emitExit({ exitCode: 0 })
+    await vi.advanceTimersByTimeAsync(KILL_GRACE_MS + 2 * EXIT_REPORT_MS)
+    await expect(all).resolves.toBe(false)
+    expect(sessions.isEmpty).toBe(false)
+  })
+
+  it('gets no input or resize once its pseudo-terminal is closed', async () => {
+    const pty = await start('a')
+    sessions.kill('a')
+    await vi.advanceTimersByTimeAsync(KILL_GRACE_MS + EXIT_REPORT_MS)
+    expect(pty.close).toHaveBeenCalledOnce()
+
+    sessions.write('a', 'x')
+    sessions.resize('a', 80, 24)
+    expect(pty.write).not.toHaveBeenCalled()
+    expect(pty.resize).not.toHaveBeenCalled()
+  })
+
+  it('is not waited for again', async () => {
+    const pty = await start('a')
+    sessions.kill('a')
+    await vi.advanceTimersByTimeAsync(KILL_GRACE_MS + 2 * EXIT_REPORT_MS)
+
+    await expect(sessions.killAll()).resolves.toBe(false)
+    expect(pty.kill).toHaveBeenCalledOnce()
+    pty.emitExit({ exitCode: 0 })
+    await expect(sessions.killAll()).resolves.toBe(true)
+  })
+
+  it('is given up on also when closing its pseudo-terminal fails', async () => {
+    const pty = await start('a')
+    pty.close.mockImplementation(() => {
+      throw new Error('failed')
+    })
+    const all = sessions.killAll()
+    await vi.advanceTimersByTimeAsync(KILL_GRACE_MS + 2 * EXIT_REPORT_MS)
+    await expect(all).resolves.toBe(false)
   })
 })

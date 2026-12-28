@@ -99,7 +99,7 @@ export default tseslint.config(
   // the first argument to be a destructuring pattern, which is empty when a
   // fixture uses no other fixtures — allow that specific case.
   {
-    files: ['tests/**/*.ts'],
+    files: ['tests/**/*.{ts,cjs}'],
     languageOptions: { globals: globals.node },
     rules: {
       'no-empty-pattern': ['error', { allowObjectPatternsAsParameters: true }]
@@ -108,7 +108,8 @@ export default tseslint.config(
 
   // Import boundaries.
   {
-    files: ['{platform,plugins}/**/*.{js,mjs,cjs,ts,tsx}'],
+    // A fixture plugin stands for a third party's, so it is bound like the built-in ones.
+    files: ['{platform,plugins,tests/acceptance/fixtures/*-plugin}/**/*.{js,mjs,cjs,ts,tsx}'],
     rules: restrictImports(leavesPackage, pluginFromPackage)
   },
   {

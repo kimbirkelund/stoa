@@ -1,4 +1,3 @@
-@wip
 Feature: Plugin loading
   As a user of Stoa
   I want to add a plugin from a directory of my own
@@ -15,15 +14,18 @@ Feature: Plugin loading
   Scenario: A plugin from a named directory offers its section type
     Then the user can add an echo section
 
-  # RPL-37, RPL-38 — the renderer half is served its own files and reaches its main half, which
+  # RPL-36, RPL-37, RPL-38 — the renderer half is served its own files and reaches its main half, which
   # answers a request and emits an event.
   Scenario: A plugin's section reaches its main half
     When the user adds an echo section
-    And the user sends "stoa-echo" from the echo section
+    Then the echo section has the style of its stylesheet
+    When the user sends "stoa-echo" from the echo section
     Then the echo section shows the answer "stoa-echo"
     And the echo section shows the event "stoa-echo"
 
-  # RPL-40 — the plugin with the invalid manifest is skipped.
+  # RPL-40 — the plugin with the invalid manifest is skipped, and logged with its directory.
   Scenario: A plugin with an invalid manifest does not stop the others
     Then the user can add an echo section
     And the user can add a terminal section
+    And the user cannot add a section of the invalid plugin
+    And the application has logged the directory of the invalid plugin

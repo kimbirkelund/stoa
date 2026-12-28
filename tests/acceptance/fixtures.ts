@@ -42,12 +42,13 @@ export async function launchApp(
   args: string[] = []
 ): Promise<ElectronApplication> {
   const entry = join(process.cwd(), 'out/main/index.js')
+  const keepLog = join(process.cwd(), 'tests/acceptance/fixtures/keep-log.cjs')
   const maxAttempts = 3
   let lastError: unknown
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       return await electron.launch({
-        args: [entry, `--user-data-dir=${world.userDataDir}`, ...args],
+        args: ['-r', keepLog, entry, `--user-data-dir=${world.userDataDir}`, ...args],
         // Point workspace storage at the scenario's throwaway dir so tests never
         // touch the real ~/.config/stoa. The XDG dirs keep a PowerShell started in the app away from
         // the user's profile and command history (macOS and Linux).

@@ -19,6 +19,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "pack:plugin-api": "node scripts/pack-plugin-api.mjs",
     "dist": "npm run build && electron-builder",
     "dist:dir": "npm run build && electron-builder --dir",
     "test:acceptance": "npm run build && bddgen && playwright test",
@@ -34,6 +35,7 @@
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
+    "@microsoft/api-extractor": "7.61.2",
     "@playwright/test": "1.66.1",
     "@stoa/plugin-api": "0.0.0",
     "@storybook/addon-a11y": "11.1.1",

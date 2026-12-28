@@ -171,8 +171,8 @@ The platform also has `tools/`, which holds the build command.
 
 A third party installs the platform as a tarball, which `scripts/pack-plugin-api.mjs` writes to
 `out/plugin-api/`. It holds one JavaScript bundle and one rolled-up declaration file per code entry,
-`theme.css` and the build command, with a `package.json` whose `exports` name the built files. Packing
-does not publish it.
+`theme.css`, the build command and the licence, with a `package.json` whose `exports` name
+the built files. Packing does not publish it.
 
 The public surface of each code entry is recorded in a committed report,
 `platform/api/<entry>.api.md`. `./build.ps1 -DoLint` fails when a report is stale, and

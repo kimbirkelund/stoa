@@ -10,6 +10,7 @@ directories:
 files:
   - out/**/*
   - '!out/plugins/**'
+  - '!out/plugin-api*/**'
   - '!**/*.map'
 
 # The built-in plugins go beside the asar, since native modules cannot load from

@@ -17,6 +17,7 @@ const api: StoaApi = {
   createWorkspace: (name) => ipcRenderer.invoke(WORKSPACE_CHANNELS.create, name),
   openWorkspace: (name) => ipcRenderer.invoke(WORKSPACE_CHANNELS.open, name),
   plugins: {
+    list: () => ipcRenderer.invoke(PLUGIN_CHANNELS.list),
     invoke: (pluginId, name, ...args) =>
       ipcRenderer.invoke(PLUGIN_CHANNELS.invoke, pluginId, name, args),
     send: (pluginId, name, ...args) => ipcRenderer.send(PLUGIN_CHANNELS.send, pluginId, name, args),

@@ -4,6 +4,7 @@ import { pluginChannel } from './pluginChannel'
 
 function fakeBridge() {
   return {
+    list: vi.fn<PluginBridge['list']>(),
     invoke: vi.fn<PluginBridge['invoke']>(),
     send: vi.fn<PluginBridge['send']>(),
     on: vi.fn<PluginBridge['on']>()

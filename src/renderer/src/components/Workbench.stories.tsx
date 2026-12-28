@@ -1,23 +1,32 @@
 import { StrictMode, useState, type JSX } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, waitFor, within, type UserEventObject } from 'storybook/test'
+import { reactContent } from '@stoa/plugin-api/react'
 import type { SectionType } from '@stoa/plugin-api/renderer'
-import { activateBuiltinPlugins } from '../builtinPlugins'
 import { Workbench } from './Workbench'
 
-// Only the type of the initial sections (RWB-11), which has no main half to talk to.
-const builtinSectionTypes = activateBuiltinPlugins({
-  invoke: () => Promise.reject(new Error('No main process')),
-  send: () => {},
-  on: () => () => {}
-}).filter(({ id }) => id === 'placeholder')
+// Stands in for the type of the initial sections (RWB-11), which a plugin contributes.
+const placeholderType: SectionType = {
+  id: 'placeholder',
+  label: 'placeholder',
+  defaultWidth: 320,
+  create: (_sectionId, { remove }) =>
+    reactContent(() => (
+      <>
+        <p>Placeholder content</p>
+        <button type="button" onClick={remove}>
+          Remove section
+        </button>
+      </>
+    ))
+}
 
 type Canvas = Parameters<NonNullable<Story['play']>>[0]['canvas']
 
 const meta = {
   title: 'Controls/Workbench',
   component: Workbench,
-  args: { sectionTypes: builtinSectionTypes },
+  args: { sectionTypes: [placeholderType] },
   parameters: {
     a11y: {
       test: 'error',
@@ -329,7 +338,7 @@ function recordingType(id = 'recording') {
 // RWB-14, RWB-9 — one button per type, in order; a section gets its type's widths and content (RWB-15).
 const offered = recordingType()
 export const OffersEachType: Story = {
-  args: { sectionTypes: [...builtinSectionTypes, offered.type] },
+  args: { sectionTypes: [placeholderType, offered.type] },
   beforeEach: offered.reset,
   play: async ({ canvas, userEvent }) => {
     await removeInitialSections(userEvent, canvas)
@@ -358,7 +367,7 @@ export const OffersEachType: Story = {
 // what was typed in it.
 const kept = recordingType()
 export const KeepsContent: Story = {
-  args: { sectionTypes: [...builtinSectionTypes, kept.type] },
+  args: { sectionTypes: [placeholderType, kept.type] },
   beforeEach: kept.reset,
   play: async ({ canvas, userEvent }) => {
     await removeInitialSections(userEvent, canvas)
@@ -386,7 +395,7 @@ export const KeepsContent: Story = {
 // no other.
 const removed = recordingType()
 export const DisposesRemovedSection: Story = {
-  args: { sectionTypes: [...builtinSectionTypes, removed.type] },
+  args: { sectionTypes: [placeholderType, removed.type] },
   beforeEach: removed.reset,
   play: async ({ canvas, userEvent }) => {
     await removeInitialSections(userEvent, canvas)
@@ -410,7 +419,7 @@ export const DisposesRemovedSection: Story = {
 // tab is shown.
 const closed = recordingType()
 export const DisposesClosedTab: Story = {
-  args: { sectionTypes: [...builtinSectionTypes, closed.type] },
+  args: { sectionTypes: [placeholderType, closed.type] },
   beforeEach: closed.reset,
   play: async ({ canvas, userEvent }) => {
     await click(userEvent, canvas, 'button', 'Add recording')
@@ -431,7 +440,7 @@ export const DisposesClosedTab: Story = {
 // RWB-16 — a section whose tab has never been shown has no content; it gets it when the tab is shown.
 const unopened = recordingType()
 export const CreatesNothingUnseen: Story = {
-  args: { sectionTypes: [...builtinSectionTypes, unopened.type] },
+  args: { sectionTypes: [placeholderType, unopened.type] },
   beforeEach: unopened.reset,
   play: async ({ canvas, userEvent }) => {
     await click(userEvent, canvas, 'button', 'Add tab to Tabs')
@@ -460,7 +469,7 @@ const failingType: SectionType = {
   }
 }
 export const FailsToCreate: Story = {
-  args: { sectionTypes: [...builtinSectionTypes, working.type, failingType] },
+  args: { sectionTypes: [placeholderType, working.type, failingType] },
   beforeEach: working.reset,
   play: async ({ canvas, userEvent }) => {
     await removeInitialSections(userEvent, canvas)
@@ -547,7 +556,7 @@ export const StrictModeAndUnmount: Story = {
 // rows, so each would act.
 const typed = recordingType()
 export const ContentTakesKeys: Story = {
-  args: { sectionTypes: [...builtinSectionTypes, typed.type] },
+  args: { sectionTypes: [placeholderType, typed.type] },
   beforeEach: typed.reset,
   play: async ({ canvas, userEvent }) => {
     await click(userEvent, canvas, 'button', 'Add tab to Projects')

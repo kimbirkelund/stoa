@@ -46,8 +46,12 @@ jobs:
         shell: bash
         run: echo "version=$(dotnet nbgv get-version -v NpmPackageVersion)" >> "$GITHUB_OUTPUT"
 
-      - name: Build renderer/main/preload
-        run: npm run build
+      # npm adds the arguments to the end of the build script, which is the build of
+      # the built-in plugins: their manifests get the version of the app. In bash,
+      # because PowerShell can drop the `--`.
+      - name: Build renderer/main/preload and the built-in plugins
+        shell: bash
+        run: npm run build -- --version "${{ steps.version.outputs.version }}"
 
       # Build the installers and publish them to the GitHub Release for this tag.
       # The version comes from nbgv and is injected via extraMetadata, so

@@ -1,16 +1,16 @@
 # Plugins — Acceptance
 
 The rules live in pure modules, owned by the **unit** tier. What needs a page to observe, attaching
-content to an element, is owned by the **component** tier. There is no `.feature` file here: the
-**system** tier proves the plugin bridge through the [terminal](../../terminal/acceptance/_index.md),
-the built-in plugin with both halves (see [testing](../../../testing.md)).
+content to an element, is owned by the **component** tier. The **system** tier proves loading a
+plugin with `plugin-loading.feature`, and the plugin bridge also through the
+[terminal](../../terminal/acceptance/_index.md), the built-in plugin with both halves (see
+[testing](../../../testing.md)).
 
 | Requirement | Owning tier | Where                                                                                                                                                                      |
 | ----------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | RPL-1       | Unit        | `platform/src/shared/manifest.test.ts`                                                                                                                                     |
 | RPL-2       | Unit        | `platform/src/shared/manifest.test.ts`; built-ins in `src/shared/builtinPlugin.test.ts`                                                                                    |
 | RPL-3       | Unit        | `src/main/pluginRouter.test.ts`, `src/renderer/src/builtinPlugins.test.ts`                                                                                                 |
-| RPL-4       | Unit        | `src/renderer/src/builtinPlugins.test.ts`                                                                                                                                  |
 | RPL-5       | Unit        | `src/renderer/src/builtinPlugins.test.ts`                                                                                                                                  |
 | RPL-6       | Component   | `Workbench.stories.tsx`                                                                                                                                                    |
 | RPL-7       | Component   | `Workbench.stories.tsx`                                                                                                                                                    |
@@ -33,18 +33,34 @@ the built-in plugin with both halves (see [testing](../../../testing.md)).
 | RPL-24      | Unit        | `src/main/pluginRouter.test.ts`                                                                                                                                            |
 | RPL-25      | Unit        | `src/main/pluginRouter.test.ts`                                                                                                                                            |
 | RPL-26      | Unit        | `platform/src/testing/loopback.test.ts`; a failing transport in `src/main/pluginRouter.test.ts` (`emit`) and `src/renderer/src/plugins/pluginChannel.test.ts` (`invoke`)   |
-| RPL-27      | Unit        | `src/main/pluginRouter.test.ts`, `src/renderer/src/builtinPlugins.test.ts`                                                                                                 |
 | RPL-28      | Unit        | `src/main/pluginRouter.test.ts`, `platform/src/testing/loopback.test.ts`                                                                                                   |
 | RPL-29      | Unit        | `src/main/quitHold.test.ts`                                                                                                                                                |
 | RPL-30      | Unit        | `src/renderer/src/sections/sectionTypes.test.ts`; what the section shows in `Workbench.stories.tsx`                                                                        |
+| RPL-31      | Unit        | `src/main/pluginLoader.test.ts` (same handling of every directory); the shipped and user directories have no test of their own                                             |
+| RPL-32      | System      | `plugin-loading.feature`                                                                                                                                                   |
+| RPL-33      | Unit        | `src/main/pluginLoader.test.ts`                                                                                                                                            |
+| RPL-34      | Unit        | `src/main/pluginLoader.test.ts`                                                                                                                                            |
+| RPL-35      | System      | `plugin-loading.feature`                                                                                                                                                   |
+| RPL-36      | Unit        | `src/renderer/src/pluginLoader.test.ts`                                                                                                                                    |
+| RPL-37      | System      | `plugin-loading.feature` exercises it; the order in `src/main/index.ts` has no test of its own                                                                             |
+| RPL-38      | Unit        | the mapping of a URL to a path, beside its module in `src/main/`                                                                                                           |
+| RPL-39      | None        | follows from main halves running in the main process                                                                                                                       |
+| RPL-40      | Unit        | `src/main/pluginLoader.test.ts`; `plugin-loading.feature`                                                                                                                  |
+| RPL-41      | Unit        | `src/main/pluginLoader.test.ts`                                                                                                                                            |
+| RPL-42      | Unit        | `src/main/pluginLoader.test.ts`                                                                                                                                            |
+| RPL-43      | Unit        | `src/main/pluginLoader.test.ts`                                                                                                                                            |
+| RPL-44      | Unit        | `src/main/pluginLoader.test.ts`                                                                                                                                            |
+| RPL-45      | Unit        | `src/renderer/src/pluginLoader.test.ts`                                                                                                                                    |
+| RPL-46      | Unit        | `src/main/pluginLoader.test.ts`                                                                                                                                            |
 
 ## System tier
 
-The scenarios of the terminal run the real app, preload and IPC.
+These scenarios run the real app, preload and IPC.
 
 | Scenarios                  | What they exercise                                                                  |
 | -------------------------- | ----------------------------------------------------------------------------------- |
-| `terminal-section.feature` | A built-in plugin's section type and channel (RPL-4, RPL-5, RPL-11)                 |
+| `plugin-loading.feature`   | Loading from a named directory, waiting on its steps (`@wip`) (RPL-32, RPL-40)      |
+| `terminal-section.feature` | A built-in plugin's section type and channel (RPL-5, RPL-11)                        |
 | `pty-session.feature`      | Requests, messages and events through `window.stoa.plugins` (RPL-14 to RPL-16)      |
 | `pty-session.feature`      | A closed window reported to the main half, and quit after shutdown (RPL-18, RPL-19) |
 

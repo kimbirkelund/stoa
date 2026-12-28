@@ -18,10 +18,11 @@ is needed.
 | `apiVersion` | Yes               | The version of the contract it is built against: a positive integer.                                                      |
 | `main`       | One of these two, | Path of the main half's entry module.                                                                                     |
 | `renderer`   | or both           | Path of the renderer half's entry module.                                                                                 |
+| `stylesheet` | No                | Path of the stylesheet the host applies for the renderer half.                                                            |
 
-Entry paths are relative to the plugin's root and use forward slashes. They have no `..` segments and
-name a file: the last segment is neither empty nor `.`. The first and only `apiVersion` is 1. Fields
-that are not in the table are ignored.
+Entry paths and the stylesheet path are relative to the plugin's root and use forward slashes. They
+have no `..` segments and name a file: the last segment is neither empty nor `.`. The first and only
+`apiVersion` is 1. Fields that are not in the table are ignored.
 
 ## The two halves
 
@@ -36,6 +37,30 @@ synchronous: `activate` returns the contribution itself, not a promise of it.
   contribute a `shutdown` function.
 
 A plugin that needs nothing from the main process has only a renderer half.
+
+## Where plugins come from
+
+Every plugin is loaded at runtime from a **plugins directory**, each of whose child directories with a
+`stoa-plugin.json` is one plugin. There are three kinds:
+
+- the one shipped with the app, which holds the **built-in** plugins;
+- `plugins` in the app's user data directory;
+- each directory named by a `--plugin-dir <path>` or `--plugin-dir=<path>` argument, which can be
+  repeated.
+
+Where two plugins have the same id, one is loaded: a built-in one before any other, then one of the
+user data directory, then one of the `--plugin-dir` directories in the order of the arguments.
+
+A plugin is distributed built: the manifest, the entry modules it names (`main.js` and
+`renderer.js`), the stylesheet it names if it has one (`renderer.css`), source maps and any files
+the main half needs at runtime. The main bundle carries its own dependencies; only `electron`, the
+Node built-ins and native packages, which are copied beside it, stay outside.
+
+A plugin that cannot be loaded is logged and skipped; the app and the other plugins carry on. A
+change to a plugin takes effect when the app is restarted.
+
+A main half runs unsandboxed, so installing a plugin that has one trusts it with everything the user
+can do.
 
 ## Content
 

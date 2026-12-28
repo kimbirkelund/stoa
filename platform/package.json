@@ -26,10 +26,10 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@storybook/react-vite": "11.1.1",
+    "@storybook/react-vite": "11.1.2",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "storybook": "11.1.1"
+    "storybook": "11.1.2"
   },
   "peerDependenciesMeta": {
     "@types/react": {

@@ -21,10 +21,10 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@storybook/react-vite": "11.1.1",
+    "@storybook/react-vite": "11.1.2",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
-    "storybook": "11.1.1"
+    "storybook": "11.1.2"
   },
   "stoa": {
     "nativeDependencies": [

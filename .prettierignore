@@ -4,6 +4,7 @@ storybook-static/
 .features-gen/
 node_modules/
 package-lock.json
+platform/api/
 renovate.json
 .nwave/
 .config/dotnet-tools.json

@@ -69,9 +69,12 @@ export async function packPluginApi(outDir, { version = DEFAULT_VERSION } = {}) 
  *
  * What an entry takes from another entry stays an import, by package name. With a copy in each file,
  * a type such as `ClientId`, which is unique to its declaration, would differ between the entries.
+ *
+ * With `reportDir`, also writes a report of the public API of each entry there, `<entry>.api.md`.
  */
-export function rollUpDeclarations(outDir) {
+export function rollUpDeclarations(outDir, { reportDir } = {}) {
   mkdirSync(outDir, { recursive: true })
+  if (reportDir) mkdirSync(reportDir, { recursive: true })
   withWorkDirectory((work) => {
     const types = join(work, 'types')
     emitDeclarations(types)
@@ -86,7 +89,9 @@ export function rollUpDeclarations(outDir) {
       )
     })
 
-    for (const entry of CODE_ENTRIES) rollUpEntry(work, types, entry, resolve(outDir))
+    for (const entry of CODE_ENTRIES) {
+      rollUpEntry(work, types, entry, resolve(outDir), reportDir && resolve(reportDir))
+    }
   })
 }
 
@@ -107,7 +112,7 @@ function emitDeclarations(outDir) {
   }
 }
 
-function rollUpEntry(work, types, entry, outDir) {
+function rollUpEntry(work, types, entry, outDir, reportDir) {
   const config = ExtractorConfig.prepare({
     configObject: {
       projectFolder: work,
@@ -118,7 +123,14 @@ function rollUpEntry(work, types, entry, outDir) {
           include: [join(types, '**/*.d.ts')]
         }
       },
-      apiReport: { enabled: false },
+      apiReport: reportDir
+        ? {
+            enabled: true,
+            reportFileName: entry,
+            reportFolder: reportDir,
+            reportTempFolder: join(work, 'reports')
+          }
+        : { enabled: false },
       docModel: { enabled: false },
       tsdocMetadata: { enabled: false },
       dtsRollup: { enabled: true, untrimmedFilePath: join(outDir, `${entry}.d.ts`) },
@@ -128,7 +140,11 @@ function rollUpEntry(work, types, entry, outDir) {
         extractorMessageReporting: {
           default: { logLevel: ExtractorLogLevel.Error },
           // The package marks nothing as alpha, beta or public.
-          'ae-missing-release-tag': { logLevel: ExtractorLogLevel.None }
+          'ae-missing-release-tag': { logLevel: ExtractorLogLevel.None },
+          // Found only when there is a report. A missing comment is no reason to have no report.
+          'ae-undocumented': { logLevel: ExtractorLogLevel.None },
+          // Likewise, and the report then shows it.
+          'ae-forgotten-export': { logLevel: ExtractorLogLevel.Error, addToApiReportFile: true }
         },
         // The documentation comments are not written in strict TSDoc; `@since` is not part of it.
         tsdocMessageReporting: { default: { logLevel: ExtractorLogLevel.None } }
@@ -138,7 +154,8 @@ function rollUpEntry(work, types, entry, outDir) {
     packageJsonFullPath: join(platform, 'package.json')
   })
   const { succeeded } = Extractor.invoke(config, {
-    localBuild: false,
+    // Writes the report to its folder, instead of failing because it is not there yet.
+    localBuild: true,
     messageCallback: (message) => {
       // Progress, and notes on the version of the compiler.
       if (message.category === 'console') message.handled = true

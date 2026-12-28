@@ -30,7 +30,7 @@ jobs:
             Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
           }
 
-      # ESLint + Prettier (format check) + tsc + PSScriptAnalyzer.
+      # ESLint + Prettier (format check) + tsc + API reports + PSScriptAnalyzer.
       - name: Lint
         shell: pwsh
         run: ./build.ps1 -DoLint -SkipInstall

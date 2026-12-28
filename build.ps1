@@ -43,12 +43,13 @@ param(
     [Parameter(ParameterSetName = 'Test')]
     [switch]$SkipBuild,
 
-    # Which test tiers to run (see docs/testing.md). Defaults to all three.
+    # Which test tiers to run (see docs/testing.md). Defaults to all three. Packaged,
+    # the smoke test of the packaged app, is not part of All.
     [Parameter(ParameterSetName = 'Test')]
-    [ValidateSet('All', 'Unit', 'Component', 'System')]
+    [ValidateSet('All', 'Unit', 'Component', 'System', 'Packaged')]
     [string[]]$Kinds = @('All'),
 
-    # Only run tests whose title matches this regex (Playwright -g, System tier)
+    # Only run tests whose title matches this regex (Playwright -g, System and Packaged)
     [Parameter(ParameterSetName = 'Test')]
     [string]$TestFilter,
 
@@ -252,7 +253,108 @@ try
 
     function ShouldRunKind([string]$Kind)
     {
-        return ($Kinds -contains 'All') -or ($Kinds -contains $Kind);
+        # Packaged runs only when asked for by name, which keeps the default run fast.
+        return (($Kinds -contains 'All') -and ($Kind -ne 'Packaged')) -or ($Kinds -contains $Kind);
+    }
+
+    function RunPlaywright([string[]]$Arguments = @())
+    {
+        $a = @('playwright', 'test') + $Arguments;
+        if ($TestFilter)
+        {
+            $a += @('-g', $TestFilter);
+        }
+        if ($Headed)
+        {
+            $a += '--headed';
+        }
+        if ($ListTests)
+        {
+            $a += '--list';
+        }
+
+        RunCommand 'npx' $a;
+    }
+
+    # Sets an environment variable, or removes it when the value is $null. A .NET call
+    # would be given '' for $null, and so leave an empty variable behind.
+    function SetEnvironment([string]$Name, $Value)
+    {
+        if ($null -eq $Value)
+        {
+            Remove-Item "Env:$Name" -ErrorAction Ignore;
+        }
+        else
+        {
+            Set-Item "Env:$Name" $Value;
+        }
+    }
+
+    # Only warns when it fails, so as not to hide the outcome of what used the directory.
+    # Tries for some seconds: on Windows, a process that is still ending locks its files.
+    function RemoveTemporaryDirectory([string]$Path)
+    {
+        for ($attempt = 1; Test-Path $Path; $attempt++)
+        {
+            try
+            {
+                Remove-Item $Path -Recurse -Force;
+            }
+            catch
+            {
+                if ($attempt -ge 10)
+                {
+                    Write-Warning "Could not remove the temporary directory ${Path}: $_";
+                    return;
+                }
+                Start-Sleep -Milliseconds 500;
+            }
+        }
+    }
+
+    # Packages the app into a temporary directory and tests the packaged executable.
+    # The directory is outside the repository, so that the app cannot find a module
+    # in node_modules here that is missing from the package.
+    function RunPackagedTest()
+    {
+        $playwrightArguments = @('--config', 'tests/packaged/playwright.config.ts');
+        if ($ListTests)
+        {
+            RunPlaywright $playwrightArguments;
+            return;
+        }
+
+        # Without these, electron-builder signs with a certificate that it finds in
+        # the environment or in the keychain.
+        $signing = @{ CSC_IDENTITY_AUTO_DISCOVERY = 'false'; CSC_LINK = $null; WIN_CSC_LINK = $null };
+        $packageDir = Join-Path ([System.IO.Path]::GetTempPath()) "stoa-packaged-$([guid]::NewGuid())";
+        $saved = @{};
+        foreach ($name in @($signing.Keys) + 'STOA_PACKAGED_DIR')
+        {
+            $saved[$name] = [Environment]::GetEnvironmentVariable($name);
+        }
+        try
+        {
+            foreach ($name in $signing.Keys)
+            {
+                SetEnvironment $name $signing[$name];
+            }
+            $env:STOA_PACKAGED_DIR = $packageDir;
+
+            RunCommand 'npx' @(
+                'electron-builder', '--dir', '--publish', 'never',
+                '-c.mac.identity=null', "-c.directories.output=$packageDir"
+            ) -QuietOnSuccess:$Quiet;
+            RunPlaywright $playwrightArguments;
+        }
+        finally
+        {
+            foreach ($name in $saved.Keys)
+            {
+                SetEnvironment $name $saved[$name];
+            }
+            RemoveTemporaryDirectory $packageDir;
+        }
     }
 
     function RunTest()
@@ -281,21 +383,14 @@ try
             # before running, so the Gherkin is the executable source of truth.
             RunCommand 'npx' @('bddgen') -QuietOnSuccess:$Quiet;
 
-            $a = @('playwright', 'test');
-            if ($TestFilter)
-            {
-                $a += @('-g', $TestFilter);
-            }
-            if ($Headed)
-            {
-                $a += '--headed';
-            }
-            if ($ListTests)
-            {
-                $a += '--list';
-            }
+            RunPlaywright;
+        }
 
-            RunCommand 'npx' $a;
+        # Not a tier: a smoke test of the packaged app, unsigned.
+        if (ShouldRunKind 'Packaged')
+        {
+            WriteHeader 'Testing — Packaged (electron-builder, unsigned)' -ForegroundColor Cyan;
+            RunPackagedTest;
         }
     }
 
@@ -371,8 +466,8 @@ try
         'Test'
         {
             RunInstall -OnlyIfNotAlreadyInstalled
-            # Only the System tier needs the built Electron app.
-            if (ShouldRunKind 'System')
+            # Only the System tier and the packaged app need the built Electron app.
+            if ((ShouldRunKind 'System') -or (ShouldRunKind 'Packaged'))
             {
                 RunBuild
             }

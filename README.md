@@ -44,7 +44,8 @@ Three tiers (full strategy: [`docs/testing.md`](docs/testing.md)):
   under `docs/features/**/acceptance/`).
 
 `./build.ps1 -DoTest` runs all three; `-Kinds Unit|Component|System|All` selects a
-subset.
+subset. `-Kinds Packaged`, which is not part of `All`, packages the app unsigned and
+runs a smoke test against the packaged executable; CI runs it too.
 
 ## Development
 
@@ -64,6 +65,7 @@ gated.
 ./build.ps1 -DoTest -SkipBuild      # run tests against the existing build
 ./build.ps1 -DoTest -TestFilter ... # only tests matching a regex
 ./build.ps1 -DoTest -ListTests      # list matching tests without running
+./build.ps1 -DoTest -Kinds Packaged # package the app (unsigned) and smoke-test it
 ./build.ps1 -DoStorybook            # serve the component showcase (browser)
 ./build.ps1 -DoStorybook -Static    # build the static showcase site
 ```

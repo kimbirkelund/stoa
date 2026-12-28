@@ -5,6 +5,7 @@ import type { ChildProcess } from 'child_process'
 import { mkdtempSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
+import { isolatedEnv } from '../support/isolatedEnv'
 
 // Shared per-scenario state ("world"). Steps stash the launched app and its
 // window here so later steps can act on them. Each scenario gets its own
@@ -49,15 +50,7 @@ export async function launchApp(
     try {
       return await electron.launch({
         args: ['-r', keepLog, entry, `--user-data-dir=${world.userDataDir}`, ...args],
-        // Point workspace storage at the scenario's throwaway dir so tests never
-        // touch the real ~/.config/stoa. The XDG dirs keep a PowerShell started in the app away from
-        // the user's profile and command history (macOS and Linux).
-        env: {
-          ...process.env,
-          STOA_CONFIG_DIR: world.userDataDir,
-          XDG_CONFIG_HOME: join(world.userDataDir, 'xdg-config'),
-          XDG_DATA_HOME: join(world.userDataDir, 'xdg-data')
-        }
+        env: isolatedEnv(world.userDataDir)
       })
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)

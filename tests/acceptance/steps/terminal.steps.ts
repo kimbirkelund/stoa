@@ -1,4 +1,12 @@
 import { expect, type Page } from '@playwright/test'
+import {
+  enterLine,
+  enterTerminal,
+  expectPrompt,
+  inTwoParts,
+  screenRows,
+  SLOW
+} from '../../support/terminalScreen'
 import { Given, When, Then, isRunning, type ShellWorld } from '../fixtures'
 
 // Step definitions for the Terminal acceptance features
@@ -7,10 +15,6 @@ import { Given, When, Then, isRunning, type ShellWorld } from '../fixtures'
 // terminal section, at the end, use the real keyboard and read the screen.
 
 const SESSION = 'session'
-
-// Starting a shell can be slow on a busy machine, and ending a process that
-// ignores the hang-up takes the grace period of 2 seconds.
-const SLOW = { timeout: 20_000 }
 
 type SessionLog = { output: string; exitCode: number | null }
 type LoggedWindow = Window & { sessionLog: SessionLog }
@@ -57,12 +61,6 @@ async function startSession(world: ShellWorld, command: string, args: string[]):
   const pid = /pid=(\d+);/
   await expect.poll(() => outputOf(page), SLOW).toMatch(pid)
   world.sessionPid = Number(pid.exec(await outputOf(page))![1])
-}
-
-// A PowerShell expression for the text, in two parts, so that the echo of the
-// command does not contain the text.
-function inTwoParts(text: string): string {
-  return `'${text.slice(0, 4)}' + '${text.slice(4)}'`
 }
 
 async function typeLine(page: Page, line: string): Promise<void> {
@@ -170,41 +168,6 @@ Then('the application exits normally', async ({ shell }) => {
 const terminalSection = (page: Page) =>
   page.getByRole('region').filter({ has: page.locator('.xterm') })
 
-/** The rows of the terminal's screen, without trailing spaces. */
-const screenRows = (page: Page): Promise<string[]> =>
-  page
-    .locator('.xterm-rows > div')
-    .evaluateAll((rows) =>
-      rows.map((row) => (row.textContent ?? '').replaceAll('\u00a0', ' ').trimEnd())
-    )
-
-// What stands after the last prompt, without spaces; empty until the shell has coloured some of it.
-const lineBeingEdited = (page: Page): Promise<string> =>
-  page.locator('.xterm-rows > div').evaluateAll((rows) => {
-    const start = rows.map((row) => /^PS .*>/.test(row.textContent ?? '')).lastIndexOf(true)
-    const edited = start < 0 ? [] : rows.slice(start)
-    if (!edited.some((row) => row.querySelector('[class*="xterm-fg-"]'))) return ''
-    const text = edited.map((row) => row.textContent ?? '').join('')
-    return text.replace(/^PS .*?>/, '').replace(/\s/g, '')
-  })
-
-// Types a line and enters it once the shell has taken it. Between showing its prompt and reading a
-// line, PowerShell leaves the keyboard to the pseudo-terminal, which echoes what is typed but turns
-// Enter into another key. The shell's own echo is told by its colours: it colours the command.
-async function enterLine(page: Page, line: string): Promise<void> {
-  await page.keyboard.type(line)
-  // A long line is wrapped, so compare without spaces. The pseudo-terminal's echo of what came too early
-  // can stand before the line; the shell has read that too, so the line it runs is right.
-  const packed = line.replace(/\s/g, '')
-  await expect.poll(async () => (await lineBeingEdited(page)).endsWith(packed), SLOW).toBe(true)
-  await page.keyboard.press('Enter')
-}
-
-const expectPrompt = (page: Page): Promise<void> =>
-  expect
-    .poll(async () => (await screenRows(page)).filter((row) => row !== '').at(-1), SLOW)
-    .toMatch(/^PS .*>$/)
-
 When('the user adds a terminal section', async ({ shell }) => {
   await shell.window!.getByRole('button', { name: 'Add terminal' }).click()
 })
@@ -214,16 +177,7 @@ Then('the terminal shows a prompt', async ({ shell }) => {
 })
 
 When('the user goes to the terminal and turns off its command history', async ({ shell }) => {
-  const page = shell.window!
-  await page.locator('.xterm-screen').click()
-  // PowerShell saves a line before it runs it, except one that looks like it holds a secret, which the
-  // comment makes this one do. Without it this very line would end up in the user's history on Windows,
-  // where the shell is not kept away from it (see launchApp).
-  await enterLine(
-    page,
-    'Set-PSReadLineOption -HistorySaveStyle SaveNothing -PredictionSource None # token'
-  )
-  await expectPrompt(page)
+  await enterTerminal(shell.window!)
 })
 
 When('the user types {string} into the terminal', async ({ shell }, line: string) => {

@@ -2,7 +2,7 @@
 import { existsSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
-import { buildPlugin, MANIFEST_FILE, readManifest } from './build-plugin.mjs'
+import { buildPlugin, MANIFEST_FILE, readManifest } from '../platform/tools/build-plugin.mjs'
 
 const source = fileURLToPath(new URL('../plugins', import.meta.url))
 const output = fileURLToPath(new URL('../out/plugins', import.meta.url))

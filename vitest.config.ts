@@ -17,7 +17,10 @@ export default defineConfig({
         test: {
           name: 'unit',
           environment: 'node',
-          include: ['{src,platform/src,plugins/*/src}/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs'],
+          include: [
+            '{src,platform/src,plugins/*/src}/**/*.test.{ts,tsx}',
+            '{scripts,platform/tools}/**/*.test.mjs'
+          ],
           exclude: ['**/node_modules/**', 'storybook-static/**']
         }
       },

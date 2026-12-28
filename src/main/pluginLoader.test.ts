@@ -1,6 +1,7 @@
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { MainPlugin } from '@stoa/plugin-api/main'
+import { PLUGIN_API_VERSION } from '@stoa/plugin-api/shared'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { PLUGIN_LOAD_TIMEOUT_MS } from '../shared/pluginTimeout'
 import { activateMainHalves, loadPlugins, type LoaderSystem } from './pluginLoader'
@@ -13,7 +14,7 @@ const manifest = (id: string, fields: object = {}): Record<string, unknown> => (
   id,
   name: id,
   version: '1.0.0',
-  apiVersion: 1,
+  apiVersion: '1.0',
   renderer: 'renderer.js',
   ...fields
 })
@@ -144,7 +145,11 @@ describe('loadPlugins', () => {
     ['cannot be read', failure('EACCES'), 'EACCES'],
     ['is not JSON', '{', 'JSON'],
     ['is not valid', manifest('Bad Id'), '"id"'],
-    ['has an unsupported apiVersion (RPL-41)', manifest('bad', { apiVersion: 99 }), '99']
+    [
+      'has an apiVersion the host does not serve (RPL-53)',
+      manifest('bad', { apiVersion: '99.0' }),
+      `99.0 is not supported; the plugin API here is ${PLUGIN_API_VERSION}`
+    ]
   ])('skips and logs a plugin whose manifest %s (RPL-40)', async (_what, content, reason) => {
     const plugins = await loadPlugins(
       [{ path: named }],

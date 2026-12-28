@@ -9,7 +9,7 @@ const manifest = (id: string, fields: Partial<PluginManifest> = {}): PluginManif
   id,
   name: id,
   version: '1.0.0',
-  apiVersion: 1,
+  apiVersion: '1.0',
   renderer: 'renderer.js',
   ...fields
 })

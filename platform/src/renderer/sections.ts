@@ -1,4 +1,8 @@
-/** What the host gives a section's content to act on its section. */
+/**
+ * What the host gives a section's content to act on its section.
+ *
+ * @since 1.0
+ */
 export interface SectionContext {
   /** Removes the section, as when the user closes it. The host then disposes the content. */
   remove: () => void
@@ -11,6 +15,8 @@ export interface SectionContext {
  *
  * Content is made of plain DOM, so it can use any framework, or none. `@stoa/plugin-api/react` has a
  * helper that makes it from React.
+ *
+ * @since 1.0
  */
 export interface SectionContent {
   /**
@@ -31,7 +37,11 @@ export interface SectionContent {
   dispose(): void
 }
 
-/** A kind of section that the user can add, and the factory of the content of its sections. */
+/**
+ * A kind of section that the user can add, and the factory of the content of its sections.
+ *
+ * @since 1.0
+ */
 export interface SectionType {
   /** Identifies the type, and must be unique among the types of all plugins. */
   id: string

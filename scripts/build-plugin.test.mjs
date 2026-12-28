@@ -15,7 +15,7 @@ import { pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { buildPlugin } from './build-plugin.mjs'
 
-const manifest = { id: 'sample', name: 'Sample', version: '1.0.0', apiVersion: 1 }
+const manifest = { id: 'sample', name: 'Sample', version: '1.0.0', apiVersion: '1.0' }
 
 let directory
 let source

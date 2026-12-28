@@ -6,12 +6,16 @@ declare const clientIdBrand: unique symbol
  * event goes to.
  *
  * Opaque: the host makes it. Compare it and use it as a key, but read nothing into its value.
+ *
+ * @since 1.0
  */
 export type ClientId = string & { readonly [clientIdBrand]: 'ClientId' }
 
 /**
  * Names a call or an event between the two halves of a plugin. The plugin chooses its names freely:
  * they are private to it and cannot clash with those of another plugin.
+ *
+ * @since 1.0
  */
 export type PluginMessageName = string
 
@@ -23,5 +27,7 @@ export type PluginMessageName = string
  * `invoke` rejects, `send` and `emit` throw.
  *
  * Typed `unknown` because they come from another process: check them before use.
+ *
+ * @since 1.0
  */
 export type PluginMessageArgs = unknown[]

@@ -1,5 +1,13 @@
-/** The version of the plugin contract this package describes; what `apiVersion` is checked against. */
-export const PLUGIN_API_VERSION = 1
+// With its extension and type, because Node also runs this file as it is.
+import versionFile from '../../version.json' with { type: 'json' }
+
+/**
+ * The version of the plugin contract this package describes, as `major.minor`; what `apiVersion` is
+ * checked against. An addition to the contract raises the minor, a breaking change the major.
+ *
+ * @since 1.0
+ */
+export const PLUGIN_API_VERSION: string = versionFile.version.replace(/^(\d+\.\d+).*$/, '$1')
 
 /**
  * What a plugin says about itself, in a file named `stoa-plugin.json` at the plugin's root. The host
@@ -7,6 +15,8 @@ export const PLUGIN_API_VERSION = 1
  *
  * A plugin has up to two halves: a renderer half, which contributes what the user sees, and a main
  * half, which has full Node access. It must have at least one of them.
+ *
+ * @since 1.0
  */
 export interface PluginManifest {
   /**
@@ -18,8 +28,11 @@ export interface PluginManifest {
   name: string
   /** The plugin's own version, as a semantic version such as `1.2.3` or `1.2.3-beta.1`. */
   version: string
-  /** The version of the plugin contract the plugin is written for; see `PLUGIN_API_VERSION`. */
-  apiVersion: number
+  /**
+   * The lowest version of the plugin contract the plugin needs, as `major.minor`, such as `1.2`. The
+   * host must provide the same major, and that minor or a higher one; see `PLUGIN_API_VERSION`.
+   */
+  apiVersion: string
   /**
    * The entry module of the main half, whose default export is a `MainPlugin`. A path to a
    * file, relative to the plugin's root, with forward slashes and without `..` segments. Leave it
@@ -38,6 +51,7 @@ export interface PluginManifest {
   stylesheet?: string
 }
 
+const API_VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 const ID_PATTERN = /^[a-z][a-z0-9-]*$/
 // The pattern semver.org suggests.
 const VERSION_PATTERN =
@@ -48,8 +62,10 @@ const VERSION_PATTERN =
  * Fields the contract does not define are left out of the result.
  *
  * Throws an `Error` that names the offending field when a field is missing or malformed, when the
- * host does not support the `apiVersion`, and when the manifest has neither a `main` nor a
+ * plugin API here does not provide the `apiVersion`, and when the manifest has neither a `main` nor a
  * `renderer`.
+ *
+ * @since 1.0
  */
 export function parseManifest(data: unknown): PluginManifest {
   if (typeof data !== 'object' || data === null || Array.isArray(data)) {
@@ -59,13 +75,13 @@ export function parseManifest(data: unknown): PluginManifest {
 
   // First, because another version of the contract may define the other fields differently.
   const apiVersion = fields.apiVersion
-  if (typeof apiVersion !== 'number' || !Number.isInteger(apiVersion) || apiVersion < 1) {
-    throw invalid('apiVersion', 'must be a positive integer')
+  if (typeof apiVersion !== 'string' || !API_VERSION_PATTERN.test(apiVersion)) {
+    throw invalid('apiVersion', 'must be a string of the form "major.minor", such as "1.0"')
   }
-  if (apiVersion !== PLUGIN_API_VERSION) {
+  if (!providesApiVersion(PLUGIN_API_VERSION, apiVersion)) {
     throw invalid(
       'apiVersion',
-      `${apiVersion} is not supported; this host supports ${PLUGIN_API_VERSION}`
+      `${apiVersion} is not supported; the plugin API here is ${PLUGIN_API_VERSION}`
     )
   }
 
@@ -96,6 +112,16 @@ export function parseManifest(data: unknown): PluginManifest {
     ...(renderer !== undefined && { renderer }),
     ...(stylesheet !== undefined && { stylesheet })
   }
+}
+
+/**
+ * Whether a host whose contract is at version `provided` can serve a plugin that needs at least
+ * `required`. Both are of the form `major.minor`.
+ */
+export function providesApiVersion(provided: string, required: string): boolean {
+  const [providedMajor, providedMinor] = provided.split('.').map(Number)
+  const [requiredMajor, requiredMinor] = required.split('.').map(Number)
+  return requiredMajor === providedMajor && requiredMinor <= providedMinor
 }
 
 /** The path in `field`, or undefined when the manifest does not have that field. */

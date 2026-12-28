@@ -32,13 +32,9 @@ export class PluginRouter {
 
   constructor(private readonly sendEvent: SendEvent) {}
 
-  // Throws at the first plugin that cannot be activated, such as one whose id is
-  // in use (RPL-23). Those before it stay active; those after it are not reached.
-  activate(plugins: readonly MainPlugin[]): void {
-    for (const plugin of plugins) this.activateOne(plugin)
-  }
-
-  private activateOne(plugin: MainPlugin): void {
+  // Throws when the plugin cannot be activated, such as when its id is in use
+  // (RPL-23). It then gets no calls, and the other plugins are not affected.
+  activate(plugin: MainPlugin): void {
     const { id } = plugin
     if (this.plugins.has(id)) throw new Error(`The plugin id "${id}" is already in use.`)
 

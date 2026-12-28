@@ -16,7 +16,7 @@ const reactFiles = [
 // Import boundaries between the app, the platform and the plugins; see docs/architecture.md. When
 // several blocks configure a rule for the same file, the last one replaces the others, so each file
 // must match only one of the boundary blocks below.
-const compositionFiles = ['src/main/builtinPlugins.ts', 'src/renderer/src/builtinPlugins.ts']
+const compositionFiles = ['src/renderer/src/builtinPlugins.ts']
 
 const leavesPackage = {
   regex: String.raw`^(?:\./)?\.\./(?:.*/)?(?:src|plugins|platform)/`,

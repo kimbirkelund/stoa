@@ -17,7 +17,7 @@ function plugin(
 function route(...plugins: MainPlugin[]) {
   const sendEvent = vi.fn<SendEvent>()
   const router = new PluginRouter(sendEvent)
-  router.activate(plugins)
+  for (const plugin of plugins) router.activate(plugin)
   return { router, sendEvent }
 }
 
@@ -34,7 +34,7 @@ describe('activate', () => {
     const first = vi.fn()
     const second = vi.fn()
     const { router } = route(plugin('one', first))
-    expect(() => router.activate([plugin('one', second)])).toThrow('"one"')
+    expect(() => router.activate(plugin('one', second))).toThrow('"one"')
     expect(() => route(plugin('two'), plugin('two'))).toThrow('"two"')
     expect(first).toHaveBeenCalledOnce()
     expect(second).not.toHaveBeenCalled()
@@ -47,22 +47,21 @@ describe('activate', () => {
       host.handle('x', handler)
       throw new Error('broken')
     })
-    expect(() => router.activate([failing])).toThrow('broken')
+    expect(() => router.activate(failing)).toThrow('broken')
     await expect(router.invoke(a, 'one', 'x', [])).rejects.toThrow('"one"')
     expect(handler).not.toHaveBeenCalled()
   })
 
-  it('stops at the first plugin that cannot be activated', () => {
-    const { router } = route()
-    const [before, after] = [vi.fn(), vi.fn()]
+  it('keeps the other plugins working when one cannot be activated (RPL-44)', async () => {
+    const answering = (id: string) => plugin(id, (host) => host.handle('x', () => id))
+    const { router } = route(answering('before'))
     const failing = plugin('failing', () => {
       throw new Error('broken')
     })
-    expect(() =>
-      router.activate([plugin('before', before), failing, plugin('after', after)])
-    ).toThrow('broken')
-    expect(before).toHaveBeenCalledOnce()
-    expect(after).not.toHaveBeenCalled()
+    expect(() => router.activate(failing)).toThrow('broken')
+    router.activate(answering('after'))
+    await expect(router.invoke(a, 'before', 'x', [])).resolves.toBe('before')
+    await expect(router.invoke(a, 'after', 'x', [])).resolves.toBe('after')
   })
 
   it('refuses a second handler or listener for a name, but lets one of each share it (RPL-24)', () => {

@@ -1,13 +1,18 @@
 import { app, BrowserWindow, ipcMain, type WebContents } from 'electron'
+import { readdir, readFile } from 'fs/promises'
 import { join } from 'path'
 import { WORKSPACE_CHANNELS } from '../shared/api'
 import type { ClientId } from '@stoa/plugin-api/shared'
-import { checkedHalves } from '../shared/builtinPlugin'
 import { PLUGIN_CHANNELS, parsePluginCall, toReply } from '../shared/pluginIpc'
 import type { Workspace } from '../shared/workspace'
 import { listWorkspaceNames, createWorkspace, readWorkspace } from './workspaces'
-import { workspaceNameFromArgv } from './cli'
-import { builtinPlugins } from './builtinPlugins'
+import { pluginDirsFromArgv, workspaceNameFromArgv } from './cli'
+import {
+  activateMainHalves,
+  loadPlugins,
+  type LoadedPlugin,
+  type PluginsDirectory
+} from './pluginLoader'
 import { PluginRouter } from './pluginRouter'
 import { QuitHold } from './quitHold'
 
@@ -35,7 +40,28 @@ const pluginClients = new Map<ClientId, WebContents>()
 const pluginRouter = new PluginRouter((client, pluginId, name, args) =>
   pluginClients.get(client)?.send(PLUGIN_CHANNELS.event, pluginId, name, args)
 )
-pluginRouter.activate(checkedHalves(builtinPlugins))
+
+// RPL-31, RPL-32. In order of precedence: built-in plugins win from others (RPL-42, RPL-43).
+function pluginsDirectories(): PluginsDirectory[] {
+  return [
+    // Packaged, the built-in plugins are beside the asar (see electron-builder.yml).
+    {
+      path: app.isPackaged ? join(process.resourcesPath, 'plugins') : join(__dirname, '../plugins')
+    },
+    { path: join(app.getPath('userData'), 'plugins'), mayBeMissing: true },
+    ...pluginDirsFromArgv(process.argv).map((path) => ({ path }))
+  ]
+}
+
+/** Loads every plugin and activates its main half. Returns the plugins for which both succeeded. */
+async function startPlugins(): Promise<LoadedPlugin[]> {
+  const found = await loadPlugins(pluginsDirectories(), {
+    readDirectory: (path) => readdir(path),
+    readFile: (path) => readFile(path, 'utf8'),
+    importModule: (url) => import(/* @vite-ignore */ url)
+  })
+  return activateMainHalves(found, (main) => pluginRouter.activate(main))
+}
 
 function pluginClientId(contents: WebContents): ClientId {
   return String(contents.id) as ClientId
@@ -93,7 +119,10 @@ function createWindow(): void {
   }
 }
 
-void app.whenReady().then(() => {
+void app.whenReady().then(async () => {
+  // RPL-37: before the first window, so that no message from it finds a plugin missing.
+  await startPlugins()
+
   createWindow()
 
   app.on('activate', () => {

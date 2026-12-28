@@ -77,6 +77,9 @@ A rejected plugin never stops the app.
 - **RPL-44 (unwanted) — Main half fails.** If a main half cannot be imported or activated, including
   through RPL-23 and RPL-28, then the host shall skip the whole plugin, log the error with the
   plugin's directory and load the other plugins.
+- **RPL-47 (unwanted) — Main half takes too long to import.** If the import of a main half has not
+  finished within 10 seconds, then the host shall treat that main half as one that cannot be imported
+  (RPL-44).
 - **RPL-45 (unwanted) — Renderer half fails.** If a renderer half cannot be imported or activated,
   including through RPL-23, or the stylesheet that its manifest names cannot be loaded, then the host
   shall skip the plugin in the window, offering none of its section types, log the error with the

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { workspaceNameFromArgv } from './cli'
+import { pluginDirsFromArgv, workspaceNameFromArgv } from './cli'
 
 // RWS-1: the workspace name comes from a `--workspace=<name>` argument. Parsing
 // is pure so it can be unit-tested without launching Electron.
@@ -24,5 +24,24 @@ describe('workspaceNameFromArgv', () => {
 
   it('returns the first when given more than one', () => {
     expect(workspaceNameFromArgv(['--workspace=a', '--workspace=b'])).toBe('a')
+  })
+})
+
+// RPL-32
+describe('pluginDirsFromArgv', () => {
+  it('returns the paths of both forms, in order', () => {
+    expect(
+      pluginDirsFromArgv(['electron', 'entry.js', '--plugin-dir', '/b', '--x', '--plugin-dir=a=1'])
+    ).toEqual(['/b', 'a=1'])
+  })
+
+  it('returns none when no plugin directory is named', () => {
+    expect(pluginDirsFromArgv(['electron', 'entry.js', '--workspace=work'])).toEqual([])
+  })
+
+  it('ignores an argument without a path', () => {
+    expect(
+      pluginDirsFromArgv(['--plugin-dir=', '--plugin-dir', '--workspace=work', '--plugin-dir'])
+    ).toEqual([])
   })
 })

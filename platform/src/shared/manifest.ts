@@ -31,6 +31,11 @@ export interface PluginManifest {
    * of path as `main`. Leave it out when the plugin has no renderer half.
    */
   renderer?: string
+  /**
+   * The stylesheet of the renderer half, which the host applies before it activates that half. The
+   * same kind of path as `main`. Leave it out when the plugin has no styles of its own.
+   */
+  stylesheet?: string
 }
 
 const ID_PATTERN = /^[a-z][a-z0-9-]*$/
@@ -75,8 +80,9 @@ export function parseManifest(data: unknown): PluginManifest {
     throw invalid('version', 'must be a semantic version such as 1.2.3')
   }
 
-  const main = parseEntry(fields, 'main')
-  const renderer = parseEntry(fields, 'renderer')
+  const main = parsePath(fields, 'main')
+  const renderer = parsePath(fields, 'renderer')
+  const stylesheet = parsePath(fields, 'stylesheet')
   if (main === undefined && renderer === undefined) {
     throw new Error('Plugin manifest must have "main", "renderer" or both.')
   }
@@ -87,24 +93,25 @@ export function parseManifest(data: unknown): PluginManifest {
     version,
     apiVersion,
     ...(main !== undefined && { main }),
-    ...(renderer !== undefined && { renderer })
+    ...(renderer !== undefined && { renderer }),
+    ...(stylesheet !== undefined && { stylesheet })
   }
 }
 
-/** The entry path in `field`, or undefined when the plugin does not have that half. */
-function parseEntry(
+/** The path in `field`, or undefined when the manifest does not have that field. */
+function parsePath(
   fields: Record<string, unknown>,
-  field: 'main' | 'renderer'
+  field: 'main' | 'renderer' | 'stylesheet'
 ): string | undefined {
-  const entry = fields[field]
-  if (entry === undefined) return undefined
-  if (typeof entry !== 'string' || !isFileInsidePlugin(entry)) {
+  const path = fields[field]
+  if (path === undefined) return undefined
+  if (typeof path !== 'string' || !isFileInsidePlugin(path)) {
     throw invalid(
       field,
       "must be the path of a file relative to the plugin's root, with forward slashes and no '..'"
     )
   }
-  return entry
+  return path
 }
 
 function isFileInsidePlugin(path: string): boolean {

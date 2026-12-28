@@ -9,7 +9,17 @@ directories:
 # package.json are bundled automatically by electron-builder.
 files:
   - out/**/*
+  - '!out/plugins/**'
   - '!**/*.map'
+
+# The built-in plugins go beside the asar, since native modules cannot load from
+# inside it.
+extraResources:
+  - from: out/plugins
+    to: plugins
+    filter:
+      - '**/*'
+      - '!**/*.pdb'
 
 mac:
   category: public.app-category.developer-tools

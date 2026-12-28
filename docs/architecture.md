@@ -33,7 +33,7 @@ The platform defines the contract. It imports no Electron, and React only in the
 
 | Export                      | Holds                                                                                                                        |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `@stoa/plugin-api/shared`   | `PluginManifest` and its validator, `ClientId`, the types of names and arguments                                             |
+| `@stoa/plugin-api/shared`   | `PluginManifest`, its validator and `PLUGIN_API_VERSION`; `ClientId`, names and arguments                                    |
 | `@stoa/plugin-api/renderer` | `RendererPlugin`, `RendererHost`, `RendererContribution`, `PluginChannel`, `SectionType`, `SectionContext`, `SectionContent` |
 | `@stoa/plugin-api/main`     | `MainPlugin`, `MainHost`, `MainContribution`                                                                                 |
 | `@stoa/plugin-api/react`    | Optional helper that makes section content from a React render function                                                      |
@@ -58,8 +58,9 @@ The app serves it:
 
 ### Loading
 
-A plugin is loaded from its built files. `scripts/build-plugin.mjs` builds one from a plugin's source,
-for the built-in plugins as for a third party's: one bundle per half, the stylesheet, a manifest that
+A plugin is loaded from its built files. The build command, `platform/tools/build-plugin.mjs`, which the
+packed platform ships as `stoa-build-plugin`, builds one from a plugin's source, for the built-in
+plugins as for a third party's: one bundle per half, the stylesheet, a manifest that
 names them and the native packages the main half needs. The built-in plugins are built into
 `out/plugins/<id>/` and shipped outside the app's archive.
 
@@ -159,10 +160,40 @@ The platform also has `src/react/`, the React helper, and `src/testing/`, the lo
 The app is split the same way, with `src/preload/` as well. Tests and stories sit beside the modules
 they cover (see [Testing strategy](testing.md)).
 
-Packages expose their TypeScript source through `exports` in their `package.json`. The platform is
-not built on its own: the root package lists it under `devDependencies`, and it is bundled into the
-app and into each plugin. The root package does not depend on the plugin packages, which are workspace
-members that are built on their own.
+Packages expose their TypeScript source through `exports` in their `package.json`. Inside the
+repository the platform is used as that source: the root package lists it under `devDependencies`, and
+it is bundled into the app and into each plugin. The root package does not depend on the plugin
+packages, which are workspace members that are built on their own.
+
+The platform also has `tools/`, which holds the build command.
+
+## Packing the platform
+
+A third party installs the platform as a tarball, which `scripts/pack-plugin-api.mjs` writes to
+`out/plugin-api/`. It holds one JavaScript bundle and one rolled-up declaration file per code entry,
+`theme.css` and the build command, with a `package.json` whose `exports` name the built files. Packing
+does not publish it.
+
+The public surface of each code entry is recorded in a committed report,
+`platform/api/<entry>.api.md`. `./build.ps1 -DoLint` fails when a report is stale, and
+`./build.ps1 -DoLint -Fix` rewrites it.
+
+## Versions
+
+Nerdbank.GitVersioning reads two version files:
+
+| File                    | Versions                                   | Release tag             |
+| ----------------------- | ------------------------------------------ | ----------------------- |
+| `version.json`          | The app and the built-in plugins           | `releases/v{version}`   |
+| `platform/version.json` | `@stoa/plugin-api` and the plugin contract | `plugin-api/v{version}` |
+
+`platform/version.json` counts only changes under `platform/`. Its major and minor are the API version
+(`PLUGIN_API_VERSION`), which is read from the file, so it needs no nbgv run. Version `1.2` yields
+packages `1.2.<height>`, so `@stoa/plugin-api` 1.2.x provides API 1.2.
+
+The committed `package.json` of the platform stays at `0.0.0`; only the packed copy is stamped, with the
+version given to the pack script, or `0.0.0-dev` without one. A release of the app stamps the app
+version into the manifests of the built-in plugins.
 
 ## Dependency rules
 

@@ -7,7 +7,8 @@ const valid = {
   version: '1.2.3',
   apiVersion: PLUGIN_API_VERSION,
   main: 'dist/main.js',
-  renderer: './dist/renderer.js'
+  renderer: './dist/renderer.js',
+  stylesheet: 'dist/renderer.css'
 }
 
 /** The valid manifest without one of its fields. */
@@ -20,10 +21,10 @@ describe('parseManifest', () => {
     expect(parseManifest(valid)).toEqual(valid)
   })
 
-  it.each(['main', 'renderer'] as const)('accepts a manifest without %s', (half) => {
-    const manifest = parseManifest(without(half))
-    expect(manifest).toEqual(without(half))
-    expect(manifest).not.toHaveProperty(half)
+  it.each(['main', 'renderer', 'stylesheet'] as const)('accepts a manifest without %s', (field) => {
+    const manifest = parseManifest(without(field))
+    expect(manifest).toEqual(without(field))
+    expect(manifest).not.toHaveProperty(field)
   })
 
   it('leaves out fields it does not know', () => {
@@ -73,7 +74,9 @@ describe('parseManifest', () => {
     ['main', 'dist/'],
     ['main', 'dist/.'],
     ['renderer', ''],
-    ['renderer', '../renderer.js']
+    ['renderer', '../renderer.js'],
+    ['stylesheet', ''],
+    ['stylesheet', '../renderer.css']
   ])('rejects a malformed %s: %j', (field, value) => {
     expect(() => parseManifest({ ...valid, [field]: value })).toThrow(`"${field}"`)
   })

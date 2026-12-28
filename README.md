@@ -58,7 +58,7 @@ gated.
 
 ```pwsh
 ./build.ps1 -DoInstall              # install deps + ensure Electron binary
-./build.ps1 -DoBuild                # electron-vite build → out/
+./build.ps1 -DoBuild                # app → out/, each plugin → out/plugins/<id>/
 ./build.ps1 -DoRun                  # run the app in development
 ./build.ps1 -DoTest                 # build + Playwright acceptance tests
 ./build.ps1 -DoTest -SkipBuild      # run tests against the existing build

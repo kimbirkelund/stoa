@@ -4,7 +4,7 @@ param(
     [Parameter(ParameterSetName = 'Install', Position = 0)]
     [switch]$DoInstall,
 
-    # Build the app (electron-vite build)
+    # Build the app and its built-in plugins (npm run build)
     [Parameter(ParameterSetName = 'Build', Position = 0)]
     [switch]$DoBuild,
 
@@ -246,7 +246,7 @@ try
             return;
         }
 
-        WriteHeader 'Building (electron-vite build)' -ForegroundColor Cyan;
+        WriteHeader 'Building (npm run build)' -ForegroundColor Cyan;
         RunCommand 'npm' @('run', 'build') -QuietOnSuccess:$Quiet;
     }
 

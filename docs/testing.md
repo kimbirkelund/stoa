@@ -9,9 +9,12 @@ so it can be unit-tested rather than only exercised end-to-end.
 
 | Tier          | Tool                                                                                                           | Environment                 | Owns                                                                            | Lives in                                                               |
 | ------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| **Unit**      | [vitest](https://vitest.dev)                                                                                   | node, fast                  | Pure logic — no DOM, no Electron                                                | `*.test.ts(x)` colocated beside the module                             |
+| **Unit**      | [vitest](https://vitest.dev)                                                                                   | node, fast                  | Pure logic — no DOM, no Electron                                                | `*.test.ts(x)` colocated beside the module; `scripts/**/*.test.mjs`    |
 | **Component** | Storybook + [`@storybook/addon-vitest`](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon) | headless browser (Chromium) | A component in isolation: rendering, interactions, the props/callbacks contract | `*.stories.tsx` colocated beside the component                         |
 | **System**    | [playwright-bdd](https://github.com/vitalets/playwright-bdd)                                                   | real Electron app           | End-to-end behavior with real effects (disk, IPC, windows)                      | `docs/features/**/acceptance/*.feature` + steps in `tests/acceptance/` |
+
+The unit tier also runs the tests of the build scripts, `scripts/**/*.test.mjs`, which do real Vite
+builds and so take longer than the other unit tests.
 
 ## The boundary, in one line
 

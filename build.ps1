@@ -16,11 +16,12 @@ param(
     [Parameter(ParameterSetName = 'Run', Position = 0)]
     [switch]$DoRun,
 
-    # Lint and format-check (ESLint + Prettier + tsc)
+    # Lint and format-check (ESLint + Prettier + tsc + API reports)
     [Parameter(ParameterSetName = 'Lint', Position = 0)]
     [switch]$DoLint,
 
-    # With -DoLint: auto-fix lint and formatting issues instead of just checking
+    # With -DoLint: auto-fix lint and formatting issues and rewrite the API reports,
+    # instead of just checking
     [Parameter(ParameterSetName = 'Lint')]
     [switch]$Fix,
 
@@ -418,9 +419,10 @@ try
     {
         if ($Fix)
         {
-            WriteHeader 'Linting (ESLint + Prettier + PSScriptAnalyzer, auto-fix)' -ForegroundColor Cyan;
+            WriteHeader 'Linting (ESLint + Prettier + API reports + PSScriptAnalyzer, auto-fix)' -ForegroundColor Cyan;
             RunCommand 'npm' @('run', 'lint:fix') -QuietOnSuccess:$Quiet;
             RunCommand 'npm' @('run', 'format') -QuietOnSuccess:$Quiet;
+            RunCommand 'npm' @('run', 'lint:api:fix') -QuietOnSuccess:$Quiet;
             $psFiles = Get-ChildItem -Path . -Filter '*.ps1' -Recurse |
                 Where-Object FullName -NotLike '*/node_modules/*';
             if ($psFiles)
@@ -430,10 +432,11 @@ try
         }
         else
         {
-            WriteHeader 'Linting (ESLint + Prettier + tsc + PSScriptAnalyzer)' -ForegroundColor Cyan;
+            WriteHeader 'Linting (ESLint + Prettier + tsc + API reports + PSScriptAnalyzer)' -ForegroundColor Cyan;
             RunCommand 'npm' @('run', 'lint') -QuietOnSuccess:$Quiet;
             RunCommand 'npm' @('run', 'format:check') -QuietOnSuccess:$Quiet;
             RunCommand 'npm' @('run', 'typecheck') -QuietOnSuccess:$Quiet;
+            RunCommand 'npm' @('run', 'lint:api') -QuietOnSuccess:$Quiet;
             $psFiles = Get-ChildItem -Path . -Filter '*.ps1' -Recurse |
                 Where-Object FullName -NotLike '*/node_modules/*';
             $psaResults = if ($psFiles)

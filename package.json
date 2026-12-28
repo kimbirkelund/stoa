@@ -17,6 +17,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "lint:api": "node scripts/api-reports.mjs",
+    "lint:api:fix": "node scripts/api-reports.mjs --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "pack:plugin-api": "node scripts/pack-plugin-api.mjs",

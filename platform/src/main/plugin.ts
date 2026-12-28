@@ -4,6 +4,8 @@ import type { ClientId, PluginMessageArgs, PluginMessageName } from '../shared'
  * The main half of a plugin: the part that runs in the host's main process, with full Node access.
  * There is one for all windows. It is the default export of the module the manifest names as
  * `main`.
+ *
+ * @since 1.0
  */
 export interface MainPlugin {
   /** The same id as in the plugin's manifest. */
@@ -19,6 +21,8 @@ export interface MainPlugin {
 /**
  * What the host gives the main half of a plugin to talk to its renderer half, which runs once in
  * each window. It reaches no other plugin.
+ *
+ * @since 1.0
  */
 export interface MainHost {
   /**
@@ -62,7 +66,11 @@ export interface MainHost {
   onClientGone(fn: (client: ClientId) => void | Promise<void>): void
 }
 
-/** What the main half of a plugin gives back to the host. */
+/**
+ * What the main half of a plugin gives back to the host.
+ *
+ * @since 1.0
+ */
 export interface MainContribution {
   /**
    * Called once when the application quits, which waits until the promise settles. By then every

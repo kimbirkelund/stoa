@@ -27,6 +27,8 @@ import { ContentTree } from './ContentTree'
  *   }
  * }
  * ```
+ *
+ * @since 1.0
  */
 export function reactContent(render: () => ReactNode): SectionContent {
   const element = document.createElement('div')

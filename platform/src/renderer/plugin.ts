@@ -5,6 +5,8 @@ import type { SectionType } from './sections'
  * The renderer half of a plugin: the part that runs in each window and contributes what the user
  * sees. It has no Node access; what needs that belongs in the plugin's main half. It is the default
  * export of the module the manifest names as `renderer`.
+ *
+ * @since 1.0
  */
 export interface RendererPlugin {
   /** The same id as in the plugin's manifest. */
@@ -19,13 +21,21 @@ export interface RendererPlugin {
   activate(host: RendererHost): RendererContribution
 }
 
-/** What the host gives the renderer half of a plugin to work with. */
+/**
+ * What the host gives the renderer half of a plugin to work with.
+ *
+ * @since 1.0
+ */
 export interface RendererHost {
   /** Talks to the plugin's own main half. Of no use to a plugin without one. */
   channel: PluginChannel
 }
 
-/** What the renderer half of a plugin adds to a window. */
+/**
+ * What the renderer half of a plugin adds to a window.
+ *
+ * @since 1.0
+ */
 export interface RendererContribution {
   /** The kinds of section the user can add; empty when the plugin has none. */
   sectionTypes: SectionType[]
@@ -34,6 +44,8 @@ export interface RendererContribution {
 /**
  * The connection from the renderer half of a plugin, in one window, to its main half. It reaches no
  * other plugin.
+ *
+ * @since 1.0
  */
 export interface PluginChannel {
   /**

@@ -30,6 +30,8 @@ interface Window {
  *
  * What the real host would log, such as a message under a name the plugin did not register, goes to
  * `console.error`.
+ *
+ * @since 1.0
  */
 export class Loopback {
   private readonly contribution: MainContribution

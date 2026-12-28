@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { PLUGIN_API_VERSION, parseManifest } from './manifest'
+import versionFile from '../../version.json' with { type: 'json' }
+import { PLUGIN_API_VERSION, parseManifest, providesApiVersion } from './manifest'
 
 const valid = {
   id: 'word-count',
@@ -11,10 +12,33 @@ const valid = {
   stylesheet: 'dist/renderer.css'
 }
 
+const [major, minor] = PLUGIN_API_VERSION.split('.').map(Number)
+
 /** The valid manifest without one of its fields. */
 function without(field: keyof typeof valid): Record<string, unknown> {
   return Object.fromEntries(Object.entries(valid).filter(([key]) => key !== field))
 }
+
+describe('PLUGIN_API_VERSION', () => {
+  it('is the major and minor of the version file', () => {
+    expect(PLUGIN_API_VERSION).toMatch(/^\d+\.\d+$/)
+    expect(versionFile.version.split('-')[0]).toBe(PLUGIN_API_VERSION)
+  })
+})
+
+describe('providesApiVersion', () => {
+  it.each([
+    ['1.2', '1.2', true],
+    ['1.2', '1.1', true],
+    ['1.2', '1.3', false],
+    ['1.10', '1.9', true],
+    ['1.9', '1.10', false],
+    ['2.0', '1.0', false],
+    ['1.5', '2.0', false]
+  ])('for a host of %s and a plugin that needs %s is %j', (provided, required, expected) => {
+    expect(providesApiVersion(provided, required)).toBe(expected)
+  })
+})
 
 describe('parseManifest', () => {
   it('returns a valid manifest', () => {
@@ -58,9 +82,16 @@ describe('parseManifest', () => {
     ['version', 'latest'],
     ['version', '01.2.3'],
     ['version', '1.2.3-a..b'],
-    ['apiVersion', '1'],
+    ['apiVersion', 1],
     ['apiVersion', 1.5],
-    ['apiVersion', 0],
+    ['apiVersion', ''],
+    ['apiVersion', '1'],
+    ['apiVersion', '1.0.0'],
+    ['apiVersion', '1.0-alpha'],
+    ['apiVersion', 'v1.0'],
+    ['apiVersion', '01.0'],
+    ['apiVersion', '1.00'],
+    ['apiVersion', '1.0\n'],
     ['main', ''],
     ['main', 5],
     ['main', null],
@@ -81,15 +112,18 @@ describe('parseManifest', () => {
     expect(() => parseManifest({ ...valid, [field]: value })).toThrow(`"${field}"`)
   })
 
-  it('rejects an unsupported apiVersion, naming both versions', () => {
-    const newer = PLUGIN_API_VERSION + 1
-    expect(() => parseManifest({ ...valid, apiVersion: newer })).toThrow(
-      `"apiVersion" ${newer} is not supported; this host supports ${PLUGIN_API_VERSION}`
+  it.each([
+    ['a higher minor', `${major}.${minor + 1}`],
+    ['a higher major', `${major + 1}.0`],
+    ['a lower major', `${major - 1}.${minor}`]
+  ])('rejects an apiVersion with %s, naming both versions', (_what, apiVersion) => {
+    expect(() => parseManifest({ ...valid, apiVersion })).toThrow(
+      `"apiVersion" ${apiVersion} is not supported; the plugin API here is ${PLUGIN_API_VERSION}`
     )
   })
 
   it('reports an unsupported apiVersion before fields that version may define differently', () => {
-    expect(() => parseManifest({ apiVersion: PLUGIN_API_VERSION + 1 })).toThrow(/not supported/)
+    expect(() => parseManifest({ apiVersion: `${major + 1}.0` })).toThrow(/not supported/)
   })
 
   it('rejects a manifest with neither half', () => {

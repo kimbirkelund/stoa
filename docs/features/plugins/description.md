@@ -7,22 +7,33 @@ platform package, `@stoa/plugin-api`.
 ## The manifest
 
 The manifest is the file `stoa-plugin.json` at the plugin's root. It describes the plugin to the host.
-It is separate from `package.json` because it travels with the built plugin, where no `package.json`
-is needed.
+It is separate from `package.json` because it travels with the built plugin, whose `package.json` is
+written by the build only to say that the modules are ES modules (`"type": "module"`).
 
 | Field        | Required          | Meaning                                                                                                                   |
 | ------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `id`         | Yes               | Identifies the plugin: a lowercase letter, then lowercase letters, digits or hyphens. Unique among the plugins of a host. |
 | `name`       | Yes               | The plugin's name as shown to the user; not empty.                                                                        |
 | `version`    | Yes               | The plugin's own version: a semantic version such as `1.2.3`.                                                             |
-| `apiVersion` | Yes               | The version of the contract it is built against: a positive integer.                                                      |
+| `apiVersion` | Yes               | The lowest API version the plugin needs: a string `major.minor`, such as `"1.2"`.                                         |
 | `main`       | One of these two, | Path of the main half's entry module.                                                                                     |
 | `renderer`   | or both           | Path of the renderer half's entry module.                                                                                 |
 | `stylesheet` | No                | Path of the stylesheet the host applies for the renderer half.                                                            |
 
 Entry paths and the stylesheet path are relative to the plugin's root and use forward slashes. They
-have no `..` segments and name a file: the last segment is neither empty nor `.`. The first and only
-`apiVersion` is 1. Fields that are not in the table are ignored.
+have no `..` segments and name a file: the last segment is neither empty nor `.`. Fields that are not
+in the table are ignored.
+
+### API version
+
+The contract has a version of its own, apart from the app's: the major and minor of the version of
+`@stoa/plugin-api`. Adding to the contract raises the minor and breaking it raises the major, and each
+exported member says in its doc comment, with `@since`, which version it arrived in.
+
+`apiVersion` means "at least". A host serves a plugin when the majors are equal and the plugin's minor
+is not above the host's: a host at `1.2` serves `"1.0"` and `"1.2"`, but neither `"1.3"` nor `"2.0"`.
+A plugin it cannot serve is rejected with a message that names both versions. A number, such as `1`,
+is not a version and makes the manifest invalid.
 
 ## The two halves
 
@@ -50,6 +61,9 @@ Every plugin is loaded at runtime from a **plugins directory**, each of whose ch
 
 Where two plugins have the same id, one is loaded: a built-in one before any other, then one of the
 user data directory, then one of the `--plugin-dir` directories in the order of the arguments.
+
+A plugin is built with `stoa-build-plugin`, the command that `@stoa/plugin-api` ships. It refuses a
+manifest that asks for an API version the package it is built against does not serve.
 
 A plugin is distributed built: the manifest, the entry modules it names (`main.js` and
 `renderer.js`), the stylesheet it names if it has one (`renderer.css`), source maps and any files

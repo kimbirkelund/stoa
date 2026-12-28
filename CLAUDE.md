@@ -18,6 +18,9 @@ plugin IPC bridge.
 - Every contract change updates the plugin documentation
   ([`docs/features/plugins/`](docs/features/plugins/_index.md),
   [`docs/architecture.md`](docs/architecture.md)) in the same change.
+- Adding to the contract bumps the minor in
+  [`platform/version.json`](platform/version.json); breaking it bumps the major.
+  Every new exported member carries `@since`.
 
 ## Testing
 

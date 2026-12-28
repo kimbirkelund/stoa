@@ -46,7 +46,6 @@ plugin with `plugin-loading.feature`, and the plugin bridge also through the
 | RPL-38      | Unit, System   | `src/main/pluginFiles.test.ts`, `plugin-loading.feature`                                                                                                                 |
 | RPL-39      | None           | follows from main halves running in the main process                                                                                                                     |
 | RPL-40      | Unit, System   | `src/main/pluginLoader.test.ts`; `plugin-loading.feature`                                                                                                                |
-| RPL-41      | Unit           | `src/main/pluginLoader.test.ts`                                                                                                                                          |
 | RPL-42      | Unit           | `src/main/pluginLoader.test.ts`                                                                                                                                          |
 | RPL-43      | Unit           | `src/main/pluginLoader.test.ts`                                                                                                                                          |
 | RPL-44      | Unit           | `src/main/pluginLoader.test.ts`                                                                                                                                          |
@@ -56,17 +55,22 @@ plugin with `plugin-loading.feature`, and the plugin bridge also through the
 | RPL-48      | Unit           | `src/renderer/src/pluginLoader.test.ts`                                                                                                                                  |
 | RPL-49      | Unit           | `src/renderer/src/pluginLoader.test.ts`                                                                                                                                  |
 | RPL-50      | Unit           | `src/renderer/src/pluginLoader.test.ts`                                                                                                                                  |
+| RPL-51      | Unit           | `platform/src/shared/manifest.test.ts`                                                                                                                                   |
+| RPL-52      | Unit           | `platform/src/shared/manifest.test.ts`                                                                                                                                   |
+| RPL-53      | Unit           | `src/main/pluginLoader.test.ts` (skipped and logged); the message in `platform/src/shared/manifest.test.ts`                                                              |
+| RPL-54      | Unit           | `platform/src/shared/manifest.test.ts`                                                                                                                                   |
+| RPL-55      | Unit           | `platform/tools/build-plugin.test.mjs`                                                                                                                                   |
 
 ## System tier
 
 These scenarios run the real app, preload and IPC.
 
-| Scenarios                  | What they exercise                                                                                                                                                                      |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `plugin-loading.feature`   | A third party's plugin, built by the script and loaded from a named directory: its section, stylesheet, request and event; an invalid one is skipped (RPL-32, RPL-35 to RPL-38, RPL-40) |
-| `terminal-section.feature` | A built-in plugin's section type and channel (RPL-5, RPL-11)                                                                                                                            |
-| `pty-session.feature`      | Requests, messages and events through `window.stoa.plugins` (RPL-14 to RPL-16)                                                                                                          |
-| `pty-session.feature`      | A closed window reported to the main half, and quit after shutdown (RPL-18, RPL-19)                                                                                                     |
+| Scenarios                  | What they exercise                                                                                                                                                                             |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plugin-loading.feature`   | A third party's plugin, built by the build command and loaded from a named directory: its section, stylesheet, request and event; an invalid one is skipped (RPL-32, RPL-35 to RPL-38, RPL-40) |
+| `terminal-section.feature` | A built-in plugin's section type and channel (RPL-5, RPL-11)                                                                                                                                   |
+| `pty-session.feature`      | Requests, messages and events through `window.stoa.plugins` (RPL-14 to RPL-16)                                                                                                                 |
+| `pty-session.feature`      | A closed window reported to the main half, and quit after shutdown (RPL-18, RPL-19)                                                                                                            |
 
 The unit tier proves the rules, including how the quit is held and forced. Of the wiring to Electron
 in `src/main/index.ts` and `src/preload/index.ts`, these have no test of their own: ending the process

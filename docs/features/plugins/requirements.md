@@ -11,9 +11,19 @@ for `C-*`/`X-*`. Terms (host, manifest, half, content, channel, client id) are d
   `id`, `name`, `version` and `apiVersion`, the entry path of each half it has: `main`, `renderer`
   or both, and the path of its `stylesheet` if it has one.
 - **RPL-2 (unwanted) — Invalid manifest.** If a manifest lacks a required field, has a field that is
-  not of the form given in [the manifest](description.md#the-manifest), has an `apiVersion` that the
-  host does not support, or names neither a `main` nor a `renderer` entry, then the host shall reject
+  not of the form given in [the manifest](description.md#the-manifest), asks for an API version that
+  the host does not serve (RPL-52), or names neither a `main` nor a `renderer` entry, then the host shall reject
   the manifest with an error that says what is wrong.
+- **RPL-51 (ubiquitous) — API version of a manifest.** The host shall take a manifest's `apiVersion`
+  as the lowest API version the plugin needs, written as a string `major.minor` such as `"1.2"`: two
+  whole numbers without leading zeros, joined by a dot.
+- **RPL-52 (ubiquitous) — At least that version.** The host shall serve a manifest's `apiVersion` when
+  its major equals the major of the host's API version and its minor, compared as a number, is not
+  above the host's minor, and shall not serve it otherwise. The host's API version is the major and
+  minor of the version of `@stoa/plugin-api` it is built with.
+- **RPL-54 (unwanted) — Malformed API version.** If a manifest's `apiVersion` is a number, or is
+  anything else that is not a string of the form in RPL-51, then the host shall reject the manifest as
+  invalid, with an error that says what is wrong.
 - **RPL-3 (ubiquitous) — One id, two halves.** The host shall identify a plugin by a single id, shared
   by its manifest, its renderer half and its main half, and shall accept a plugin that has only one of
   the halves.
@@ -62,11 +72,11 @@ for `C-*`/`X-*`. Terms (host, manifest, half, content, channel, client id) are d
 A rejected plugin never stops the app.
 
 - **RPL-40 (unwanted) — Plugin with an invalid manifest.** If a plugin's `stoa-plugin.json` cannot be
-  read, is not JSON or is rejected (RPL-2) for another reason than its `apiVersion`, then the host
-  shall skip the plugin, log the reason with the plugin's directory and load the other plugins.
-- **RPL-41 (unwanted) — Unsupported API version.** If a plugin's manifest has an `apiVersion` that the
-  host does not support, then the host shall skip the plugin, log that version with the plugin's
-  directory and load the other plugins.
+  read, is not JSON or is rejected (RPL-2) for another reason than an API version that the host does not
+  serve (RPL-53), then the host shall skip the plugin, log the reason with the plugin's directory and load the other plugins.
+- **RPL-53 (unwanted) — API version not served.** If a plugin's manifest has an `apiVersion` that the
+  host does not serve (RPL-52), then the host shall skip the plugin, log with the plugin's directory a
+  message that names both that version and the host's API version, and load the other plugins.
 - **RPL-42 (unwanted) — Duplicate of a built-in plugin.** If a plugin that is not built-in has the id of
   a built-in plugin, then the host shall load the built-in one, skip the other and log its directory.
 - **RPL-43 (unwanted) — Duplicate between other plugins.** If two plugins that are both built-in, or
@@ -94,6 +104,13 @@ A rejected plugin never stops the app.
 - **RPL-50 (unwanted) — Section type id already in use.** If a renderer half contributes a section
   type whose id an earlier plugin has contributed, then the host shall treat that renderer half as
   failed (RPL-45). The host shall activate the renderer halves in the order of the loaded manifests.
+
+## Building
+
+- **RPL-55 (unwanted) — Plugin needs a newer API than it is built against.** If a plugin's manifest has
+  an `apiVersion` that the API version of the `@stoa/plugin-api` it is built against does not serve
+  (RPL-52), such as a higher minor, then the build command shall fail with an error that names both
+  versions, and write no output.
 
 ## Contributions
 

@@ -8,3 +8,16 @@ export function workspaceNameFromArgv(argv: readonly string[]): string | null {
   }
   return null
 }
+
+// RPL-32: plugins directories are named by `--plugin-dir <path>` or `--plugin-dir=<path>` arguments.
+// Returns their paths in order. An argument without a path is ignored.
+export function pluginDirsFromArgv(argv: readonly string[]): string[] {
+  const paths: string[] = []
+  for (const [index, arg] of argv.entries()) {
+    const [, inline] = /^--plugin-dir=(.*)$/s.exec(arg) ?? []
+    const next = argv.at(index + 1)
+    if (inline) paths.push(inline)
+    else if (arg === '--plugin-dir' && next && !next.startsWith('--')) paths.push(next)
+  }
+  return paths
+}

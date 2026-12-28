@@ -1,11 +1,14 @@
 import { useEffect, useState, type JSX } from 'react'
 import '@stoa/plugin-api/theme.css'
-import { activateBuiltinPlugins } from './builtinPlugins'
 import { WorkspaceLauncher } from './components/WorkspaceLauncher'
 import { WorkspaceView } from './components/WorkspaceView'
+import { loadPlugins } from './pluginLoader'
+import { pluginPage } from './plugins/pluginPage'
+import type { SectionType } from '@stoa/plugin-api/renderer'
 import type { Workspace } from '../../shared/workspace'
 
-const sectionTypes = activateBuiltinPlugins(window.stoa.plugins)
+// Once for the page, not for each time the component mounts.
+const loadingPlugins = loadPlugins(window.stoa.plugins, pluginPage)
 
 // The `shell-ready` marker is the observable signal that the shell has reached
 // a ready state (RSH-1). It is present once React has mounted this component.
@@ -17,6 +20,12 @@ const sectionTypes = activateBuiltinPlugins(window.stoa.plugins)
 export default function App(): JSX.Element {
   const [workspaces, setWorkspaces] = useState<string[]>([])
   const [open, setOpen] = useState<Workspace | null>(null)
+  // Null until the plugins are loaded: the workbench needs every section type from the start.
+  const [sectionTypes, setSectionTypes] = useState<SectionType[] | null>(null)
+
+  useEffect(() => {
+    void loadingPlugins.then(setSectionTypes)
+  }, [])
 
   useEffect(() => {
     void (async () => {
@@ -60,7 +69,7 @@ export default function App(): JSX.Element {
       }}
     >
       {open ? (
-        <WorkspaceView workspace={open} sectionTypes={sectionTypes} />
+        sectionTypes && <WorkspaceView workspace={open} sectionTypes={sectionTypes} />
       ) : (
         <WorkspaceLauncher
           workspaces={workspaces}

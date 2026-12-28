@@ -1,11 +1,12 @@
-import type { PluginMessageArgs, PluginMessageName } from '@stoa/plugin-api/shared'
+import type { PluginManifest, PluginMessageArgs, PluginMessageName } from '@stoa/plugin-api/shared'
 
 // The generic bridge between the halves of every plugin (RPL-11..17), shared by
 // main, preload and renderer. It knows no plugin.
 
-// IPC channel names. Each carries (pluginId, name, args). `event` is pushed from
-// main; the others come from the renderer.
+// IPC channel names. Each carries (pluginId, name, args), but `list` nothing.
+// `event` is pushed from main; the others come from the renderer.
 export const PLUGIN_CHANNELS = {
+  list: 'plugin:list',
   invoke: 'plugin:invoke',
   send: 'plugin:send',
   event: 'plugin:event'
@@ -19,6 +20,8 @@ export type PluginReply = { ok: true; value: unknown } | { ok: false; message: s
 
 /** What the preload bridge exposes for plugins, as `window.stoa.plugins`. */
 export interface PluginBridge {
+  /** The manifests of the loaded plugins, in the order to activate them. */
+  list(): Promise<PluginManifest[]>
   /** Calls a handler in a main half. Pass the answer to `unwrapReply`. */
   invoke(
     pluginId: string,

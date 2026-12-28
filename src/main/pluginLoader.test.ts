@@ -2,12 +2,8 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { MainPlugin } from '@stoa/plugin-api/main'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
-import {
-  activateMainHalves,
-  IMPORT_TIMEOUT_MS,
-  loadPlugins,
-  type LoaderSystem
-} from './pluginLoader'
+import { PLUGIN_LOAD_TIMEOUT_MS } from '../shared/pluginTimeout'
+import { activateMainHalves, loadPlugins, type LoaderSystem } from './pluginLoader'
 
 const builtin = resolve('/app/plugins')
 const user = resolve('/data/plugins')
@@ -233,7 +229,7 @@ describe('loadPlugins, when an import does not settle in time (RPL-44)', () => {
 
   it('skips and logs the plugin, and loads the rest', async () => {
     const loading = loadAfter(new Promise(() => {}))
-    await vi.advanceTimersByTimeAsync(IMPORT_TIMEOUT_MS - 1)
+    await vi.advanceTimersByTimeAsync(PLUGIN_LOAD_TIMEOUT_MS - 1)
     expect(logged).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(1)
 
@@ -249,7 +245,7 @@ describe('loadPlugins, when an import does not settle in time (RPL-44)', () => {
     try {
       let fail!: (error: Error) => void
       const loading = loadAfter(new Promise((_resolve, reject) => (fail = reject)))
-      await vi.advanceTimersByTimeAsync(IMPORT_TIMEOUT_MS)
+      await vi.advanceTimersByTimeAsync(PLUGIN_LOAD_TIMEOUT_MS)
       await loading
       fail(new Error('late'))
       vi.useRealTimers()

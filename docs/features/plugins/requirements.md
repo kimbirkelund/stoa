@@ -85,6 +85,16 @@ A rejected plugin never stops the app.
   shall skip the plugin in the window, offering none of its section types, log the error with the
   plugin's id and load the other plugins.
 
+- **RPL-48 (unwanted) — Renderer half takes too long to load.** If the import of a renderer half and
+  the loading of its stylesheet have not both finished within 10 seconds, then the host shall treat
+  that renderer half as failed (RPL-45).
+- **RPL-49 (unwanted) — Malformed section type.** If a renderer half contributes a section type that
+  lacks a string `id`, a string `label`, a finite `defaultWidth` or a `create` function, then the host
+  shall treat that renderer half as failed (RPL-45).
+- **RPL-50 (unwanted) — Section type id already in use.** If a renderer half contributes a section
+  type whose id an earlier plugin has contributed, then the host shall treat that renderer half as
+  failed (RPL-45). The host shall activate the renderer halves in the order of the loaded manifests.
+
 ## Contributions
 
 - **RPL-5 (event) — Section types.** When the host activates a renderer half, the host shall give it

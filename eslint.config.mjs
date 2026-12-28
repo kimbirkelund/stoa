@@ -16,8 +16,6 @@ const reactFiles = [
 // Import boundaries between the app, the platform and the plugins; see docs/architecture.md. When
 // several blocks configure a rule for the same file, the last one replaces the others, so each file
 // must match only one of the boundary blocks below.
-const compositionFiles = ['src/renderer/src/builtinPlugins.ts']
-
 const leavesPackage = {
   regex: String.raw`^(?:\./)?\.\./(?:.*/)?(?:src|plugins|platform)/`,
   message:
@@ -31,11 +29,12 @@ const pluginFromPackage = {
 const packageByPath = {
   regex: String.raw`^(?:\./)?\.\./(?:.*/)?(?:plugins|platform)/`,
   message:
-    'Package boundary: the app imports the platform and plugins by package name, never by relative path. See docs/architecture.md.'
+    'Package boundary: the app imports the platform by package name, never by relative path. See docs/architecture.md.'
 }
 const pluginFromApp = {
   regex: '^stoa-plugin-',
-  message: `Composition boundary: in the app, only ${compositionFiles.join(' and ')} may import plugin packages. See docs/architecture.md.`
+  message:
+    'Plugin boundary: the app imports no plugin package; it loads plugins at runtime. See docs/architecture.md.'
 }
 
 const restrictImports = (...patterns) => ({
@@ -114,12 +113,7 @@ export default tseslint.config(
   },
   {
     files: ['src/**/*.{js,mjs,cjs,ts,tsx}'],
-    ignores: compositionFiles,
     rules: restrictImports(packageByPath, pluginFromApp)
-  },
-  {
-    files: compositionFiles,
-    rules: restrictImports(packageByPath)
   },
 
   // Keep ESLint formatting rules out of the way; Prettier owns formatting.

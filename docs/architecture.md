@@ -75,9 +75,10 @@ A plugin that fails at any of these steps is logged and skipped (see
 
 ### Calls between the halves
 
-The bridge uses three fixed IPC channels: `plugin:invoke`, `plugin:send` and `plugin:event`. Each
-carries the plugin id, a name and the arguments. A renderer half never passes the id itself, because
-its channel is already bound to it.
+The bridge uses four fixed IPC channels. `plugin:invoke`, `plugin:send` and `plugin:event` each
+carry the plugin id, a name and the arguments. A renderer half never passes the id itself, because its
+channel is already bound to it. `plugin:list` takes nothing and returns the manifests of the activated
+plugins.
 
 `plugin:invoke` always answers with an envelope that holds either the result or the error's message,
 and the renderer side unwraps it into a result or a rejection. The handler does not throw, because

@@ -1,12 +1,14 @@
-import { app, BrowserWindow, ipcMain, type WebContents } from 'electron'
-import { readdir, readFile } from 'fs/promises'
+import { app, BrowserWindow, ipcMain, protocol, type WebContents } from 'electron'
+import { readdir, readFile, realpath } from 'fs/promises'
 import { join } from 'path'
 import { WORKSPACE_CHANNELS } from '../shared/api'
 import type { ClientId } from '@stoa/plugin-api/shared'
 import { PLUGIN_CHANNELS, parsePluginCall, toReply } from '../shared/pluginIpc'
+import { PLUGIN_SCHEME } from '../shared/pluginUrl'
 import type { Workspace } from '../shared/workspace'
 import { listWorkspaceNames, createWorkspace, readWorkspace } from './workspaces'
 import { pluginDirsFromArgv, workspaceNameFromArgv } from './cli'
+import { servePluginFile } from './pluginFiles'
 import {
   activateMainHalves,
   loadPlugins,
@@ -41,6 +43,14 @@ const pluginRouter = new PluginRouter((client, pluginId, name, args) =>
   pluginClients.get(client)?.send(PLUGIN_CHANNELS.event, pluginId, name, args)
 )
 
+// Possible only before Electron is ready, and only once.
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: PLUGIN_SCHEME,
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true }
+  }
+])
+
 // RPL-31, RPL-32. In order of precedence: built-in plugins win from others (RPL-42, RPL-43).
 function pluginsDirectories(): PluginsDirectory[] {
   return [
@@ -61,6 +71,18 @@ async function startPlugins(): Promise<LoadedPlugin[]> {
     importModule: (url) => import(/* @vite-ignore */ url)
   })
   return activateMainHalves(found, (main) => pluginRouter.activate(main))
+}
+
+/** Lets windows ask which plugins there are, and load the files of those (RPL-38). */
+function offerToWindows(plugins: readonly LoadedPlugin[]): void {
+  ipcMain.handle(PLUGIN_CHANNELS.list, () => plugins.map(({ manifest }) => manifest))
+  const directories = new Map(plugins.map(({ manifest, directory }) => [manifest.id, directory]))
+  protocol.handle(PLUGIN_SCHEME, ({ url }) =>
+    servePluginFile(url, directories, {
+      realPath: (path) => realpath(path),
+      readFile: (path) => readFile(path)
+    })
+  )
 }
 
 function pluginClientId(contents: WebContents): ClientId {
@@ -121,7 +143,7 @@ function createWindow(): void {
 
 void app.whenReady().then(async () => {
   // RPL-37: before the first window, so that no message from it finds a plugin missing.
-  await startPlugins()
+  offerToWindows(await startPlugins())
 
   createWindow()
 

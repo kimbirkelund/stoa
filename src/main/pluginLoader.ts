@@ -2,11 +2,9 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { MainPlugin } from '@stoa/plugin-api/main'
 import { parseManifest, type PluginManifest } from '@stoa/plugin-api/shared'
+import { withinLoadTimeout } from '../shared/pluginTimeout'
 
 const MANIFEST_FILE = 'stoa-plugin.json'
-
-/** How long a main half may take to be imported. Without a limit, one that hangs keeps the app from opening. */
-export const IMPORT_TIMEOUT_MS = 10_000
 
 /** A plugins directory: each child directory that holds a manifest is a plugin (RPL-33). */
 export interface PluginsDirectory {
@@ -121,9 +119,9 @@ async function importMain(
   system: LoaderSystem
 ): Promise<MainPlugin | undefined> {
   if (entry === undefined) return undefined
-  const module = await withinTimeout(
+  const module = await withinLoadTimeout(
     system.importModule(pathToFileURL(join(directory, entry)).href),
-    `The main half of plugin "${id}" was not imported within ${IMPORT_TIMEOUT_MS / 1000} seconds.`
+    `The main half of plugin "${id}"`
   )
   const main = (module as { default?: MainPlugin | null }).default
   if (typeof main !== 'object' || main === null) {
@@ -134,20 +132,6 @@ async function importMain(
     throw new Error(`The main half with id "${main.id}" belongs to a manifest with id "${id}".`)
   }
   return main
-}
-
-/** Settles as `pending` does, or rejects with `message` when that takes too long. */
-async function withinTimeout<T>(pending: Promise<T>, message: string): Promise<T> {
-  let timer: NodeJS.Timeout | undefined
-  const timeout = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => reject(new Error(message)), IMPORT_TIMEOUT_MS)
-  })
-  try {
-    // The race also handles a rejection of `pending` that comes after the timeout.
-    return await Promise.race([pending, timeout])
-  } finally {
-    clearTimeout(timer)
-  }
 }
 
 function hasCode(error: unknown, ...codes: string[]): boolean {

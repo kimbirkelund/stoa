@@ -88,6 +88,17 @@ jobs:
         shell: pwsh
         run: ./build.ps1 -DoTest -SkipInstall
 
+      # Packages what the step above built, unsigned, and runs the packaged app.
+      - name: Test the packaged app (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: xvfb-run -a pwsh ./build.ps1 -DoTest -Kinds Packaged -SkipInstall -SkipBuild
+
+      - name: Test the packaged app (Windows / macOS)
+        if: runner.os != 'Linux'
+        shell: pwsh
+        run: ./build.ps1 -DoTest -Kinds Packaged -SkipInstall -SkipBuild
+
   # Single aggregate gate: the only check the branch ruleset requires, so every
   # job above (and the whole test matrix) is gated, and new jobs added to `needs`
   # are covered without editing the ruleset. `needs.test.result` aggregates all

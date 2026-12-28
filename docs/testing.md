@@ -59,15 +59,30 @@ first executable scenario while the real behavior is still `@wip`.
 
 ## Running
 
-| Command                                     | Runs                                        |
-| ------------------------------------------- | ------------------------------------------- |
-| `./build.ps1 -DoTest`                       | all three tiers (`-Kinds All`, the default) |
-| `./build.ps1 -DoTest -Kinds Unit`           | unit only                                   |
-| `./build.ps1 -DoTest -Kinds Component`      | component (story) tests only                |
-| `./build.ps1 -DoTest -Kinds System`         | Electron BDD acceptance only                |
-| `./build.ps1 -DoTest -Kinds Unit,Component` | a subset (comma-separated)                  |
+| Command                                     | Runs                                            |
+| ------------------------------------------- | ----------------------------------------------- |
+| `./build.ps1 -DoTest`                       | all three tiers (`-Kinds All`, the default)     |
+| `./build.ps1 -DoTest -Kinds Unit`           | unit only                                       |
+| `./build.ps1 -DoTest -Kinds Component`      | component (story) tests only                    |
+| `./build.ps1 -DoTest -Kinds System`         | Electron BDD acceptance only                    |
+| `./build.ps1 -DoTest -Kinds Unit,Component` | a subset (comma-separated)                      |
+| `./build.ps1 -DoTest -Kinds Packaged`       | the packaged app, not part of `All` (see below) |
 
-`-Kinds` accepts `All` (default), `Unit`, `Component`, `System`. The underlying
+`-Kinds` accepts `All` (default), `Unit`, `Component`, `System`, `Packaged`. The underlying
 npm scripts are `test:unit`, `test:component`, and `test:acceptance`. The
 component tier needs the Chromium browser binary (`npx playwright install
 chromium`); `build.ps1` ensures it before running that tier.
+
+## The packaged app
+
+The tiers run the unpackaged build in `out/`, which cannot show that the package lacks a file or that
+the app looks for its plugins in the wrong place. `-Kinds Packaged` covers that with one smoke test,
+`tests/packaged/`: it packages the app with electron-builder into a temporary directory outside the
+repository and runs the packaged executable, which must offer the built-in section types and run a
+command in a terminal. It is not a tier: test behavior in the tiers, and only the shipped layout here.
+
+The package is **unsigned**, also on a machine that has a certificate, and is not published. So this
+does not show that a signed build works, such as a signed macOS app loading the terminal's native
+module; check that when preparing a release.
+
+It is not part of `All`, to keep the run before each commit fast. CI runs it on every platform.

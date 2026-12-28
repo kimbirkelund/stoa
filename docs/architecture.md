@@ -173,6 +173,8 @@ members that are built on their own.
 - The **app** may import the platform, but no plugin package.
 
 One package imports another by package name, never by a relative path. ESLint
-checks the static imports and re-exports in `src/`, `platform/` and `plugins/` against these rules.
+checks the static imports and re-exports in `src/`, `platform/` and `plugins/` against these rules,
+and holds the fixture plugins of the acceptance tests, `tests/acceptance/fixtures/*-plugin`, to those
+for a plugin.
 Declaring dependencies is not enough, because npm hoists workspace packages, so an undeclared import
 resolves too.

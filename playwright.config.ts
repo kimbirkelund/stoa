@@ -5,7 +5,8 @@ import { defineBddConfig } from 'playwright-bdd'
 // generates Playwright specs from them using the step definitions below.
 const testDir = defineBddConfig({
   features: 'docs/features/**/acceptance/*.feature',
-  steps: 'tests/acceptance/**/*.ts',
+  // Not all of tests/acceptance: the source of the fixture plugins is there too.
+  steps: ['tests/acceptance/fixtures.ts', 'tests/acceptance/steps/**/*.ts'],
   // @wip scenarios specify not-yet-built behavior; exclude them from generation
   // so their undefined steps do not fail the suite.
   tags: 'not @wip'

@@ -1,0 +1,11 @@
+{
+  "name": "stoa-plugin-echo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Stands for a third party's plugin in the acceptance tests",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@stoa/plugin-api": "0.0.0"
+  }
+}

@@ -19,8 +19,9 @@ calls and keeping track of section contents, belongs to the app.
 
 The aim is that third parties build plugins the same way the built-in ones are built. A built-in
 plugin is therefore an ordinary package: it declares its own dependencies and depends on the platform
-by package name. Loading plugins at runtime is not supported yet; the app registers the built-in ones
-statically.
+by package name. It is built and loaded the same way as any other: the app's own bundles import no
+plugin, and one loader reads every plugin at runtime from the directory that holds it (see
+[Loading](#loading)).
 
 ## The plugin contract
 
@@ -45,12 +46,32 @@ The app serves it:
 - `src/main/quitHold.ts` holds the quit until the plugins have shut down. It is pure in the same way;
   `src/main/index.ts` connects both to Electron.
 - `src/preload/index.ts` exposes one generic bridge, `window.stoa.plugins`. It knows no plugin.
-- `src/shared/pluginIpc.ts` holds what both ends of the bridge agree on, and
-  `src/shared/builtinPlugin.ts` checks each built-in plugin's manifest and id before activation.
-- `src/renderer/src/builtinPlugins.ts` activates the renderer halves, each with a `PluginChannel` bound
-  to its id by `src/renderer/src/plugins/pluginChannel.ts`, and collects their section types.
+- `src/shared/pluginIpc.ts` holds what both ends of the bridge agree on; over it the window also asks
+  for the manifests of the loaded plugins.
+- `src/main/pluginLoader.ts` finds the plugins, checks their manifests and ids and imports the main
+  halves. It is pure: file access and `import` are injected.
+- `src/renderer/src/pluginLoader.ts` imports and activates the renderer halves, each with a
+  `PluginChannel` bound to its id by `src/renderer/src/plugins/pluginChannel.ts`, and collects their
+  section types.
 - The workbench gives each section's content an element of its own, attaches the content when the
   section is shown and detaches it when it is not.
+
+### Loading
+
+A plugin is loaded from its built files. `scripts/build-plugin.mjs` builds one from a plugin's source,
+for the built-in plugins as for a third party's: one bundle per half, the stylesheet, a manifest that
+names them and the native packages the main half needs. The built-in plugins are built into
+`out/plugins/<id>/` and shipped outside the app's archive.
+
+At startup, after Electron is ready and before the first window opens, the main process reads the
+built-in directory, `plugins/` in the user data directory and each `--plugin-dir`, and activates the
+main halves. The window then asks for the loaded manifests and imports each renderer half from
+`stoa-plugin://<id>/<path>`, and links the stylesheet that the manifest names, if it names one. The
+main process registers that scheme before Electron is ready, and serves from it only files inside
+the plugin's directory. The window shows the workbench once the renderer halves are activated.
+
+A plugin that fails at any of these steps is logged and skipped (see
+[rejected plugins](features/plugins/requirements.md#rejected-plugins)).
 
 ### Calls between the halves
 
@@ -119,8 +140,9 @@ The main half ends a window's sessions when the host reports the window gone (`o
 `shutdown` resolves once every process has ended and rejects if one survives, which makes the host end
 the app by force.
 
-`node-pty` is a native module. The root package therefore also lists it under `dependencies`, which
-keeps it out of the bundle and in the packaged app.
+`node-pty` is a native module. The terminal lists it in its `package.json` under
+`stoa.nativeDependencies`, so the plugin build leaves it out of the bundle and copies it into the
+built plugin's `node_modules/`.
 
 ## Package layout
 
@@ -136,10 +158,10 @@ The platform also has `src/react/`, the React helper, and `src/testing/`, the lo
 The app is split the same way, with `src/preload/` as well. Tests and stories sit beside the modules
 they cover (see [Testing strategy](testing.md)).
 
-Packages expose their TypeScript source through `exports` in their `package.json`; nothing is
-pre-built. The root package lists them under `devDependencies`, never `dependencies`: they are
-bundled into the app at build time, while the build leaves `dependencies` out of the bundle to be
-loaded at runtime.
+Packages expose their TypeScript source through `exports` in their `package.json`. The platform is
+not built on its own: the root package lists it under `devDependencies`, and it is bundled into the
+app and into each plugin. The root package does not depend on the plugin packages, which are workspace
+members that are built on their own.
 
 ## Dependency rules
 
@@ -147,11 +169,7 @@ loaded at runtime.
 - A **plugin** depends on the platform and its own files, never on the app or another plugin. It may
   also use the third-party packages it declares. It must not rely on sharing the app's copy of any
   of them, React included.
-- The **app** may import the platform anywhere, but plugin packages only from composition files.
-
-A **composition file** is an app file whose job is to bring the plugins into the app. There is one for
-each half: `src/renderer/src/builtinPlugins.ts` and `src/main/builtinPlugins.ts`. The exception exists
-because built-in plugins are registered statically, and goes away once they are loaded at runtime.
+- The **app** may import the platform, but no plugin package.
 
 One package imports another by package name, never by a relative path. ESLint
 checks the static imports and re-exports in `src/`, `platform/` and `plugins/` against these rules.

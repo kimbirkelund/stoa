@@ -8,8 +8,8 @@ for `C-*`/`X-*`. Terms (host, manifest, half, content, channel, client id) are d
 ## Plugins and their manifest
 
 - **RPL-1 (ubiquitous) — A plugin has a manifest.** The host shall take from a plugin's manifest its
-  `id`, `name`, `version` and `apiVersion`, and the entry path of each half it has: `main`, `renderer`
-  or both.
+  `id`, `name`, `version` and `apiVersion`, the entry path of each half it has: `main`, `renderer`
+  or both, and the path of its `stylesheet` if it has one.
 - **RPL-2 (unwanted) — Invalid manifest.** If a manifest lacks a required field, has a field that is
   not of the form given in [the manifest](description.md#the-manifest), has an `apiVersion` that the
   host does not support, or names neither a `main` nor a `renderer` entry, then the host shall reject
@@ -20,16 +20,67 @@ for `C-*`/`X-*`. Terms (host, manifest, half, content, channel, client id) are d
 - **RPL-23 (unwanted) — Conflicting plugin id.** If the id of a plugin's half differs from the id in
   its manifest, or a plugin's id is already in use by another plugin, then the host shall refuse to
   activate the plugin, with an error that names the id.
-- **RPL-27 (unwanted) — A built-in plugin cannot be activated.** If a built-in plugin cannot be
-  activated, then the host shall stop with an error and activate none of the built-in plugins after it.
-- **RPL-4 (ubiquitous) — Built-in plugins are registered statically.** The app shall activate the
-  built-in plugins from lists that are fixed when the app is built, through the same contract as any
-  other plugin.
 - **RPL-21 (unwanted) — Unknown manifest field.** If an otherwise valid manifest has a field that the
   contract does not define, then the host shall ignore that field and accept the manifest.
 - **RPL-28 (unwanted) — Main half returns no contribution.** If the `activate` of a main half returns
   something other than a contribution, such as nothing, a promise, or an object whose `shutdown` is not
   a function, then the host shall refuse to activate the plugin, with an error that names its id.
+
+## Discovery and loading
+
+- **RPL-31 (ubiquitous) — Where plugins are discovered.** The host shall look for plugins in the
+  plugins directory shipped with the app, whose plugins are the **built-in** ones, and in the
+  `plugins` directory in the app's user data directory, and shall load what it finds in either in the
+  same way.
+- **RPL-32 (optional) — Additional plugins directories.** Where the app is started with one or more
+  `--plugin-dir <path>` or `--plugin-dir=<path>` arguments, the host shall also look for plugins in
+  each directory so named.
+- **RPL-33 (ubiquitous) — What is a plugin.** The host shall treat as a plugin each child directory of
+  a plugins directory that holds a `stoa-plugin.json`, and ignore everything else there.
+- **RPL-34 (unwanted) — No user plugins directory.** If the `plugins` directory in the app's user data
+  directory does not exist, then the host shall load the plugins of the other directories and log
+  nothing about it.
+- **RPL-46 (unwanted) — Plugins directory cannot be read.** If a plugins directory named by
+  `--plugin-dir` does not exist, or any plugins directory exists but cannot be read, such as a file or
+  a directory without permission, then the host shall log its path and load the plugins of the other
+  directories.
+- **RPL-35 (ubiquitous) — A plugin is loaded as built.** The host shall load a plugin from the files
+  in its directory alone, taking the entry modules that the manifest names as JavaScript that is ready
+  to run, without compiling them or installing dependencies.
+- **RPL-36 (optional) — Stylesheet.** Where the manifest of a plugin with a renderer half names a
+  `stylesheet`, the host shall apply that file in the window before it activates the renderer half.
+- **RPL-37 (event) — Main halves first.** When the app starts, the host shall load and activate every
+  main half before it opens the first window.
+- **RPL-38 (ubiquitous) — A renderer half loads only its own files.** The host shall serve to the
+  window, under a plugin's id, only files inside that plugin's directory, and refuse a request for a
+  path that leads outside it.
+- **RPL-39 (ubiquitous) — Main halves are not sandboxed.** The host shall run every main half, built-in
+  or not, unsandboxed, with full Node access.
+
+## Rejected plugins
+
+A rejected plugin never stops the app.
+
+- **RPL-40 (unwanted) — Plugin with an invalid manifest.** If a plugin's `stoa-plugin.json` cannot be
+  read, is not JSON or is rejected (RPL-2) for another reason than its `apiVersion`, then the host
+  shall skip the plugin, log the reason with the plugin's directory and load the other plugins.
+- **RPL-41 (unwanted) — Unsupported API version.** If a plugin's manifest has an `apiVersion` that the
+  host does not support, then the host shall skip the plugin, log that version with the plugin's
+  directory and load the other plugins.
+- **RPL-42 (unwanted) — Duplicate of a built-in plugin.** If a plugin that is not built-in has the id of
+  a built-in plugin, then the host shall load the built-in one, skip the other and log its directory.
+- **RPL-43 (unwanted) — Duplicate between other plugins.** If two plugins that are both built-in, or
+  both not, have the same id, then the host shall load the one that comes first, skip the other and
+  log its directory. The `plugins` directory in the app's user data directory comes before the
+  `--plugin-dir` directories, those come in the order of their arguments, and the plugins of one
+  directory come in the order of their directory names.
+- **RPL-44 (unwanted) — Main half fails.** If a main half cannot be imported or activated, including
+  through RPL-23 and RPL-28, then the host shall skip the whole plugin, log the error with the
+  plugin's directory and load the other plugins.
+- **RPL-45 (unwanted) — Renderer half fails.** If a renderer half cannot be imported or activated,
+  including through RPL-23, or the stylesheet that its manifest names cannot be loaded, then the host
+  shall skip the plugin in the window, offering none of its section types, log the error with the
+  plugin's id and load the other plugins.
 
 ## Contributions
 
@@ -110,7 +161,8 @@ through the contract.
 
 ## Open seeds (not yet specified)
 
-- **Loading plugins at runtime**, and what the user sees when a manifest is rejected.
+- **What the user sees** when a plugin is rejected; today it is only logged.
+- **Reloading a plugin** without restarting the app.
 - **Commands and key bindings** contributed by plugins.
 - **Content setting its section's title**, and being told when it is collapsed or visible.
 - **Workspace data** for plugins.

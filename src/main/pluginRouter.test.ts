@@ -52,7 +52,7 @@ describe('activate', () => {
     expect(handler).not.toHaveBeenCalled()
   })
 
-  it('stops at the first plugin that cannot be activated (RPL-27)', () => {
+  it('stops at the first plugin that cannot be activated', () => {
     const { router } = route()
     const [before, after] = [vi.fn(), vi.fn()]
     const failing = plugin('failing', () => {

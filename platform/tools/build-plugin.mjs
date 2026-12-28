@@ -1,6 +1,9 @@
+#!/usr/bin/env node
 // Builds a plugin from its source into the form the app loads:
 //
-//   node scripts/build-plugin.mjs <plugin directory> <output directory>
+//   stoa-build-plugin <plugin directory> <output directory> [--version <semver>]
+//
+// `--version` replaces the version that the plugin's manifest states.
 //
 // The output directory must be new, empty or an earlier build, which is replaced. It then holds the manifest, `main.js` and `renderer.js` for
 // the halves the plugin has, `renderer.css` when the renderer half imports styles, source maps, and
@@ -21,9 +24,10 @@ import { createRequire } from 'node:module'
 import { join, relative, resolve, sep } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
 import react from '@vitejs/plugin-react'
 import { build } from 'vite'
-import { parseManifest } from '../platform/src/shared/manifest.ts'
+import { PLUGIN_API_VERSION, parseManifest } from '@stoa/plugin-api/shared'
 
 export const MANIFEST_FILE = 'stoa-plugin.json'
 
@@ -38,11 +42,15 @@ export function readManifest(pluginDir) {
 /**
  * Builds the plugin in `pluginDir` into `outDir`, replacing an earlier build there. Throws, and leaves
  * the directory alone, when it holds anything else. A build that fails leaves no output directory.
+ *
+ * The built manifest gets `version`, or the version of the source manifest when that is left out.
  */
-export async function buildPlugin(pluginDir, outDir) {
+export async function buildPlugin(pluginDir, outDir, { version } = {}) {
   const root = realpathSync(pluginDir)
   const out = resolve(outDir)
-  const manifest = readManifest(root)
+  const sourceManifest = readManifest(root)
+  const manifest =
+    version === undefined ? sourceManifest : parseManifest({ ...sourceManifest, version })
   const nativePackages = readJson(join(root, 'package.json')).stoa?.nativeDependencies ?? []
 
   mkdirSync(out, { recursive: true })
@@ -66,14 +74,24 @@ export async function buildPlugin(pluginDir, outDir) {
   }
 }
 
-/** Whether `directory` holds what this script writes. A plugin's source has a manifest as well. */
+/**
+ * Whether `directory` holds what this script writes, whichever version of the plugin API it was built
+ * for. A plugin's source has a manifest as well.
+ */
 function isEarlierBuild(directory) {
   try {
-    const { main = 'main.js', renderer = 'renderer.js' } = readManifest(directory)
+    const builtManifest = readJson(join(directory, MANIFEST_FILE))
+    if (builtManifest.apiVersion === undefined) return false
+    const { main, renderer } = parseManifest({
+      ...builtManifest,
+      apiVersion: PLUGIN_API_VERSION
+    })
     const packageJson = readJson(join(directory, 'package.json'))
     return (
-      main === 'main.js' &&
-      renderer === 'renderer.js' &&
+      (main === undefined || main === 'main.js') &&
+      (renderer === undefined || renderer === 'renderer.js') &&
+      // A plugin written by hand can have the same names, but hardly source maps.
+      [main, renderer].every((entry) => !entry || existsSync(join(directory, `${entry}.map`))) &&
       JSON.stringify(packageJson) === JSON.stringify(BUILT_PACKAGE)
     )
   } catch {
@@ -187,9 +205,15 @@ function writeJson(path, value) {
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [pluginDir, outDir, ...rest] = process.argv.slice(2)
+  const { positionals, values } = parseArgs({
+    allowPositionals: true,
+    options: { version: { type: 'string' } }
+  })
+  const [pluginDir, outDir, ...rest] = positionals
   if (!pluginDir || !outDir || rest.length > 0) {
-    throw new Error('Usage: node scripts/build-plugin.mjs <plugin directory> <output directory>')
+    throw new Error(
+      'Usage: stoa-build-plugin <plugin directory> <output directory> [--version <semver>]'
+    )
   }
-  await buildPlugin(pluginDir, outDir)
+  await buildPlugin(pluginDir, outDir, values)
 }

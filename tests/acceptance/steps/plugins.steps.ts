@@ -20,11 +20,11 @@ const echoSection = (page: Page) =>
   page.getByRole('region').filter({ has: page.locator('.echo-section') })
 
 Given('a plugins directory holding the echo plugin', ({ shell }) => {
-  // As a third party builds a plugin: with the script, from the command line, and from a directory
+  // As a third party builds a plugin: with the build command, from the command line, and from a directory
   // outside this repository, where nothing that the plugin does not declare can be found.
   const source = join(shell.userDataDir, 'echo-plugin-source')
   cpSync(join(FIXTURES, 'echo-plugin'), source, { recursive: true })
-  const script = join(process.cwd(), 'scripts/build-plugin.mjs')
+  const script = join(process.cwd(), 'platform/tools/build-plugin.mjs')
   execFileSync(process.execPath, [script, source, pluginDir(shell, 'echo')])
 })
 

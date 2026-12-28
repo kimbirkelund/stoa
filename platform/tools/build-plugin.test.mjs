@@ -11,11 +11,14 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL, URL } from 'node:url'
+import { PLUGIN_API_VERSION } from '@stoa/plugin-api/shared'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { buildPlugin } from './build-plugin.mjs'
 
 const manifest = { id: 'sample', name: 'Sample', version: '1.0.0', apiVersion: '1.0' }
+
+const command = fileURLToPath(new URL('./build-plugin.mjs', import.meta.url))
 
 let directory
 let source
@@ -146,6 +149,80 @@ describe('buildPlugin', () => {
     expect(existsSync(join(output, 'stale.js'))).toBe(false)
   })
 
+  it.each([
+    ['of another major', '99.0'],
+    ['of the integer form', 1]
+  ])('replaces an earlier build with an apiVersion %s', async (_what, apiVersion) => {
+    writeMinimalSource()
+    await buildPlugin(source, output)
+    writeFiles(output, {
+      'stoa-plugin.json': { ...manifest, apiVersion, main: 'main.js' },
+      'stale.js': ''
+    })
+
+    await buildPlugin(source, output)
+
+    expect(JSON.parse(readOutput('stoa-plugin.json')).apiVersion).toBe('1.0')
+    expect(existsSync(join(output, 'stale.js'))).toBe(false)
+  })
+
+  it.each([
+    ['no apiVersion', { apiVersion: undefined }],
+    ['an invalid id', { id: 'Not An Id' }],
+    ['another entry', { main: 'index.js' }]
+  ])('refuses a directory whose manifest has %s', async (_what, fields) => {
+    writeMinimalSource()
+    writeFiles(output, {
+      'stoa-plugin.json': { ...manifest, main: 'main.js', ...fields },
+      'package.json': { type: 'module' },
+      'main.js': 'export default 2',
+      'main.js.map': {}
+    })
+
+    await expect(buildPlugin(source, output)).rejects.toThrow('is not empty')
+    expect(readOutput('main.js')).toBe('export default 2')
+  })
+
+  it.each([
+    ['a main half', ['main'], []],
+    ['a renderer half', ['renderer'], []],
+    ['two halves, one with a source map', ['main', 'renderer'], ['main']]
+  ])('refuses a plugin written by hand, with %s', async (_what, halves, mapped) => {
+    writeMinimalSource()
+    writeFiles(output, {
+      'stoa-plugin.json': {
+        ...manifest,
+        ...Object.fromEntries(halves.map((half) => [half, `${half}.js`]))
+      },
+      'package.json': { type: 'module' },
+      ...Object.fromEntries(halves.map((half) => [`${half}.js`, 'export default 2'])),
+      ...Object.fromEntries(mapped.map((half) => [`${half}.js.map`, {}]))
+    })
+
+    await expect(buildPlugin(source, output)).rejects.toThrow('is not empty')
+    for (const half of halves) expect(readOutput(`${half}.js`)).toBe('export default 2')
+  })
+
+  it('refuses a plugin that needs a newer API, and writes nothing (RPL-55)', async () => {
+    const [major, minor] = PLUGIN_API_VERSION.split('.').map(Number)
+    const apiVersion = `${major}.${minor + 1}`
+    writeMinimalSource()
+    writeSource({ 'stoa-plugin.json': { ...manifest, apiVersion, main: 'main.js' } })
+
+    const build = buildPlugin(source, output)
+
+    await expect(build).rejects.toThrow(apiVersion)
+    await expect(build).rejects.toThrow(PLUGIN_API_VERSION)
+    expect(existsSync(output)).toBe(false)
+  })
+
+  it('refuses a version that is not semantic, and writes nothing', async () => {
+    writeMinimalSource()
+
+    await expect(buildPlugin(source, output, { version: '2.0' })).rejects.toThrow('"version"')
+    expect(existsSync(output)).toBe(false)
+  })
+
   it.each(['.', '..'])('refuses to replace the source of the plugin, from %j', async (path) => {
     writeMinimalSource()
 
@@ -203,5 +280,31 @@ describe('buildPlugin', () => {
     })
 
     await expect(buildPlugin(source, output)).rejects.toThrow('"missing-native"')
+  })
+})
+
+// In plain Node, which resolves the tool's own imports more strictly than Vitest does.
+describe('the command', () => {
+  const run = (...args) =>
+    execFileSync(process.execPath, [command, ...args], { encoding: 'utf8', stdio: 'pipe' })
+
+  it('builds a plugin with the version of its manifest', () => {
+    writeMinimalSource()
+
+    run(source, output)
+
+    expect(JSON.parse(readOutput('stoa-plugin.json'))).toEqual({ ...manifest, main: 'main.js' })
+  })
+
+  it('gives the built manifest the version of --version', () => {
+    writeMinimalSource()
+
+    run(source, output, '--version', '2.3.4-beta.1')
+
+    expect(JSON.parse(readOutput('stoa-plugin.json')).version).toBe('2.3.4-beta.1')
+  })
+
+  it('shows its usage when a directory is missing', () => {
+    expect(() => run(source)).toThrow('Usage: stoa-build-plugin')
   })
 })

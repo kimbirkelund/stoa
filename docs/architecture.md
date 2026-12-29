@@ -146,6 +146,25 @@ the app by force.
 `stoa.nativeDependencies`, so the plugin build leaves it out of the bundle and copies it into the
 built plugin's `node_modules/`.
 
+### Changing the contract
+
+A change to the contract, which is the exports of `@stoa/plugin-api`, the manifest format and the plugin
+IPC bridge, does all of this in the same change:
+
+- It updates the plugin documentation: [Plugins](features/plugins/_index.md), this page and the
+  [plugin guide](plugin-guide/_index.md).
+- It raises the version in `platform/version.json`: the minor for an addition, the major for a break. Every
+  new exported member carries `@since` (see [Versions](#versions)).
+- It regenerates the API reports with `./build.ps1 -DoLint -Fix`.
+- It keeps [`examples/hello-plugin/`](../examples/hello-plugin/) passing:
+  `./build.ps1 -DoTest -Kinds Example`, which `-Kinds All` does not include.
+
+An app release that loads plugins, or that provides another API version than the one before, updates the
+[App releases](plugin-guide/manifest-and-versioning.md#app-releases) table, and the statements that no
+released app loads plugins in [Getting started](plugin-guide/getting-started.md),
+[The development loop](plugin-guide/development.md) and
+[Installing a plugin](plugin-guide/installing.md).
+
 ## Package layout
 
 The source of the platform and of each plugin is under the package's own `src/`, split by the process

@@ -85,7 +85,8 @@ A plugin that cannot be loaded is logged and skipped; the app and the other plug
 change to a plugin takes effect when the app is restarted.
 
 A main half runs unsandboxed, so installing a plugin that has one trusts it with everything the user
-can do.
+can do. A plugin with only a renderer half needs the same trust: it shares the page with the app, and
+can from there call the main half of any other plugin, such as the terminal's, which runs commands.
 
 ## Content
 
@@ -128,7 +129,8 @@ fallback. No other part of the platform imports React.
 ## The channel
 
 A plugin's renderer half talks to its own main half over a **channel**. The host binds the channel to
-the plugin's id, so a plugin cannot name another plugin. There are three kinds of call, each with a
+the plugin's id, so a call over it reaches no other plugin. That is not isolation: the app's own bridge
+in the page, `window.stoa.plugins`, takes the id of any plugin. There are three kinds of call, each with a
 name and arguments:
 
 | Kind    | Direction        | Renderer half | Main half | Answer                  |

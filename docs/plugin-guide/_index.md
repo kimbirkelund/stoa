@@ -36,6 +36,18 @@ Two plugins serve as examples, and every code sample names the file it comes fro
 - [Theming and styles](theming.md) — the theme tokens, tokens of your own, and
   colours in script.
 
+## Working on a plugin
+
+- [Testing a plugin](testing.md) — both halves in memory, without the app.
+- [The development loop and debugging](development.md) — the watch build, running the
+  app with your plugin, and attaching a debugger.
+- [Troubleshooting](troubleshooting.md) — where the app says why it refused a plugin,
+  what the messages mean, and the known limits.
+- [Native dependencies and packaging](packaging.md) — what a built plugin consists of,
+  and packages that cannot be bundled.
+- [Installing a plugin](installing.md) — where a built plugin goes, and what a user
+  trusts by installing it.
+
 ## Look up
 
 - [Reference](reference.md) — where every exported type, function and theme token

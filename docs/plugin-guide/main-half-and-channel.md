@@ -1,8 +1,9 @@
 # The main half and the channel
 
 The renderer half runs in a sandboxed window without Node. What needs files,
-processes or native modules goes in the main half, which has full Node access
-(RPL-39). The two talk over the plugin's **channel**, whose rules are in
+processes or [native modules](packaging.md#native-packages) goes in the main half, which
+has full Node access (RPL-39) and with it
+[the user's full privileges](installing.md#what-you-trust). The two talk over the plugin's **channel**, whose rules are in
 [The channel](../features/plugins/description.md#the-channel). There is one main half
 for all windows, and one renderer half in each.
 
@@ -150,3 +151,5 @@ return {
 - **Reject only if something could not be stopped.** The host then ends the app's
   process by force once the other plugins have shut down (RPL-20).
 - `shutdown` is not called when the app crashes or is killed.
+
+To test all of this without the app, see [Testing a plugin](testing.md#the-main-half).

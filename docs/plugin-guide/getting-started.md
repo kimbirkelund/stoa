@@ -190,7 +190,7 @@ plugin's own directory.
 If there is no "Add hello" button, the plugin was not found or was rejected. The app
 shows nothing about that in its window. Look in the terminal in which you started the
 app, and in the console of the window's DevTools ("Toggle Developer Tools" in the
-View menu).
+View menu). [Troubleshooting](troubleshooting.md) explains the messages.
 
 ## Make it your own
 
@@ -200,7 +200,8 @@ View menu).
 - Change the names in `package.json` and `stoa-plugin.json`, and the output directory
   `dist/hello-plugin` in the scripts.
 - The example's tests are the files `*.test.ts` and `*.test.tsx` beside the source.
-  They were left out above; `npm test` runs them once they are copied too.
+  They were left out above; `npm test` runs them once they are copied too. See
+  [Testing a plugin](testing.md).
 
 To write content of your own, read [Section content](section-content.md), the
 [Host rules for content](host-rules.md) and [Theming and styles](theming.md). For what
@@ -210,5 +211,9 @@ leaves out.
 
 After a change to either half, build again and restart the app. It reads the manifest
 and the main half only when it starts; reloading the window renews the renderer half
-only. The [example's README](../../examples/hello-plugin/README.md#run-and-debug)
-describes a watch build and how to attach a debugger.
+only. [The development loop and debugging](development.md) describes a watch build and
+how to attach a debugger.
+
+When the plugin is ready for others, see
+[Native dependencies and packaging](packaging.md) and
+[Installing a plugin](installing.md).

@@ -98,6 +98,8 @@ Skipped the plugin in /home/ada/my-plugin/dist/hello-plugin. Error: Plugin manif
 The window shows nothing. All the user sees is that the plugin's section types are
 missing. Telling the user is an
 [open seed](../features/plugins/requirements.md#open-seeds-not-yet-specified).
+[Troubleshooting](troubleshooting.md) lists the other reasons for which a plugin is
+skipped.
 
 An `apiVersion` that is not a string of the form `major.minor` is refused in the same
 two places (RPL-54). The number `1.0` is a common mistake; it needs quotes:

@@ -141,3 +141,5 @@ So:
 - The React fallback covers rendering and effects only. Catch errors in event
   handlers and promises yourself, as `HelloSection` does with the promise of
   `invoke`.
+
+To test content without the app, see [Testing a plugin](testing.md#the-content).

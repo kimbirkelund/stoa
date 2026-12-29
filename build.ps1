@@ -44,13 +44,14 @@ param(
     [Parameter(ParameterSetName = 'Test')]
     [switch]$SkipBuild,
 
-    # Which test tiers to run (see docs/testing.md). Defaults to all three. Packaged,
-    # the smoke test of the packaged app, is not part of All.
+    # Which test tiers to run (see docs/testing.md). Defaults to all three. Not part of
+    # All: Packaged, the smoke test of the packaged app, and Example, which builds the
+    # example plugin outside the repository and needs the network.
     [Parameter(ParameterSetName = 'Test')]
-    [ValidateSet('All', 'Unit', 'Component', 'System', 'Packaged')]
+    [ValidateSet('All', 'Unit', 'Component', 'System', 'Packaged', 'Example')]
     [string[]]$Kinds = @('All'),
 
-    # Only run tests whose title matches this regex (Playwright -g, System and Packaged)
+    # Only run tests whose title matches this regex (Playwright -g; System, Packaged and Example)
     [Parameter(ParameterSetName = 'Test')]
     [string]$TestFilter,
 
@@ -254,8 +255,9 @@ try
 
     function ShouldRunKind([string]$Kind)
     {
-        # Packaged runs only when asked for by name, which keeps the default run fast.
-        return (($Kinds -contains 'All') -and ($Kind -ne 'Packaged')) -or ($Kinds -contains $Kind);
+        # These run only when asked for by name, which keeps the default run fast.
+        $onlyByName = @('Packaged', 'Example');
+        return (($Kinds -contains 'All') -and ($Kind -notin $onlyByName)) -or ($Kinds -contains $Kind);
     }
 
     function RunPlaywright([string[]]$Arguments = @())
@@ -358,6 +360,74 @@ try
         }
     }
 
+    # Runs npm in the copy of the example plugin. A failure names the command.
+    function RunExampleCommand([string]$Directory, [string[]]$Arguments)
+    {
+        Push-Location $Directory;
+        try
+        {
+            RunCommand 'npm' $Arguments -QuietOnSuccess:$Quiet;
+        }
+        catch
+        {
+            throw "The example plugin failed at 'npm $Arguments': $_";
+        }
+        finally
+        {
+            Pop-Location;
+        }
+    }
+
+    # Builds the example plugin as a third party would, against the packed platform, and
+    # tests the app with it. The copy is outside the repository, so that nothing in
+    # node_modules here can stand in for something the example does not declare.
+    function RunExampleTest()
+    {
+        $playwrightArguments = @('--config', 'tests/example/playwright.config.ts');
+        if ($ListTests)
+        {
+            RunPlaywright $playwrightArguments;
+            return;
+        }
+
+        $source = Join-Path 'examples' 'hello-plugin';
+        $copy = Join-Path ([System.IO.Path]::GetTempPath()) "stoa-example-$([guid]::NewGuid())";
+        $savedDir = [Environment]::GetEnvironmentVariable('STOA_EXAMPLE_DIR');
+        try
+        {
+            # Shown as well as kept: when packing fails, the reason is in this output.
+            RunCommand 'node' @('scripts/pack-plugin-api.mjs', '--version', '1.0.0') |
+                Tee-Object -Variable packed |
+                Out-Host;
+            $tarball = $packed | Select-Object -Last 1;
+
+            New-Item -ItemType Directory -Path $copy | Out-Null;
+            # -Force includes the files whose names begin with a dot.
+            Get-ChildItem $source -Force |
+                Where-Object Name -NotIn @('node_modules', 'dist', '.stoa-build') |
+                Copy-Item -Destination $copy -Recurse -Force;
+
+            RunExampleCommand $copy @('install', $tarball);
+            # Installing a tarball ignores the range that the example declares, and replaces it
+            # with the tarball's path. With the range back, npm ls fails when it does not accept
+            # the version installed.
+            Copy-Item (Join-Path $source 'package.json') $copy -Force;
+            RunExampleCommand $copy @('ls', '@stoa/plugin-api');
+
+            RunExampleCommand $copy @('run', 'typecheck');
+            RunExampleCommand $copy @('test');
+            RunExampleCommand $copy @('run', 'build');
+
+            $env:STOA_EXAMPLE_DIR = $copy;
+            RunPlaywright $playwrightArguments;
+        }
+        finally
+        {
+            SetEnvironment 'STOA_EXAMPLE_DIR' $savedDir;
+            RemoveTemporaryDirectory $copy;
+        }
+    }
+
     function RunTest()
     {
         # Unit tier: pure logic in node (vitest).
@@ -392,6 +462,13 @@ try
         {
             WriteHeader 'Testing — Packaged (electron-builder, unsigned)' -ForegroundColor Cyan;
             RunPackagedTest;
+        }
+
+        # Not a tier: a plugin project outside the repository, built and loaded.
+        if (ShouldRunKind 'Example')
+        {
+            WriteHeader 'Testing — Example (plugin project outside the repository)' -ForegroundColor Cyan;
+            RunExampleTest;
         }
     }
 
@@ -469,8 +546,8 @@ try
         'Test'
         {
             RunInstall -OnlyIfNotAlreadyInstalled
-            # Only the System tier and the packaged app need the built Electron app.
-            if ((ShouldRunKind 'System') -or (ShouldRunKind 'Packaged'))
+            # Only the System tier, the packaged app and the example need the built Electron app.
+            if ((ShouldRunKind 'System') -or (ShouldRunKind 'Packaged') -or (ShouldRunKind 'Example'))
             {
                 RunBuild
             }

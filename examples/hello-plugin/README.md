@@ -40,5 +40,42 @@ There is no lockfile until then, as `.npmrc` says; remove that file to get one.
 - `npm run build` builds the plugin into `dist/hello-plugin/`.
 - `npm run watch` does the same, and builds again after each change.
 
-To load the plugin, start Stoa with `--plugin-dir <path to dist>`. The option
-takes the directory that holds the built plugin, not the plugin itself.
+## Run and debug
+
+Stoa loads the plugin when started with `--plugin-dir <path to dist>`. The
+option takes the directory that holds the built plugin, not the plugin itself.
+
+During development, run Stoa from a checkout of its repository. The script
+`build.ps1` below is in that checkout, not in this project, and needs PowerShell.
+
+1. Here, start the watch build and leave it running:
+
+   ```sh
+   npm run watch
+   ```
+
+   Wait until it reports the first build. There is no `dist/` before that, and
+   step 2 needs it.
+
+2. In the checkout of Stoa, start the app with the plugin:
+
+   ```pwsh
+   ./build.ps1 -DoRun -PluginDir <path to this project>/dist
+   ```
+
+   Open a workspace, and press "Add hello".
+
+3. After a change to either half, wait until the watch build reports it, then
+   quit the app and start it again. Reloading the window is not enough: it renews
+   the renderer half only, and leaves the main half as it was.
+
+To debug the main half, add `-Inspect` to the command in step 2. It opens the
+inspector of the app's main process on port 5858. Attach a Node debugger to
+`localhost:5858`: in Chrome, open `chrome://inspect` and add that address under
+"Configure"; in VS Code, use an `attach` configuration of type `node` with that
+port. The source maps show `src/main/`, where you can set breakpoints. The app
+does not wait for the debugger, so by the time you attach, `activate` has run.
+Breakpoints work in what runs later, such as the handler of `greet`.
+
+To debug the renderer half, open the DevTools of the app's window, with "Toggle
+Developer Tools" in the View menu. `src/renderer/` is under Sources.

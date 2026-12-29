@@ -65,6 +65,8 @@ gated.
 ./build.ps1 -DoInstall              # install deps + ensure Electron binary
 ./build.ps1 -DoBuild                # app → out/, each plugin → out/plugins/<id>/
 ./build.ps1 -DoRun                  # run the app in development
+./build.ps1 -DoRun -PluginDir ...   # also load the plugins in these directories
+./build.ps1 -DoRun -Inspect         # open the main-process inspector on port 5858
 ./build.ps1 -DoTest                 # build + Playwright acceptance tests
 ./build.ps1 -DoTest -SkipBuild      # run tests against the existing build
 ./build.ps1 -DoTest -TestFilter ... # only tests matching a regex
@@ -74,6 +76,13 @@ gated.
 ./build.ps1 -DoStorybook            # serve the component showcase (browser)
 ./build.ps1 -DoStorybook -Static    # build the static showcase site
 ```
+
+`-PluginDir` takes one or more directories that each hold built plugins, one per child
+directory, such as the `dist/` of a copy of the [example plugin](examples/hello-plugin/).
+It refuses a directory that does not exist, or that is itself a plugin. A change to a
+plugin takes effect when the app is restarted. `-Inspect` also turns on source maps; its
+inspector shows the main process, with the main halves of plugins. Debug renderer halves
+in the window's DevTools. The two can be combined.
 
 Add `-Quiet` to suppress output on success, `-Verbose` for diagnostics.
 

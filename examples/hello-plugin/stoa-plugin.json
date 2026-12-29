@@ -1,0 +1,8 @@
+{
+  "id": "hello",
+  "name": "Hello",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "main": "src/main/index.ts",
+  "renderer": "src/renderer/index.tsx"
+}

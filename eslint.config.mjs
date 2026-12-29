@@ -42,7 +42,10 @@ const restrictImports = (...patterns) => ({
 })
 
 export default tseslint.config(
-  { ignores: ['out/', 'dist/', '.features-gen/', 'node_modules/', 'storybook-static/'] },
+  // The projects in examples/ stand alone, with checks of their own.
+  {
+    ignores: ['out/', 'dist/', '.features-gen/', 'node_modules/', 'storybook-static/', 'examples/']
+  },
 
   // Plain JS recommended for any .js (e.g. this config file).
   js.configs.recommended,

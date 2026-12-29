@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Builds a plugin from its source into the form the app loads:
 //
-//   stoa-build-plugin <plugin directory> <output directory> [--version <semver>]
+//   stoa-build-plugin <plugin directory> <output directory> [--version <semver>] [--watch]
 //
-// `--version` replaces the version that the plugin's manifest states.
+// `--version` replaces the version that the plugin's manifest states. `--watch` builds again after
+// each change of the plugin's files, until it is interrupted; a build that fails then leaves the output
+// of the last one that succeeded.
 //
 // The output directory must be new, empty or an earlier build, which is replaced. It then holds the manifest, `main.js` and `renderer.js` for
 // the halves the plugin has, `renderer.css` when the renderer half imports styles, source maps, and
@@ -17,12 +19,18 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
+  rmdirSync,
   rmSync,
   writeFileSync
 } from 'node:fs'
+import { readdir, stat } from 'node:fs/promises'
+import console from 'node:console'
 import { createRequire } from 'node:module'
-import { join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, join, relative, resolve, sep } from 'node:path'
+import { performance } from 'node:perf_hooks'
 import process from 'node:process'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import react from '@vitejs/plugin-react'
@@ -33,6 +41,12 @@ export const MANIFEST_FILE = 'stoa-plugin.json'
 
 // Makes Node load main.js as an ES module wherever the output directory is copied to.
 const BUILT_PACKAGE = { type: 'module' }
+
+/** How often a watch looks for changes, in ms. */
+const WATCH_INTERVAL = 200
+
+/** What a watch leaves out wherever it is. `.git` is a file in a worktree or a submodule. */
+const UNWATCHED_NAMES = ['.git', 'node_modules']
 
 /** Reads and validates the manifest in a plugin's directory. */
 export function readManifest(pluginDir) {
@@ -54,14 +68,7 @@ export async function buildPlugin(pluginDir, outDir, { version } = {}) {
   const nativePackages = readJson(join(root, 'package.json')).stoa?.nativeDependencies ?? []
 
   mkdirSync(out, { recursive: true })
-  if (`${root}${sep}`.startsWith(`${realpathSync(out)}${sep}`)) {
-    throw new Error(`The output directory ${out} would replace the plugin's source.`)
-  }
-  if (readdirSync(out).length > 0 && !isEarlierBuild(out)) {
-    throw new Error(
-      `The output directory ${out} is not empty and does not hold an earlier build of a plugin.`
-    )
-  }
+  checkReplaceable(root, out)
   rmSync(out, { recursive: true })
   mkdirSync(out)
 
@@ -71,6 +78,147 @@ export async function buildPlugin(pluginDir, outDir, { version } = {}) {
     // What is left of it would not be recognized as an earlier build by the next one.
     rmSync(out, { recursive: true, force: true })
     throw error
+  }
+}
+
+/**
+ * Builds the plugin in `pluginDir` into `outDir`, and again after each change of a file in `pluginDir`.
+ * Throws when `buildPlugin` would refuse the directory. After that, a build that fails is only logged,
+ * and leaves the last good output. `stop` ends the watch, and resolves when a build under way is done.
+ */
+export function watchPlugin(pluginDir, outDir, { version, logger = console } = {}) {
+  // As the file system spells them, so that the output is recognized among the files of the plugin.
+  const root = realpathSync.native(pluginDir)
+  const out = realPathOf(resolve(outDir))
+  // Every build goes here first. As deep as the output, so that the paths in the source maps hold after
+  // the move; and not beside it, where an app that loads the output's siblings would find it.
+  // Two watches at a time get in each other's way when both this directory and the name of the output
+  // are the same for them, as with `plugins/a/dist` and `plugins/b/dist`.
+  const stagingParent = join(dirname(dirname(out)), '.stoa-build')
+  const staging = join(stagingParent, basename(out))
+  if (existsSync(out)) checkReplaceable(root, out)
+  if (isInside(root, staging)) throw replacesSource(staging)
+
+  let stopped = false
+  /** Whether removing the output failed, so that what is left may not look like a build any more. */
+  let partlyRemoved = false
+  const log = (outcome) => logger.log(`${new Date().toLocaleTimeString()} ${outcome}`)
+
+  async function rebuild() {
+    try {
+      // A run that was killed can have left part of a build, which buildPlugin would refuse.
+      rmSync(staging, { recursive: true, force: true, maxRetries: 5 })
+      await buildPlugin(root, staging, { version })
+      mkdirSync(dirname(out), { recursive: true })
+      // Again, because something else can have taken its place since.
+      if (existsSync(out) && !partlyRemoved) checkReplaceable(root, out)
+      partlyRemoved = true
+      rmSync(out, { recursive: true, force: true, maxRetries: 5 })
+      partlyRemoved = false
+      await move(staging, out)
+      log(`Built ${out}`)
+    } catch (error) {
+      logger.error(error instanceof Error ? error.message : String(error))
+      log('Build failed; waiting for a change')
+    }
+  }
+
+  /** Resolves when the files differ from `built` and are no longer changing, or the watch is stopped. */
+  async function changeSince(built) {
+    let previous = built
+    let interval = WATCH_INTERVAL
+    while (!stopped) {
+      await sleep(interval)
+      const start = performance.now()
+      const current = await describeFiles(root, [out, stagingParent])
+      if (current !== built && current === previous) return
+      previous = current
+      // Keeps the load low when there are very many files.
+      interval = Math.max(WATCH_INTERVAL, 10 * (performance.now() - start))
+    }
+  }
+
+  async function run() {
+    while (!stopped) {
+      // Before the build, so that a change during it is seen afterwards.
+      const files = await describeFiles(root, [out, stagingParent])
+      await rebuild()
+      await changeSince(files)
+    }
+    try {
+      rmdirSync(stagingParent)
+    } catch {
+      // Another watch uses it, or no build came as far as making it.
+    }
+  }
+
+  const finished = run()
+  return {
+    stop: () => {
+      stopped = true
+      return finished
+    }
+  }
+}
+
+/**
+ * A text that differs when a file in `root` was added, removed or written. It leaves out the
+ * directories in `ignored`, and everything named in `UNWATCHED_NAMES`.
+ * A link to a directory is not followed, so changes behind it go unnoticed.
+ *
+ * Looking at the files again and again, rather than being notified, works alike on every system, misses
+ * nothing that happens during a build, and does not need a watcher for each directory in node_modules.
+ */
+async function describeFiles(root, ignored) {
+  const files = []
+  async function visit(directory) {
+    // What cannot be read, or is gone by now, counts as absent; the build tells what it misses.
+    const entries = await readdir(directory, { withFileTypes: true }).catch(() => [])
+    await Promise.all(
+      entries.map(async (entry) => {
+        const path = join(directory, entry.name)
+        if (UNWATCHED_NAMES.includes(entry.name) || ignored.includes(path)) return
+        if (entry.isDirectory()) return visit(path)
+        const stats = await stat(path, { bigint: true }).catch(() => undefined)
+        if (stats?.isFile()) files.push(`${path}|${stats.mtimeNs}|${stats.size}|${stats.ino}`)
+      })
+    )
+  }
+  await visit(root)
+  return files.sort().join('\n')
+}
+
+/** Renames a directory. On Windows that fails while a virus scanner, say, has a file in it open. */
+async function move(from, to) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return renameSync(from, to)
+    } catch (error) {
+      if (attempt === 10 || !['EACCES', 'EBUSY', 'EPERM'].includes(error.code)) throw error
+      await sleep(100)
+    }
+  }
+}
+
+/** The real path of a file or directory, of which the last parts need not exist. */
+function realPathOf(path) {
+  return existsSync(path)
+    ? realpathSync.native(path)
+    : join(realPathOf(dirname(path)), basename(path))
+}
+
+const isInside = (path, directory) => `${path}${sep}`.startsWith(`${directory}${sep}`)
+
+const replacesSource = (out) =>
+  new Error(`The output directory ${out} would replace the plugin's source.`)
+
+/** Throws unless `out`, which exists, is empty or an earlier build, and does not contain `root`. */
+function checkReplaceable(root, out) {
+  if (isInside(root, realpathSync(out))) throw replacesSource(out)
+  if (readdirSync(out).length > 0 && !isEarlierBuild(out)) {
+    throw new Error(
+      `The output directory ${out} is not empty and does not hold an earlier build of a plugin.`
+    )
   }
 }
 
@@ -207,13 +355,20 @@ function writeJson(path, value) {
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { version: { type: 'string' } }
+    options: { version: { type: 'string' }, watch: { type: 'boolean' } }
   })
   const [pluginDir, outDir, ...rest] = positionals
   if (!pluginDir || !outDir || rest.length > 0) {
     throw new Error(
-      'Usage: stoa-build-plugin <plugin directory> <output directory> [--version <semver>]'
+      'Usage: stoa-build-plugin <plugin directory> <output directory> [--version <semver>] [--watch]'
     )
   }
-  await buildPlugin(pluginDir, outDir, values)
+  const { version, watch } = values
+  if (watch) {
+    const watching = watchPlugin(pluginDir, outDir, { version })
+    // The process then ends by itself. A second interrupt ends it at once.
+    process.once('SIGINT', () => void watching.stop())
+  } else {
+    await buildPlugin(pluginDir, outDir, { version })
+  }
 }

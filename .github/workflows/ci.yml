@@ -99,6 +99,13 @@ jobs:
         shell: pwsh
         run: ./build.ps1 -DoTest -Kinds Packaged -SkipInstall -SkipBuild
 
+      # Builds the example plugin outside the repository against the packed platform, and
+      # loads it in the app. One OS proves the packaging; the system tier covers loading on all.
+      - name: Test the example plugin (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: xvfb-run -a pwsh ./build.ps1 -DoTest -Kinds Example -SkipInstall -SkipBuild
+
   # Single aggregate gate: the only check the branch ruleset requires, so every
   # job above (and the whole test matrix) is gated, and new jobs added to `needs`
   # are covered without editing the ruleset. `needs.test.result` aggregates all

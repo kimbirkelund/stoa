@@ -20,6 +20,9 @@ Shared domain vocabulary used across all features.
   process, built against the platform. It adds functionality to the app, such as a
   section type (see [Plugins](features/plugins/description.md)).
   - **Built-in plugin.** A plugin that is shipped with the app.
+  - **Third-party plugin.** A plugin that is not shipped with the app and that the user
+    adds. It is normally developed outside this repository (see the
+    [Plugin guide](plugin-guide/_index.md)).
 - **Section type.** A kind of section. It has an id, a label and a default width, and
   creates the content of its sections (see
   [Workbench](features/workbench/description.md#section-types)).

@@ -28,6 +28,11 @@ Global rules that apply across all features:
 - [Definitions](definitions.md) — shared domain vocabulary (Workspace, Project,
   Plugin, Section type).
 
+## Plugin guide
+
+See the [plugin guide](plugin-guide/_index.md) for how to build, test, debug and ship
+a plugin of your own.
+
 ## Features
 
 See [features](features/_index.md) for the feature catalogue and per-feature

@@ -11,6 +11,9 @@ compiled with the app.
 - [Requirements](requirements.md) — behavioral requirements (`RPL-*`) and open seeds.
 - [Acceptance](acceptance/_index.md) — which test tier owns each requirement.
 
+To write a plugin, see the [Plugin guide](../../plugin-guide/_index.md), and its page on
+[testing a plugin](../../plugin-guide/testing.md).
+
 See [Architecture](../../architecture.md#the-plugin-contract) for the parts that define and serve the
 contract. Honors the global [constraints](../../constraints.md), [cross-cutting
 requirements](../../cross-cutting.md) and [definitions](../../definitions.md).

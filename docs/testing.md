@@ -101,3 +101,6 @@ tier: test behavior in the tiers, and only what a plugin project outside the rep
 It **needs the network**, to install the example's dependencies. It is not part of `All`, because it
 needs the network and takes minutes. CI runs it on Linux only: one platform proves the packaging, and
 the system tier covers loading on every platform.
+
+How a plugin author tests a plugin, with the example's own tests, is in the plugin guide under
+[Testing a plugin](plugin-guide/testing.md).

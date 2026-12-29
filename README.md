@@ -91,3 +91,5 @@ Add `-Quiet` to suppress output on success, `-Verbose` for diagnostics.
 See [`docs/`](docs/_index.md). Every documentation directory has an `_index.md`
 that introduces the section and links its contents — to understand a section,
 read its `_index.md` first.
+
+To write a plugin for Stoa, start with the [plugin guide](docs/plugin-guide/_index.md).

@@ -105,7 +105,8 @@ export default plugin
 
 The plugin is the module's default export, its `id` is the one in the manifest
 (RPL-23), and `activate` returns an object even when there is nothing to put in it
-(RPL-28).
+(RPL-28). [The main half and the channel](main-half-and-channel.md) has more on calls,
+events and closed windows.
 
 ## 5. Write the renderer half
 
@@ -137,6 +138,8 @@ export default plugin
 `channel` connects the component to the main half: it calls `greet` with
 `channel.invoke` and listens for `greeted` with `channel.on`. The section type has
 an id of its own, which no other plugin may use (RPL-50).
+[Section content](section-content.md) explains the section type and what `create`
+returns.
 
 ## 6. Build
 
@@ -198,6 +201,12 @@ View menu).
   `dist/hello-plugin` in the scripts.
 - The example's tests are the files `*.test.ts` and `*.test.tsx` beside the source.
   They were left out above; `npm test` runs them once they are copied too.
+
+To write content of your own, read [Section content](section-content.md), the
+[Host rules for content](host-rules.md) and [Theming and styles](theming.md). For what
+needs Node, read [The main half and the channel](main-half-and-channel.md), and first add
+[the types for Node](main-half-and-channel.md#use-node-in-typescript), which the example
+leaves out.
 
 After a change to either half, build again and restart the app. It reads the manifest
 and the main half only when it starts; reloading the window renews the renderer half

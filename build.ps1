@@ -16,6 +16,15 @@ param(
     [Parameter(ParameterSetName = 'Run', Position = 0)]
     [switch]$DoRun,
 
+    # With -DoRun: also load the plugins in these directories. Each holds built plugins, one
+    # per child directory, as the dist directory of a plugin project does.
+    [Parameter(ParameterSetName = 'Run')]
+    [string[]]$PluginDir = @(),
+
+    # With -DoRun: open the inspector of the main process, on port 5858, with source maps
+    [Parameter(ParameterSetName = 'Run')]
+    [switch]$Inspect,
+
     # Lint and format-check (ESLint + Prettier + tsc + API reports)
     [Parameter(ParameterSetName = 'Lint', Position = 0)]
     [switch]$DoLint,
@@ -73,6 +82,25 @@ $PSCmdlet.MyInvocation.BoundParameters.Keys | ForEach-Object { Write-Verbose "$(
 $ErrorActionPreference = 'Stop';
 $PSNativeCommandUseErrorActionPreference = $true
 Set-StrictMode -Version 1;
+
+# The full path of a directory for the app's --plugin-dir. Refuses what the app would ignore
+# without a word: a directory that is not there, and a plugin in place of its parent.
+function ResolvePluginDir([string]$Path)
+{
+    if (-not (Test-Path -LiteralPath $Path -PathType Container))
+    {
+        throw "-PluginDir: there is no directory '$Path'.";
+    }
+    $full = [System.IO.Path]::TrimEndingDirectorySeparator((Convert-Path -LiteralPath $Path));
+    if (Test-Path -LiteralPath (Join-Path $full 'stoa-plugin.json'))
+    {
+        throw "-PluginDir: '$full' is itself a plugin. It takes the directory that holds plugins; did you mean '$(Split-Path $full -Parent)'?";
+    }
+    return $full;
+}
+
+# Before the script leaves the caller's directory, which the paths are relative to.
+$pluginDirs = @($PluginDir | ForEach-Object { ResolvePluginDir $_ });
 
 Push-Location $PSScriptRoot;
 try
@@ -475,7 +503,22 @@ try
     function RunDev()
     {
         WriteHeader 'Running (electron-vite dev)' -ForegroundColor Cyan;
-        RunCommand 'npm' @('run', 'dev');
+        $options = @();
+        if ($Inspect)
+        {
+            $options += @('--inspect', '--sourcemap');
+        }
+        if ($pluginDirs)
+        {
+            # What follows this second -- goes to the app; the first one is npm's.
+            $options += '--';
+            $options += $pluginDirs | ForEach-Object { "--plugin-dir=$_" };
+        }
+        if ($options)
+        {
+            $options = @('--') + $options;
+        }
+        RunCommand 'npm' (@('run', 'dev') + $options);
     }
 
     function RunStorybook()

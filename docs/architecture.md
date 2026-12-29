@@ -174,6 +174,12 @@ A third party installs the platform as a tarball, which `scripts/pack-plugin-api
 `theme.css`, the build command and the licence, with a `package.json` whose `exports` name
 the built files. Packing does not publish it.
 
+[`examples/hello-plugin/`](../examples/hello-plugin/) is a plugin project as a third party would have
+it: it depends on the packed `@stoa/plugin-api` and builds with `stoa-build-plugin`. It is not a
+workspace member, because a workspace link would hide the packaging mistakes it exists to catch. The
+`Example` test kind builds it outside the repository (see
+[Testing strategy](testing.md#the-example-plugin)).
+
 The public surface of each code entry is recorded in a committed report,
 `platform/api/<entry>.api.md`. `./build.ps1 -DoLint` fails when a report is stale, and
 `./build.ps1 -DoLint -Fix` rewrites it.
@@ -206,6 +212,7 @@ version into the manifests of the built-in plugins.
 One package imports another by package name, never by a relative path. ESLint
 checks the static imports and re-exports in `src/`, `platform/` and `plugins/` against these rules,
 and holds the fixture plugins of the acceptance tests, `tests/acceptance/fixtures/*-plugin`, to those
-for a plugin.
+for a plugin. It does not check `examples/`: each example
+is checked by its own scripts, in the `Example` test kind.
 Declaring dependencies is not enough, because npm hoists workspace packages, so an undeclared import
 resolves too.

@@ -65,6 +65,17 @@ user data directory, then one of the `--plugin-dir` directories in the order of 
 A plugin is built with `stoa-build-plugin`, the command that `@stoa/plugin-api` ships. It refuses a
 manifest that asks for an API version the package it is built against does not serve.
 
+With `--watch` the command builds once, then again after each change in the plugin directory,
+ignoring `node_modules`, `.git`, the output directory and the staging directory `.stoa-build/` that
+each rebuild goes to first. A rebuild that fails is reported and leaves the last good output in place.
+The command keeps running until it is interrupted. The app does not pick up a rebuilt plugin until it
+is restarted: a window reload renews renderer halves only, so it is not a way to reload a plugin.
+
+A watch has two limits. It does not notice changes behind a symlinked directory inside the plugin
+directory. And two watches must not run at the same time when their output directories have the same
+name and the same grandparent, such as `plugins/a/dist` and `plugins/b/dist`, because they would share
+one staging directory. An output of `dist/<plugin id>` inside each plugin avoids that.
+
 A plugin is distributed built: the manifest, the entry modules it names (`main.js` and
 `renderer.js`), the stylesheet it names if it has one (`renderer.css`), source maps and any files
 the main half needs at runtime. The main bundle carries its own dependencies; only `electron`, the

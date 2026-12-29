@@ -1,20 +1,24 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
+import { clearInterval, setInterval } from 'node:timers'
+import { setImmediate as nextTurn } from 'node:timers/promises'
 import { fileURLToPath, pathToFileURL, URL } from 'node:url'
 import { PLUGIN_API_VERSION } from '@stoa/plugin-api/shared'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { buildPlugin } from './build-plugin.mjs'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { buildPlugin, watchPlugin } from './build-plugin.mjs'
 
 const manifest = { id: 'sample', name: 'Sample', version: '1.0.0', apiVersion: '1.0' }
 
@@ -283,6 +287,201 @@ describe('buildPlugin', () => {
   })
 })
 
+describe('watchPlugin', { timeout: 60_000 }, () => {
+  let watching
+  let outcomes
+  let errors
+
+  beforeEach(() => {
+    // In the plugin's directory, as authors have it.
+    output = join(source, 'dist', 'sample')
+    writeMinimalSource()
+  })
+  afterEach(() => watching?.stop())
+
+  function watch(pluginDir = source, outDir = output, options = {}) {
+    outcomes = []
+    errors = []
+    watching = watchPlugin(pluginDir, outDir, {
+      ...options,
+      logger: {
+        log: (line) => outcomes.push(/ (Built|Build failed)/.exec(line)?.[1] ?? line),
+        error: (message) => errors.push(message)
+      }
+    })
+  }
+
+  const built = 'Built'
+  const failed = 'Build failed'
+  const until = (condition) => vi.waitFor(condition, { timeout: 20_000, interval: 10 })
+  const untilOutcomes = (...expected) => until(() => expect(outcomes).toEqual(expected))
+
+  it('builds, and again after each change of the source or the manifest', async () => {
+    watch(source, output, { version: '2.0.0' })
+    await untilOutcomes(built)
+    expect(importDefault('main.js')).toBe(1)
+
+    writeSource({
+      'main.js': `export { default } from './added.js'`,
+      'added.js': 'export default 2'
+    })
+    await untilOutcomes(built, built)
+    expect(importDefault('main.js')).toBe(2)
+
+    writeSource({ 'stoa-plugin.json': { ...manifest, name: 'Renamed', main: 'main.js' } })
+    await untilOutcomes(built, built, built)
+    expect(JSON.parse(readOutput('stoa-plugin.json'))).toEqual({
+      ...manifest,
+      name: 'Renamed',
+      version: '2.0.0',
+      main: 'main.js'
+    })
+
+    await watching.stop()
+    expect(existsSync(join(source, '.stoa-build'))).toBe(false)
+    expect(errors).toEqual([])
+  })
+
+  it.each([
+    ['source', { 'main.js': `import './missing.js'` }, 'missing.js'],
+    ['manifest', { 'stoa-plugin.json': '{' }, 'JSON']
+  ])('keeps the output and goes on when the %s is broken', async (_what, files, message) => {
+    watch()
+    await untilOutcomes(built)
+
+    writeSource(files)
+    await untilOutcomes(built, failed)
+    expect(errors).toEqual([expect.stringContaining(message)])
+    expect(importDefault('main.js')).toBe(1)
+
+    writeMinimalSource()
+    writeSource({ 'main.js': 'export default 3' })
+    await until(() => expect(outcomes.at(-1)).toBe(built))
+    await until(() => expect(importDefault('main.js')).toBe(3))
+  })
+
+  it('keeps an earlier output when the first build fails', async () => {
+    await buildPlugin(source, output)
+    writeSource({ 'main.js': `import './missing.js'` })
+
+    watch()
+
+    await untilOutcomes(failed)
+    expect(importDefault('main.js')).toBe(1)
+  })
+
+  it('builds once more after a change during a build', async () => {
+    watch()
+    // Looks in every turn of the event loop, of which even a short build takes several.
+    while (!existsSync(join(source, '.stoa-build', 'sample'))) await nextTurn()
+    writeSource({ 'main.js': 'export default 2' })
+
+    await untilOutcomes(built, built)
+    expect(importDefault('main.js')).toBe(2)
+  })
+
+  it.each([
+    ['directory', '.git/index'],
+    ['file', '.git']
+  ])('takes no notice of .git as a %s', async (_what, path) => {
+    watch()
+    await untilOutcomes(built)
+
+    // A rebuild waits until the files no longer change, so none would come if these writes counted.
+    let writes = 0
+    const writing = setInterval(() => writeSource({ [path]: `${writes++}` }), 10)
+    try {
+      writeSource({ 'main.js': 'export default 2' })
+      await untilOutcomes(built, built)
+    } finally {
+      clearInterval(writing)
+    }
+    expect(writes).toBeGreaterThan(0)
+    expect(importDefault('main.js')).toBe(2)
+  })
+
+  it('replaces what a killed run left of a build', async () => {
+    writeSource({ '.stoa-build/sample/main.js': 'left over' })
+    watch()
+    await untilOutcomes(built)
+    expect(importDefault('main.js')).toBe(1)
+  })
+
+  it.each([
+    ['inside the plugin', () => join(source, 'dist', 'sample')],
+    ['outside the plugin', () => join(directory, 'built', 'sample')]
+  ])('writes source maps that name the sources, with the output %s', async (_what, path) => {
+    output = path()
+    watch()
+    await untilOutcomes(built)
+    writeSource({ 'main.js': 'export default 2' })
+    await untilOutcomes(built, built)
+
+    const { sources } = JSON.parse(readOutput('main.js.map'))
+    expect(sources.map((file) => realpathSync(resolve(realpathSync(output), file)))).toEqual([
+      realpathSync(join(source, 'main.js'))
+    ])
+  })
+
+  it('knows its own output when the plugin is reached through a link', async () => {
+    const link = join(directory, 'link')
+    symlinkSync(source, link, 'junction')
+    watch(link, join(link, 'dist', 'sample'))
+    await untilOutcomes(built)
+    writeSource({ 'main.js': 'export default 2' })
+    await untilOutcomes(built, built)
+    expect(importDefault('main.js')).toBe(2)
+  })
+
+  it('leaves alone what has taken the place of its output', async () => {
+    watch()
+    await untilOutcomes(built)
+    rmSync(output, { recursive: true })
+    writeFiles(output, { 'notes.txt': 'mine' })
+
+    writeSource({ 'main.js': 'export default 2' })
+    await untilOutcomes(built, failed)
+    expect(errors).toEqual([expect.stringContaining('is not empty')])
+    expect(readOutput('notes.txt')).toBe('mine')
+
+    rmSync(output, { recursive: true })
+    writeSource({ 'main.js': 'export default 3' })
+    await untilOutcomes(built, failed, built)
+    expect(importDefault('main.js')).toBe(3)
+  })
+
+  // Neither Windows nor root is kept from removing a file by the mode of its directory.
+  it.skipIf(process.platform === 'win32' || process.getuid() === 0)(
+    'replaces its output after a removal that failed half-way',
+    async () => {
+      watch()
+      await untilOutcomes(built)
+      const locked = join(output, 'locked')
+      writeFiles(locked, { 'file.txt': '' })
+      chmodSync(locked, 0o555)
+      try {
+        writeSource({ 'main.js': 'export default 2' })
+        await untilOutcomes(built, failed)
+      } finally {
+        chmodSync(locked, 0o755)
+      }
+      // Whether the manifest is gone by then depends on the order of removal.
+      rmSync(join(output, 'stoa-plugin.json'), { force: true })
+
+      writeSource({ 'main.js': 'export default 3' })
+      await untilOutcomes(built, failed, built)
+      expect(importDefault('main.js')).toBe(3)
+      expect(existsSync(locked)).toBe(false)
+    }
+  )
+
+  it('refuses a directory that holds something else', () => {
+    writeFiles(output, { 'notes.txt': 'mine' })
+    expect(() => watch()).toThrow('is not empty')
+    expect(readOutput('notes.txt')).toBe('mine')
+  })
+})
+
 // In plain Node, which resolves the tool's own imports more strictly than Vitest does.
 describe('the command', () => {
   const run = (...args) =>
@@ -302,6 +501,38 @@ describe('the command', () => {
     run(source, output, '--version', '2.3.4-beta.1')
 
     expect(JSON.parse(readOutput('stoa-plugin.json')).version).toBe('2.3.4-beta.1')
+  })
+
+  it('watches with --watch until it is interrupted', { timeout: 60_000 }, async () => {
+    writeMinimalSource()
+    output = join(source, 'dist', 'sample')
+    const child = spawn(process.execPath, [
+      command,
+      source,
+      output,
+      '--watch',
+      '--version',
+      '2.3.4'
+    ])
+    const ended = new Promise((resolve) => child.on('exit', (...how) => resolve(how)))
+    try {
+      let printed = ''
+      child.stdout.on('data', (data) => (printed += data))
+      const untilBuilds = (count) =>
+        vi.waitFor(() => expect(printed.match(/Built/g)).toHaveLength(count), { timeout: 20_000 })
+      await untilBuilds(1)
+      writeSource({ 'main.js': 'export default 2' })
+      await untilBuilds(2)
+      expect(importDefault('main.js')).toBe(2)
+      expect(JSON.parse(readOutput('stoa-plugin.json')).version).toBe('2.3.4')
+
+      child.kill('SIGINT')
+      // Windows has no signals: there, this ends the process without telling it.
+      if (process.platform !== 'win32') expect(await ended).toEqual([0, null])
+    } finally {
+      child.kill('SIGKILL')
+      await ended
+    }
   })
 
   it('shows its usage when a directory is missing', () => {

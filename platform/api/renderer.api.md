@@ -51,6 +51,4 @@ export interface SectionType {
     minWidth?: number;
 }
 
-// (No @packageDocumentation comment for this package)
-
 ```

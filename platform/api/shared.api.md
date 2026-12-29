@@ -32,6 +32,4 @@ export type PluginMessageArgs = unknown[];
 // @public
 export type PluginMessageName = string;
 
-// (No @packageDocumentation comment for this package)
-
 ```

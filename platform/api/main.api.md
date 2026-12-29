@@ -27,6 +27,4 @@ export interface MainPlugin {
     id: string;
 }
 
-// (No @packageDocumentation comment for this package)
-
 ```

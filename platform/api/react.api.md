@@ -10,6 +10,4 @@ import type { SectionContent } from '@stoa/plugin-api/renderer';
 // @public
 export function reactContent(render: () => ReactNode): SectionContent;
 
-// (No @packageDocumentation comment for this package)
-
 ```

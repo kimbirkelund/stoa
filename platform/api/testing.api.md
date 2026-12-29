@@ -16,6 +16,4 @@ export class Loopback {
     shutdown(): Promise<void>;
 }
 
-// (No @packageDocumentation comment for this package)
-
 ```

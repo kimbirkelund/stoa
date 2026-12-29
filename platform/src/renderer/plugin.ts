@@ -15,6 +15,10 @@ export interface RendererPlugin {
    * Called once each time the page of a window loads, before anything the plugin contributes is used.
    * Returns what the plugin adds to the window.
    *
+   * Synchronous: return the contribution itself, not a promise of it. The host refuses the plugin's
+   * renderer half when this throws or returns anything else, also when a single section type is
+   * malformed: the window then gets none of its section types, and its console shows the error.
+   *
    * When the page is reloaded, this is called again in the same window, with nothing left of the
    * earlier activation. The main half is not told: to it, the window is the same client as before.
    */

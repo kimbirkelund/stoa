@@ -1,3 +1,10 @@
+/**
+ * An optional helper for the renderer half of a plugin that draws its sections with React. It uses
+ * the `react` and `react-dom` that the plugin's own project installs. No other entry needs them.
+ *
+ * @packageDocumentation
+ */
+
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { SectionContent } from '../renderer'

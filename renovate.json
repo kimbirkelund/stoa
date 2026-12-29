@@ -2,7 +2,24 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", ":semanticCommits"],
   "rangeStrategy": "pin",
+  "ignorePaths": [
+    "**/node_modules/**",
+    "**/bower_components/**",
+    "**/vendor/**",
+    "**/__tests__/**",
+    "**/test/**",
+    "**/tests/**",
+    "**/__fixtures__/**",
+    "**/.mise/locks/**",
+    "**/.config/mise/locks/**"
+  ],
   "packageRules": [
+    {
+      "description": "The example plugin keeps a range for the platform package, which is not on the npm registry",
+      "matchFileNames": ["examples/**"],
+      "matchPackageNames": ["@stoa/plugin-api"],
+      "enabled": false
+    },
     {
       "description": "Keep peer dependencies as ranges: an exact one would conflict with the version a consumer has",
       "matchDepTypes": ["peerDependencies"],

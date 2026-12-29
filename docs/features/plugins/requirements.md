@@ -111,6 +111,9 @@ A rejected plugin never stops the app.
   an `apiVersion` that the API version of the `@stoa/plugin-api` it is built against does not serve
   (RPL-52), such as a higher minor, then the build command shall fail with an error that names both
   versions, and write no output.
+- **RPL-56 (ubiquitous) — A packed package is enough.** The build command that the packed
+  `@stoa/plugin-api` ships shall build a plugin project that depends on that package and on nothing
+  else of this repository, and the host shall load the result in the same way as any other plugin.
 
 ## Contributions
 

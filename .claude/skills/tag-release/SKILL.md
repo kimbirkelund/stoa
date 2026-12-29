@@ -26,7 +26,7 @@ When asked to tag:
    change to it before tagging, or the old config/version is used.
 2. If `dotnet nbgv` is not available, run `dotnet tool restore` first.
 3. Create the tag with the command from the table. It prints the created tag
-   name, e.g. `releases/v1.0.10-alpha tag created at <sha>.`
+   name, e.g. `releases/v1.0.10 tag created at <sha>.`
 4. Push that exact tag:
    ```sh
    git push origin <tag-name>

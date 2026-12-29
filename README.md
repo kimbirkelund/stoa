@@ -45,7 +45,11 @@ Three tiers (full strategy: [`docs/testing.md`](docs/testing.md)):
 
 `./build.ps1 -DoTest` runs all three; `-Kinds Unit|Component|System|All` selects a
 subset. `-Kinds Packaged`, which is not part of `All`, packages the app unsigned and
-runs a smoke test against the packaged executable; CI runs it too.
+runs a smoke test against the packaged executable; CI runs it too. `-Kinds Example`,
+also not part of `All`, builds a copy of the [example plugin](examples/hello-plugin/)
+outside the repository against the packed `@stoa/plugin-api` and loads it in the app.
+It proves that a third party's plugin project needs nothing else of this repository.
+It needs the network; CI runs it on Linux.
 
 ## Development
 
@@ -66,6 +70,7 @@ gated.
 ./build.ps1 -DoTest -TestFilter ... # only tests matching a regex
 ./build.ps1 -DoTest -ListTests      # list matching tests without running
 ./build.ps1 -DoTest -Kinds Packaged # package the app (unsigned) and smoke-test it
+./build.ps1 -DoTest -Kinds Example  # build the example plugin outside the repo and load it
 ./build.ps1 -DoStorybook            # serve the component showcase (browser)
 ./build.ps1 -DoStorybook -Static    # build the static showcase site
 ```

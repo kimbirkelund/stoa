@@ -68,8 +68,9 @@ first executable scenario while the real behavior is still `@wip`.
 | `./build.ps1 -DoTest -Kinds System`         | Electron BDD acceptance only                    |
 | `./build.ps1 -DoTest -Kinds Unit,Component` | a subset (comma-separated)                      |
 | `./build.ps1 -DoTest -Kinds Packaged`       | the packaged app, not part of `All` (see below) |
+| `./build.ps1 -DoTest -Kinds Example`        | the example plugin, not part of `All`           |
 
-`-Kinds` accepts `All` (default), `Unit`, `Component`, `System`, `Packaged`. The underlying
+`-Kinds` accepts `All` (default), `Unit`, `Component`, `System`, `Packaged`, `Example`. The underlying
 npm scripts are `test:unit`, `test:component`, and `test:acceptance`. The
 component tier needs the Chromium browser binary (`npx playwright install
 chromium`); `build.ps1` ensures it before running that tier.
@@ -87,3 +88,16 @@ does not show that a signed build works, such as a signed macOS app loading the 
 module; check that when preparing a release.
 
 It is not part of `All`, to keep the run before each commit fast. CI runs it on every platform.
+
+## The example plugin
+
+Inside the repository, the tiers resolve the platform as source and find the root's dependencies, so
+they cannot show that a third party's plugin project works. `-Kinds Example` covers that: it packs the
+platform, copies [`examples/hello-plugin/`](../examples/hello-plugin/) to a temporary directory
+outside the repository, installs the tarball there, runs the example's own type check, tests and
+build, and runs the app on the built plugin (`tests/example/`). Like `-Kinds Packaged`, it is not a
+tier: test behavior in the tiers, and only what a plugin project outside the repository gets here.
+
+It **needs the network**, to install the example's dependencies. It is not part of `All`, because it
+needs the network and takes minutes. CI runs it on Linux only: one platform proves the packaging, and
+the system tier covers loading on every platform.

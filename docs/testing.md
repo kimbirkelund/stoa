@@ -1,9 +1,9 @@
 # Testing strategy
 
-Stoa tests in three tiers. Each tier tests a different **boundary**; together they
-form a pyramid (many fast unit tests, fewer component tests, few system tests).
-Write tests at the **lowest tier that can prove the behavior** — push logic down
-so it can be unit-tested rather than only exercised end-to-end.
+Stoa tests in three tiers. Each tier tests a different **boundary**; together
+they form a pyramid (many fast unit tests, fewer component tests, few system
+tests). Write tests at the **lowest tier that can prove the behavior** — push
+logic down so it can be unit-tested rather than only exercised end-to-end.
 
 ## The tiers
 
@@ -13,20 +13,21 @@ so it can be unit-tested rather than only exercised end-to-end.
 | **Component** | Storybook + [`@storybook/addon-vitest`](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon) | headless browser (Chromium) | A component in isolation: rendering, interactions, the props/callbacks contract | `*.stories.tsx` colocated beside the component                              |
 | **System**    | [playwright-bdd](https://github.com/vitalets/playwright-bdd)                                                   | real Electron app           | End-to-end behavior with real effects (disk, IPC, windows)                      | `docs/features/**/acceptance/*.feature` + steps in `tests/acceptance/`      |
 
-The unit tier also runs the tests of the build scripts and the plugin build command,
-`scripts/**/*.test.mjs` and `platform/tools/**/*.test.mjs`. Some do real Vite builds and so take longer
-than the other unit tests.
+The unit tier also runs the tests of the build scripts and the plugin build
+command, `scripts/**/*.test.mjs` and `platform/tools/**/*.test.mjs`. Some do
+real Vite builds and so take longer than the other unit tests.
 
 ## The boundary, in one line
 
 - **Unit** — is this input/rule correct? (the logic)
-- **Component** — does the component render it and call back correctly? (the UI contract)
+- **Component** — does the component render it and call back correctly? (the UI
+  contract)
 - **System** — does the whole app actually do it? (the real effect)
 
-A rule lives in **one** place (a pure module, unit-tested); the component imports
-it and is tested only for surfacing/wiring; the system test proves the real
-effect. Don't re-enumerate unit cases at the component tier, or component cases at
-the system tier.
+A rule lives in **one** place (a pure module, unit-tested); the component
+imports it and is tested only for surfacing/wiring; the system test proves the
+real effect. Don't re-enumerate unit cases at the component tier, or component
+cases at the system tier.
 
 ## Component tier — motion
 
@@ -37,15 +38,16 @@ sample, because a busy machine may not have run the frame or timer by then.
 ## TDD
 
 Unit-tier logic is developed **test-first (red → green → refactor) whenever
-practical** — write the failing `*.test.ts`, then the implementation. This is the
-main reason to push logic into pure modules: it makes test-first cheap.
+practical** — write the failing `*.test.ts`, then the implementation. This is
+the main reason to push logic into pure modules: it makes test-first cheap.
 
 ## Worked example — workspace name validation
 
 - **Unit** (`workspace-name.test.ts`): every case of the name rule
   `^[a-zA-Z][a-zA-Z0-9_-]*$` and case-insensitive duplicate detection (RWL-3/4).
-- **Component** (`WorkspaceLauncher.stories.tsx`): typing an invalid/duplicate name
-  surfaces the error and does **not** call `onCreate`; a valid name calls it.
+- **Component** (`WorkspaceLauncher.stories.tsx`): typing an invalid/duplicate
+  name surfaces the error and does **not** call `onCreate`; a valid name calls
+  it.
 - **System** (`workspace-launcher/acceptance`): creating a workspace actually
   writes a file in the config dir and opens it.
 
@@ -70,37 +72,45 @@ first executable scenario while the real behavior is still `@wip`.
 | `./build.ps1 -DoTest -Kinds Packaged`       | the packaged app, not part of `All` (see below) |
 | `./build.ps1 -DoTest -Kinds Example`        | the example plugin, not part of `All`           |
 
-`-Kinds` accepts `All` (default), `Unit`, `Component`, `System`, `Packaged`, `Example`. The underlying
-npm scripts are `test:unit`, `test:component`, and `test:acceptance`. The
-component tier needs the Chromium browser binary (`npx playwright install
-chromium`); `build.ps1` ensures it before running that tier.
+`-Kinds` accepts `All` (default), `Unit`, `Component`, `System`, `Packaged`,
+`Example`. The underlying npm scripts are `test:unit`, `test:component`, and
+`test:acceptance`. The component tier needs the Chromium browser binary
+(`npx playwright install chromium`); `build.ps1` ensures it before running that
+tier.
 
 ## The packaged app
 
-The tiers run the unpackaged build in `out/`, which cannot show that the package lacks a file or that
-the app looks for its plugins in the wrong place. `-Kinds Packaged` covers that with one smoke test,
-`tests/packaged/`: it packages the app with electron-builder into a temporary directory outside the
-repository and runs the packaged executable, which must offer the built-in section types and run a
-command in a terminal. It is not a tier: test behavior in the tiers, and only the shipped layout here.
+The tiers run the unpackaged build in `out/`, which cannot show that the package
+lacks a file or that the app looks for its plugins in the wrong place.
+`-Kinds Packaged` covers that with one smoke test, `tests/packaged/`: it
+packages the app with electron-builder into a temporary directory outside the
+repository and runs the packaged executable, which must offer the built-in
+section types and run a command in a terminal. It is not a tier: test behavior
+in the tiers, and only the shipped layout here.
 
-The package is **unsigned**, also on a machine that has a certificate, and is not published. So this
-does not show that a signed build works, such as a signed macOS app loading the terminal's native
-module; check that when preparing a release.
+The package is **unsigned**, also on a machine that has a certificate, and is
+not published. So this does not show that a signed build works, such as a signed
+macOS app loading the terminal's native module; check that when preparing a
+release.
 
-It is not part of `All`, to keep the run before each commit fast. CI runs it on every platform.
+It is not part of `All`, to keep the run before each commit fast. CI runs it on
+every platform.
 
 ## The example plugin
 
-Inside the repository, the tiers resolve the platform as source and find the root's dependencies, so
-they cannot show that a third party's plugin project works. `-Kinds Example` covers that: it packs the
-platform, copies [`examples/hello-plugin/`](../examples/hello-plugin/) to a temporary directory
-outside the repository, installs the tarball there, runs the example's own type check, tests and
-build, and runs the app on the built plugin (`tests/example/`). Like `-Kinds Packaged`, it is not a
-tier: test behavior in the tiers, and only what a plugin project outside the repository gets here.
+Inside the repository, the tiers resolve the platform as source and find the
+root's dependencies, so they cannot show that a third party's plugin project
+works. `-Kinds Example` covers that: it packs the platform, copies
+[`examples/hello-plugin/`](../examples/hello-plugin/) to a temporary directory
+outside the repository, installs the tarball there, runs the example's own type
+check, tests and build, and runs the app on the built plugin (`tests/example/`).
+Like `-Kinds Packaged`, it is not a tier: test behavior in the tiers, and only
+what a plugin project outside the repository gets here.
 
-It **needs the network**, to install the example's dependencies. It is not part of `All`, because it
-needs the network and takes minutes. CI runs it on Linux only: one platform proves the packaging, and
-the system tier covers loading on every platform.
+It **needs the network**, to install the example's dependencies. It is not part
+of `All`, because it needs the network and takes minutes. CI runs it on Linux
+only: one platform proves the packaging, and the system tier covers loading on
+every platform.
 
-How a plugin author tests a plugin, with the example's own tests, is in the plugin guide under
-[Testing a plugin](plugin-guide/testing.md).
+How a plugin author tests a plugin, with the example's own tests, is in the
+plugin guide under [Testing a plugin](plugin-guide/testing.md).

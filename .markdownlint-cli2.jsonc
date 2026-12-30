@@ -1,0 +1,48 @@
+// Markdown rules and ignores, shared by `npm run lint:md` and editors.
+// Prettier owns layout (see the *.md override in .prettierrc.json); markdownlint
+// checks structure.
+{
+  "config": {
+    "default": true,
+    // Line length matches Prettier's wrap width. Code blocks, tables and headings
+    // are exempt because Prettier cannot wrap them.
+    "MD013": {
+      "line_length": 80,
+      "code_blocks": false,
+      "tables": false,
+      "headings": false
+    },
+    // Consecutive blank lines: Prettier already collapses them.
+    "MD012": false,
+    // Inline HTML is allowed where Markdown has no equivalent.
+    "MD033": false,
+    // Horizontal rule style: Prettier normalizes it.
+    "MD035": false,
+    // Emphasized lines are used as labels, not as disguised headings.
+    "MD036": false,
+    // A code fence without a language is fine for plain output and trees.
+    "MD040": false,
+    // Files may start with front matter or a note instead of a top-level heading.
+    "MD041": false,
+    // Fenced and indented code blocks are both allowed.
+    "MD046": false,
+    // Repeated headings are fine under different parents (e.g. per feature).
+    "MD024": { "siblings_only": true }
+  },
+  "ignores": [
+    // Generated API reports, compared byte for byte by `npm run lint:api`.
+    "platform/api/**",
+    // Dependencies, build output and generated or tool-owned directories.
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/out/**",
+    "**/.stoa-build/**",
+    "**/storybook-static/**",
+    "**/.features-gen/**",
+    "**/test-results/**",
+    "**/.nwave/**",
+    // Untracked local link to a file outside the repository; --fix must not
+    // write through it.
+    "current-plan.md"
+  ]
+}

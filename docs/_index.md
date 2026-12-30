@@ -7,8 +7,8 @@ tests, which are made executable and used as the basis for coding (see
 
 ## Documentation convention
 
-Every documentation directory has an `_index.md` that introduces the section
-and links its contents. Leaf content lives in sibling files. **To understand a
+Every documentation directory has an `_index.md` that introduces the section and
+links its contents. Leaf content lives in sibling files. **To understand a
 section, read its `_index.md` first.**
 
 ## Foundations
@@ -17,21 +17,21 @@ Global rules that apply across all features:
 
 - [Conventions](conventions.md) — requirement ID scheme (`C-*`, `X-*`, `R-*`,
   `RF-*`) and feature codes. **Read before adding requirements.**
-- [Architecture](architecture.md) — the platform, the built-in plugins and the app,
-  and which may depend on which.
+- [Architecture](architecture.md) — the platform, the built-in plugins and the
+  app, and which may depend on which.
 - [Testing strategy](testing.md) — the three test tiers (unit / component /
   system), what each owns, and how to run them.
 - [Constraints](constraints.md) — non-functional constraints (C-\*) that inform
   architecture and tech-stack selection.
-- [Cross-cutting requirements](cross-cutting.md) — behavioral requirements (X-\*)
-  that apply to every feature.
+- [Cross-cutting requirements](cross-cutting.md) — behavioral requirements
+  (X-\*) that apply to every feature.
 - [Definitions](definitions.md) — shared domain vocabulary (Workspace, Project,
   Plugin, Section type).
 
 ## Plugin guide
 
-See the [plugin guide](plugin-guide/_index.md) for how to build, test, debug and ship
-a plugin of your own.
+See the [plugin guide](plugin-guide/_index.md) for how to build, test, debug and
+ship a plugin of your own.
 
 ## Features
 
@@ -42,5 +42,6 @@ requirements.
 
 See [conventions](conventions.md) for the full requirement ID scheme and feature
 codes. In brief: every requirement has a stable ID; behavioral requirements
-(`R-*`, `X-*`, `RF-*`) drive acceptance tests, constraints (`C-*`) have no direct
-acceptance test; feature-specific requirements live under `docs/features/<name>/`.
+(`R-*`, `X-*`, `RF-*`) drive acceptance tests, constraints (`C-*`) have no
+direct acceptance test; feature-specific requirements live under
+`docs/features/<name>/`.

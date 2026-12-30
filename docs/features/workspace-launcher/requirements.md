@@ -2,7 +2,8 @@
 
 Behavioral requirements for the launcher (feature code `WL`). Elaborates
 [RWS-2](../workspaces/requirements.md). See [conventions](../../conventions.md)
-for the ID scheme and [foundations](../../_index.md#foundations) for `C-*`/`X-*`.
+for the ID scheme and [foundations](../../_index.md#foundations) for
+`C-*`/`X-*`.
 
 ## Select
 
@@ -18,10 +19,10 @@ for the ID scheme and [foundations](../../_index.md#foundations) for `C-*`/`X-*`
 - **RWL-3 (unwanted) — Duplicate name.** If the user creates a workspace with a
   name that already exists (compared case-insensitively), then the system shall
   inform the user and not overwrite the existing workspace.
-- **RWL-4 (unwanted) — Invalid name.** If the user creates a workspace with a name
-  that does not match the workspace-name pattern `^[a-zA-Z][a-zA-Z0-9_-]*$` (see
-  [definitions](../../definitions.md)), then the system shall inform the user and
-  not create a workspace.
+- **RWL-4 (unwanted) — Invalid name.** If the user creates a workspace with a
+  name that does not match the workspace-name pattern `^[a-zA-Z][a-zA-Z0-9_-]*$`
+  (see [definitions](../../definitions.md)), then the system shall inform the
+  user and not create a workspace.
 
 ## Open seeds (not yet specified)
 

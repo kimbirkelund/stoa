@@ -15,24 +15,24 @@ acceptance tests at the feature level.
   colors from theme tokens, for which the app or the plugin that owns them
   defines defaults, rather than from hard-coded values; a theme is a set of
   assignments to those tokens, so a theme change requires no per-component work
-  in components styled in CSS. Content that reads token values in script may keep
-  the earlier ones until it is shown again (RTM-26); see
-  [announcing a theme change](#open-seeds-not-yet-specified).
-  _Deferred: themes and how they are loaded, selected and persisted are not yet
-  specified (see [open seeds](#open-seeds-not-yet-specified)); the token system
-  (defaults under `:root`, the shared ones in `platform/src/theme.css`) is the
-  foundation, and Storybook exposes a theme toolbar for reviewing components
-  against its sample theme._
+  in components styled in CSS. Content that reads token values in script may
+  keep the earlier ones until it is shown again (RTM-26); see
+  [announcing a theme change](#open-seeds-not-yet-specified). _Deferred: themes
+  and how they are loaded, selected and persisted are not yet specified (see
+  [open seeds](#open-seeds-not-yet-specified)); the token system (defaults under
+  `:root`, the shared ones in `platform/src/theme.css`) is the foundation, and
+  Storybook exposes a theme toolbar for reviewing components against its sample
+  theme._
 
 ## Open seeds (not yet specified)
 
 - **Third-party themes** — a theme supplied as a list of key-to-colour mappings.
 - **Full restyling** — a supplied stylesheet that restyles the app.
-- **Themeable CSS as a public surface** — the app and each plugin documenting the
-  variables, classes and structure a theme may rely on.
-- **Loading, selecting and persisting themes** — how it is done, and how a
-  theme takes precedence over the defaults of the app and of plugins regardless
-  of load order.
-- **Announcing a theme change** — how the app tells content that reads colours in
-  script, such as the [terminal](features/terminal/requirements.md), that the
+- **Themeable CSS as a public surface** — the app and each plugin documenting
+  the variables, classes and structure a theme may rely on.
+- **Loading, selecting and persisting themes** — how it is done, and how a theme
+  takes precedence over the defaults of the app and of plugins regardless of
+  load order.
+- **Announcing a theme change** — how the app tells content that reads colours
+  in script, such as the [terminal](features/terminal/requirements.md), that the
   theme has changed.

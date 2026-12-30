@@ -28,6 +28,7 @@ When asked to tag:
 3. Create the tag with the command from the table. It prints the created tag
    name, e.g. `releases/v1.0.10 tag created at <sha>.`
 4. Push that exact tag:
+
    ```sh
    git push origin <tag-name>
    ```

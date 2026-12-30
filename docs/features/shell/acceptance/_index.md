@@ -1,8 +1,9 @@
 # Shell — Acceptance scenarios
 
 BDD scenarios (Gherkin) that specify the Shell's behavior. These `.feature`
-files **are** the executable acceptance tests: [playwright-bdd](https://github.com/vitalets/playwright-bdd)
-(`bddgen`) generates Playwright specs from them using the step definitions in
+files **are** the executable acceptance tests:
+[playwright-bdd](https://github.com/vitalets/playwright-bdd) (`bddgen`)
+generates Playwright specs from them using the step definitions in
 `tests/acceptance/steps/`. The Gherkin is the single source of truth — there is
 no hand-written copy to drift from.
 
@@ -15,7 +16,8 @@ no hand-written copy to drift from.
 The shell has reached a ready state when:
 
 1. the main window is **shown** (visible, not merely created), and
-2. the app root has rendered a known ready marker: `[data-testid="shell-ready"]`.
+2. the app root has rendered a known ready marker:
+   `[data-testid="shell-ready"]`.
 
 ## Notes
 

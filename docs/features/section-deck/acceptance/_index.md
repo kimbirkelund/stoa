@@ -1,9 +1,9 @@
 # Section deck — Acceptance
 
-There are **no system-tier scenarios** and no `.feature` file: nothing here needs a real Electron
-process. Every requirement is owned by the unit or component tier (see
-[testing](../../../testing.md)); the rules live in one pure module, and component stories assert
-wiring only.
+There are **no system-tier scenarios** and no `.feature` file: nothing here
+needs a real Electron process. Every requirement is owned by the unit or
+component tier (see [testing](../../../testing.md)); the rules live in one pure
+module, and component stories assert wiring only.
 
 | Requirement | Owning tier | Where                                                                                |
 | ----------- | ----------- | ------------------------------------------------------------------------------------ |

@@ -25,7 +25,7 @@ param(
     [Parameter(ParameterSetName = 'Run')]
     [switch]$Inspect,
 
-    # Lint and format-check (ESLint + Prettier + tsc + API reports)
+    # Lint and format-check (ESLint + Prettier + markdownlint + tsc + API reports)
     [Parameter(ParameterSetName = 'Lint', Position = 0)]
     [switch]$DoLint,
 
@@ -539,8 +539,11 @@ try
     {
         if ($Fix)
         {
-            WriteHeader 'Linting (ESLint + Prettier + API reports + PSScriptAnalyzer, auto-fix)' -ForegroundColor Cyan;
+            WriteHeader 'Linting (ESLint + Prettier + markdownlint + API reports + PSScriptAnalyzer, auto-fix)' -ForegroundColor Cyan;
             RunCommand 'npm' @('run', 'lint:fix') -QuietOnSuccess:$Quiet;
+            RunCommand 'npm' @('run', 'format') -QuietOnSuccess:$Quiet;
+            RunCommand 'npm' @('run', 'lint:md:fix') -QuietOnSuccess:$Quiet;
+            # Again, so Prettier has the last word on what markdownlint rewrote.
             RunCommand 'npm' @('run', 'format') -QuietOnSuccess:$Quiet;
             RunCommand 'npm' @('run', 'lint:api:fix') -QuietOnSuccess:$Quiet;
             $psFiles = Get-ChildItem -Path . -Filter '*.ps1' -Recurse |
@@ -552,9 +555,10 @@ try
         }
         else
         {
-            WriteHeader 'Linting (ESLint + Prettier + tsc + API reports + PSScriptAnalyzer)' -ForegroundColor Cyan;
+            WriteHeader 'Linting (ESLint + Prettier + markdownlint + tsc + API reports + PSScriptAnalyzer)' -ForegroundColor Cyan;
             RunCommand 'npm' @('run', 'lint') -QuietOnSuccess:$Quiet;
             RunCommand 'npm' @('run', 'format:check') -QuietOnSuccess:$Quiet;
+            RunCommand 'npm' @('run', 'lint:md') -QuietOnSuccess:$Quiet;
             RunCommand 'npm' @('run', 'typecheck') -QuietOnSuccess:$Quiet;
             RunCommand 'npm' @('run', 'lint:api') -QuietOnSuccess:$Quiet;
             $psFiles = Get-ChildItem -Path . -Filter '*.ps1' -Recurse |

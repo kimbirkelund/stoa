@@ -1,28 +1,31 @@
 # Terminal — Acceptance
 
-The session rules are owned by the **unit** tier, tested against a fake pseudo-terminal. The round
-trip through a real pseudo-terminal is owned by the **system** tier (see
-[testing](../../../testing.md)). The terminal section is owned by the **component** tier,
-tested against a fake terminal API.
+The session rules are owned by the **unit** tier, tested against a fake
+pseudo-terminal. The round trip through a real pseudo-terminal is owned by the
+**system** tier (see [testing](../../../testing.md)). The terminal section is
+owned by the **component** tier, tested against a fake terminal API.
 
 The tests are under `plugins/terminal/src/`, except the system tier.
 
-- **Unit** — the session rules in `main/terminals.test.ts`; finding the command (RTM-3) in
-  `main/command-lookup.test.ts`; requests before the first output on Windows in
-  `main/held-pty.test.ts`; the main half on its host in `main/index.test.ts`; the renderer's side of
-  the channel in `renderer/terminalApi.test.ts`; and the terminal section's session without a view in
-  `renderer/session.test.ts`.
-- **Component** — the view in `renderer/TerminalSection.stories.tsx`, and the content of the section
-  type in `renderer/terminalSectionType.stories.tsx` (RTM-16, RTM-22).
-- **System** — `pty-session.feature` for sessions and `terminal-section.feature` for the terminal
-  section.
+- **Unit** — the session rules in `main/terminals.test.ts`; finding the command
+  (RTM-3) in `main/command-lookup.test.ts`; requests before the first output on
+  Windows in `main/held-pty.test.ts`; the main half on its host in
+  `main/index.test.ts`; the renderer's side of the channel in
+  `renderer/terminalApi.test.ts`; and the terminal section's session without a
+  view in `renderer/session.test.ts`.
+- **Component** — the view in `renderer/TerminalSection.stories.tsx`, and the
+  content of the section type in `renderer/terminalSectionType.stories.tsx`
+  (RTM-16, RTM-22).
+- **System** — `pty-session.feature` for sessions and `terminal-section.feature`
+  for the terminal section.
 
-That the workbench creates content on first show, keeps it across a tab switch, disposes it and
-leaves it its keys is proven on a fake section type (see
-[workbench acceptance](../../workbench/acceptance/_index.md)). RTM-16, RTM-17, RTM-21 and RTM-22 rest
-on those stories together with the terminal's own; no component test puts a terminal in a workbench.
-In particular, that plain `Escape` leaves a terminal is proven side by side: the section deck takes
-the key from its content, and the terminal writes nothing for a key taken that way.
+That the workbench creates content on first show, keeps it across a tab switch,
+disposes it and leaves it its keys is proven on a fake section type (see
+[workbench acceptance](../../workbench/acceptance/_index.md)). RTM-16, RTM-17,
+RTM-21 and RTM-22 rest on those stories together with the terminal's own; no
+component test puts a terminal in a workbench. In particular, that plain
+`Escape` leaves a terminal is proven side by side: the section deck takes the
+key from its content, and the terminal writes nothing for a key taken that way.
 
 | Requirement | Owning tier | What is proven there                                                     |
 | ----------- | ----------- | ------------------------------------------------------------------------ |

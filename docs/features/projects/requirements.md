@@ -16,8 +16,8 @@ See [conventions](../../conventions.md) for the ID scheme and
 
 To be elaborated as feature work proceeds:
 
-- **Project contents** — terminal sessions, file rendering, agent conversations —
-  belong to feature areas hosted _inside_ a project tab, not to this feature.
+- **Project contents** — terminal sessions, file rendering, agent conversations
+  — belong to feature areas hosted _inside_ a project tab, not to this feature.
 - **Activation/deactivation** — opening/closing a project's tab (part of the
   Workspace composition seed in the [Workspaces](../workspaces/requirements.md)
   feature).

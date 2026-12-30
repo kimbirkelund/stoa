@@ -1,8 +1,9 @@
 # Workspaces — Acceptance scenarios
 
 BDD scenarios (Gherkin) for application-level workspace lifecycle. These
-`.feature` files **are** the executable acceptance tests: [playwright-bdd](https://github.com/vitalets/playwright-bdd)
-generates Playwright specs from them using the step definitions in
+`.feature` files **are** the executable acceptance tests:
+[playwright-bdd](https://github.com/vitalets/playwright-bdd) generates
+Playwright specs from them using the step definitions in
 `tests/acceptance/steps/`.
 
 | Scenario                             | Validates | Status        |

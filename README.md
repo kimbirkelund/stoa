@@ -73,6 +73,8 @@ gated.
 ./build.ps1 -DoRun                  # run the app in development
 ./build.ps1 -DoRun -PluginDir ...   # also load the plugins in these directories
 ./build.ps1 -DoRun -Inspect         # open the main-process inspector on port 5858
+./build.ps1 -DoLint                 # lint, format, type and API report checks
+./build.ps1 -DoLint -Fix            # auto-fix lint, format and API reports
 ./build.ps1 -DoTest                 # build + Playwright acceptance tests
 ./build.ps1 -DoTest -SkipBuild      # run tests against the existing build
 ./build.ps1 -DoTest -TestFilter ... # only tests matching a regex
@@ -92,6 +94,18 @@ main process, with the main halves of plugins. Debug renderer halves in the
 window's DevTools. The two can be combined.
 
 Add `-Quiet` to suppress output on success, `-Verbose` for diagnostics.
+
+Claude Code hooks in [`.claude/settings.json`](.claude/settings.json) format the
+files Claude edits or dirties, via
+[`scripts/Format-Path.ps1`](scripts/Format-Path.ps1). Gitignored files,
+generated files such as the API reports and file types without a formatter are
+left alone. The same dispatcher can be run by hand on a path:
+`./scripts/Format-Path.ps1 <path>`. The hooks only act once you have trusted the
+folder in Claude Code.
+
+Markdown is linted by markdownlint-cli2
+([`.markdownlint-cli2.jsonc`](.markdownlint-cli2.jsonc)) and wrapped at 80
+columns by Prettier.
 
 ## Documentation
 

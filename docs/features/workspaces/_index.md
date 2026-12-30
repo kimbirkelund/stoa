@@ -14,8 +14,8 @@ opened.
   model).
 - [Requirements](requirements.md) — behavioral requirements (`RWS-*`) and open
   seeds.
-- [Acceptance scenarios](acceptance/_index.md) — system-tier BDD (RWS-1
-  executable; RWS-7 and RWS-9 `@wip`).
+- [Acceptance scenarios](acceptance/_index.md) — system-tier BDD (RWS-1, RWS-7
+  and RWS-9).
 
 The launcher that RWS-2 presents is elaborated by the
 [Workspace launcher](../workspace-launcher/_index.md) feature, and the endpoint

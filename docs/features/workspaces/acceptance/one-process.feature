@@ -5,7 +5,6 @@ Feature: One process per workspace
 
   # RWS-6, RWS-7 — the second process hands over to the first and exits. Both use the
   # same user-data directory, as in real use.
-  @wip
   Scenario: Starting a second process for a workspace that is already open
     Given an existing workspace named "work"
     And another Stoa process holds the workspace "work"

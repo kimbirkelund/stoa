@@ -2,8 +2,7 @@
 
 The address rule and the protocol are pure logic, owned by the **unit** tier.
 The **system** tier proves that a real process binds the endpoint, answers on it
-and lets it go (see [testing](../../../testing.md)). Scenarios tagged `@wip` are
-not executable yet.
+and lets it go (see [testing](../../../testing.md)).
 
 | Requirement    | Owning tier  | Scenario or subject                                                   |
 | -------------- | ------------ | --------------------------------------------------------------------- |
@@ -36,10 +35,10 @@ focus cannot be observed. The focus scenarios therefore hide the window first,
 and check that it is visible again and that the focus request reached the
 process.
 
-| Scenario                                                | Validates                            | Status |
-| ------------------------------------------------------- | ------------------------------------ | ------ |
-| The endpoint tells which workspace the process holds    | RCE-1, RCE-3, RCE-10, RCE-11, RCE-15 | `@wip` |
-| An unknown command is refused                           | RCE-12, RCE-14                       | `@wip` |
-| Bringing the window to the front                        | RCE-16                               | `@wip` |
-| Closing the workspace ends the process and its endpoint | RCE-9, RCE-17, RWS-8                 | `@wip` |
-| Opening a workspace whose process was killed            | RCE-8                                | `@wip` |
+| Scenario                                                | Validates                            | Status        |
+| ------------------------------------------------------- | ------------------------------------ | ------------- |
+| The endpoint tells which workspace the process holds    | RCE-1, RCE-3, RCE-10, RCE-11, RCE-15 | ✅ Executable |
+| An unknown command is refused                           | RCE-12, RCE-14                       | ✅ Executable |
+| Bringing the window to the front                        | RCE-16                               | ✅ Executable |
+| Closing the workspace ends the process and its endpoint | RCE-9, RCE-17, RWS-8                 | ✅ Executable |
+| Opening a workspace whose process was killed            | RCE-8                                | ✅ Executable |

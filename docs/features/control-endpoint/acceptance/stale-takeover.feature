@@ -5,7 +5,6 @@ Feature: Taking over a stale endpoint
 
   # RCE-8 — on macOS and Linux the killed process leaves its socket file behind; on
   # Windows its pipe is gone, and opening the workspace must work just the same.
-  @wip
   Scenario: Opening a workspace whose process was killed
     Given an existing workspace named "work"
     And another Stoa process that held the workspace "work" was killed

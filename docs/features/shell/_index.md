@@ -1,6 +1,7 @@
 # Shell
 
-Feature code: **`SH`** (requirement IDs `RSH-*`; see [conventions](../../conventions.md)).
+Feature code: **`SH`** (requirement IDs `RSH-*`; see
+[conventions](../../conventions.md)).
 
 The **Shell** is the foundational layer of Stoa: the desktop application that
 hosts every other feature. It owns the window and the application lifecycle,

@@ -11,8 +11,9 @@ See the foundations for [constraints](../../constraints.md) (C-\*),
 
 ## Startup
 
-- **RSH-1 — Cross-platform startup.** When started on a supported platform (macOS,
-  Windows, or Linux), the system shall reach a ready state. _Depends on: C-1._
+- **RSH-1 — Cross-platform startup.** When started on a supported platform
+  (macOS, Windows, or Linux), the system shall reach a ready state. _Depends on:
+  C-1._
 
 ## Hosted features
 
@@ -28,5 +29,6 @@ Behavior formerly listed here has moved to dedicated features:
 
 To be elaborated as feature work proceeds:
 
-- **Keyboard model** — focus order, shortcut scheme, command palette (drives X-1).
+- **Keyboard model** — focus order, shortcut scheme, command palette (drives
+  X-1).
 - **Shortcut discoverability** — making keyboard operations discoverable.

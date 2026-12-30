@@ -20,7 +20,8 @@ plugin IPC bridge.
   [`docs/architecture.md`](docs/architecture.md),
   [`docs/plugin-guide/`](docs/plugin-guide/_index.md)) in the same change.
 - Every contract change regenerates the API reports (`./build.ps1 -DoLint -Fix`)
-  and keeps `examples/hello-plugin` passing (`./build.ps1 -DoTest -Kinds Example`).
+  and keeps `examples/hello-plugin` passing
+  (`./build.ps1 -DoTest -Kinds Example`).
 - Adding to the contract bumps the minor in
   [`platform/version.json`](platform/version.json); breaking it bumps the major.
   Every new exported member carries `@since`.
@@ -29,18 +30,20 @@ plugin IPC bridge.
 
 Three tiers (see [`docs/testing.md`](docs/testing.md)): **unit** (vitest, pure
 logic), **component** (Storybook + addon-vitest, stories-as-tests in a browser),
-**system** (playwright-bdd, real Electron). Test at the lowest tier that can prove
-the behavior; a rule lives in one pure module, unit-tested. Develop unit-tier
-logic **test-first (TDD)** whenever practical. Run with `./build.ps1 -DoTest`
-(`-Kinds Unit|Component|System|All|Packaged|Example`). `All` leaves out the last two:
+**system** (playwright-bdd, real Electron). Test at the lowest tier that can
+prove the behavior; a rule lives in one pure module, unit-tested. Develop
+unit-tier logic **test-first (TDD)** whenever practical. Run with
+`./build.ps1 -DoTest` (`-Kinds Unit|Component|System|All|Packaged|Example`).
+`All` leaves out the last two:
 
-- `Packaged` — run when changing how the app is packaged or finds its built-in plugins.
-- `Example` — run when changing the plugin contract, the plugin build or the example;
-  needs the network.
+- `Packaged` — run when changing how the app is packaged or finds its built-in
+  plugins.
+- `Example` — run when changing the plugin contract, the plugin build or the
+  example; needs the network.
 
 `playwright` is a direct devDependency — playwright-bdd resolves it top-level;
-don't drop it even though `@playwright/test` also pulls it transitively (a second
-copy de-hoists it and breaks the system tier).
+don't drop it even though `@playwright/test` also pulls it transitively (a
+second copy de-hoists it and breaks the system tier).
 
 ## Committing & Pushing
 
@@ -49,9 +52,9 @@ copy de-hoists it and breaks the system tier).
   that does not build, lint clean, and pass tests.
 - Only commit if explicitly allowed by the human.
 - Only push if explicitly allowed by the human.
-- Use [Conventional Commits](https://www.conventionalcommits.org) (`type: subject`,
-  e.g. `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`, `ci:`, `build:`),
-  single-line.
+- Use [Conventional Commits](https://www.conventionalcommits.org)
+  (`type: subject`, e.g. `feat:`, `fix:`, `docs:`, `test:`, `refactor:`,
+  `chore:`, `ci:`, `build:`), single-line.
 - Never include yourself as co-author.
 
 ## Renovate

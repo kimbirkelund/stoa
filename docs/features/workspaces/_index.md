@@ -1,6 +1,7 @@
 # Workspaces
 
-Feature code: **`WS`** (requirement IDs `RWS-*`; see [conventions](../../conventions.md)).
+Feature code: **`WS`** (requirement IDs `RWS-*`; see
+[conventions](../../conventions.md)).
 
 The **Workspaces** feature owns the application-level lifecycle of a
 [workspace](../../definitions.md): resolving which workspace to open at startup
@@ -8,9 +9,12 @@ The **Workspaces** feature owns the application-level lifecycle of a
 app-managed configuration directory, and degrading gracefully when a requested
 workspace cannot be opened.
 
-- [Description](description.md) — how workspace lifecycle works (prose, mental model).
-- [Requirements](requirements.md) — behavioral requirements (`RWS-*`) and open seeds.
-- [Acceptance scenarios](acceptance/_index.md) — system-tier BDD (RWS-1 executable).
+- [Description](description.md) — how workspace lifecycle works (prose, mental
+  model).
+- [Requirements](requirements.md) — behavioral requirements (`RWS-*`) and open
+  seeds.
+- [Acceptance scenarios](acceptance/_index.md) — system-tier BDD (RWS-1
+  executable).
 
 The launcher that RWS-2 presents is elaborated by the
 [Workspace launcher](../workspace-launcher/_index.md) feature. Honors the global

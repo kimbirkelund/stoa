@@ -9,8 +9,9 @@ Built on **Electron** (Chromium + Node, TypeScript), chosen for consistent
 cross-platform rendering and a mature ecosystem for hosting terminals and
 rendering arbitrary file types. Core components:
 
-- **Terminal hosting** — `@xterm/xterm` (emulator) + `node-pty` (cross-platform PTY, incl. Windows
-  ConPTY), in the built-in terminal plugin ([`plugins/terminal/`](plugins/terminal/)).
+- **Terminal hosting** — `@xterm/xterm` (emulator) + `node-pty` (cross-platform
+  PTY, incl. Windows ConPTY), in the built-in terminal plugin
+  ([`plugins/terminal/`](plugins/terminal/)).
 - **Code & diffs** — Monaco editor.
 - **Syntax highlighting** — Shiki.
 - **Markdown & diagrams** — markdown-it + Mermaid (+ KaTeX for math).
@@ -23,12 +24,14 @@ in isolation. It runs in a **browser** (Chromium engine, to match Electron's
 renderer), not in Electron — so components must keep the Electron boundary
 (preload/IPC) injectable (props/callbacks) and be free of direct IPC access, so
 the showcase can render and mock them. Stories live next to their components
-(`*.stories.tsx` under `src/renderer/src/`, `platform/src/` and `plugins/*/src/`).
-A theme toolbar switches between the default theme tokens (the shared ones are in
-`platform/src/theme.css`) and a sample dark theme that only Storybook uses.
+(`*.stories.tsx` under `src/renderer/src/`, `platform/src/` and
+`plugins/*/src/`). A theme toolbar switches between the default theme tokens
+(the shared ones are in `platform/src/theme.css`) and a sample dark theme that
+only Storybook uses.
 
 - `./build.ps1 -DoStorybook` — serve the showcase locally (browser, port 6006).
-- `./build.ps1 -DoStorybook -Static` — build the static site to `storybook-static/`.
+- `./build.ps1 -DoStorybook -Static` — build the static site to
+  `storybook-static/`.
 - On push to `main`, the [Storybook workflow](.github/workflows/storybook.yml)
   publishes the static showcase to **GitHub Pages**.
 
@@ -36,24 +39,27 @@ A theme toolbar switches between the default theme tokens (the shared ones are i
 
 Three tiers (full strategy: [`docs/testing.md`](docs/testing.md)):
 
-- **Unit** — vitest, pure logic, node, fast (`*.test.ts` beside the module). Built
-  test-first (TDD) when practical.
-- **Component** — Storybook + `@storybook/addon-vitest`: stories run as tests in a
-  headless browser (`*.stories.tsx` beside the component).
+- **Unit** — vitest, pure logic, node, fast (`*.test.ts` beside the module).
+  Built test-first (TDD) when practical.
+- **Component** — Storybook + `@storybook/addon-vitest`: stories run as tests in
+  a headless browser (`*.stories.tsx` beside the component).
 - **System** — playwright-bdd: real Electron, end-to-end (the `.feature` files
   under `docs/features/**/acceptance/`).
 
-`./build.ps1 -DoTest` runs all three; `-Kinds Unit|Component|System|All` selects a
-subset. `-Kinds Packaged`, which is not part of `All`, packages the app unsigned and
-runs a smoke test against the packaged executable; CI runs it too. `-Kinds Example`,
-also not part of `All`, builds a copy of the [example plugin](examples/hello-plugin/)
-outside the repository against the packed `@stoa/plugin-api` and loads it in the app.
-It proves that a third party's plugin project needs nothing else of this repository.
-It needs the network; CI runs it on Linux.
+`./build.ps1 -DoTest` runs all three; `-Kinds Unit|Component|System|All` selects
+a subset. `-Kinds Packaged`, which is not part of `All`, packages the app
+unsigned and runs a smoke test against the packaged executable; CI runs it too.
+`-Kinds Example`, also not part of `All`, builds a copy of the
+[example plugin](examples/hello-plugin/) outside the repository against the
+packed `@stoa/plugin-api` and loads it in the app. It proves that a third
+party's plugin project needs nothing else of this repository. It needs the
+network; CI runs it on Linux.
 
 ## Development
 
-Requirements written in EARS syntax are used to guide which feature to work on and to generate acceptance tests in BDD style for these features. Acceptance tests are turned executable and used as basis for the coding.
+Requirements written in EARS syntax are used to guide which feature to work on
+and to generate acceptance tests in BDD style for these features. Acceptance
+tests are turned executable and used as basis for the coding.
 
 ## Build / test / run
 
@@ -77,12 +83,13 @@ gated.
 ./build.ps1 -DoStorybook -Static    # build the static showcase site
 ```
 
-`-PluginDir` takes one or more directories that each hold built plugins, one per child
-directory, such as the `dist/` of a copy of the [example plugin](examples/hello-plugin/).
-It refuses a directory that does not exist, or that is itself a plugin. A change to a
-plugin takes effect when the app is restarted. `-Inspect` also turns on source maps; its
-inspector shows the main process, with the main halves of plugins. Debug renderer halves
-in the window's DevTools. The two can be combined.
+`-PluginDir` takes one or more directories that each hold built plugins, one per
+child directory, such as the `dist/` of a copy of the
+[example plugin](examples/hello-plugin/). It refuses a directory that does not
+exist, or that is itself a plugin. A change to a plugin takes effect when the
+app is restarted. `-Inspect` also turns on source maps; its inspector shows the
+main process, with the main halves of plugins. Debug renderer halves in the
+window's DevTools. The two can be combined.
 
 Add `-Quiet` to suppress output on success, `-Verbose` for diagnostics.
 
@@ -92,4 +99,5 @@ See [`docs/`](docs/_index.md). Every documentation directory has an `_index.md`
 that introduces the section and links its contents — to understand a section,
 read its `_index.md` first.
 
-To write a plugin for Stoa, start with the [plugin guide](docs/plugin-guide/_index.md).
+To write a plugin for Stoa, start with the
+[plugin guide](docs/plugin-guide/_index.md).

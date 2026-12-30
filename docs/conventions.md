@@ -1,7 +1,7 @@
 # Documentation conventions
 
-Authoritative rules for how requirements are identified and organized. All
-docs under `docs/` follow these.
+Authoritative rules for how requirements are identified and organized. All docs
+under `docs/` follow these.
 
 ## Requirement identifiers
 
@@ -55,16 +55,15 @@ illustrative.)
 
 ## EARS pattern tags
 
-Each behavioral requirement is tagged with its EARS pattern —
-`(ubiquitous)`, `(event)`, `(state)`, `(unwanted)`, `(optional)`, or
-`(complex)`. Tags are orthogonal to the ID scheme. A requirement may also be
-tagged `deferred` when it depends on a capability not yet targeted; note what it
-depends on.
+Each behavioral requirement is tagged with its EARS pattern — `(ubiquitous)`,
+`(event)`, `(state)`, `(unwanted)`, `(optional)`, or `(complex)`. Tags are
+orthogonal to the ID scheme. A requirement may also be tagged `deferred` when it
+depends on a capability not yet targeted; note what it depends on.
 
 ## Organization
 
-- Global [constraints](constraints.md) (`C-*`), [cross-cutting
-  requirements](cross-cutting.md) (`X-*`), and [definitions](definitions.md)
-  live at the top level.
+- Global [constraints](constraints.md) (`C-*`),
+  [cross-cutting requirements](cross-cutting.md) (`X-*`), and
+  [definitions](definitions.md) live at the top level.
 - Feature-specific requirements live under `docs/features/<name>/`.
 - Every directory has an `_index.md`; read it first.

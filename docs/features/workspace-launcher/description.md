@@ -9,8 +9,8 @@ branches.
 ## The two branches
 
 - **Select** — choose an existing workspace by name from the list and open it.
-- **Create** — name a new, empty workspace; the system persists it as a text file
-  in the config dir ([C-3](../../constraints.md)) and opens it.
+- **Create** — name a new, empty workspace; the system persists it as a text
+  file in the config dir ([C-3](../../constraints.md)) and opens it.
 
 Both operate over the workspaces the app stores by name
 ([RWS-3](../workspaces/requirements.md)) — there is no pick-a-file-from-disk
@@ -24,9 +24,10 @@ Launcher (no workspace open)
 └── create new ───────┴──> open workspace ──> Projects shows tabs (RPJ-1)
 ```
 
-Both branches end in the same place: a workspace is open and the Projects feature
-takes over. If a branch fails (e.g. the selected workspace is unopenable, RWS-4,
-or a create name already exists, RWL-3) the launcher stays visible and unchanged.
+Both branches end in the same place: a workspace is open and the Projects
+feature takes over. If a branch fails (e.g. the selected workspace is
+unopenable, RWS-4, or a create name already exists, RWL-3) the launcher stays
+visible and unchanged.
 
 ## Scope
 
@@ -37,5 +38,5 @@ management). A freshly created workspace is empty.
 
 ## Conventions
 
-Honors GUI-only (C-2), full keyboard navigability (X-1), mouse support (X-2), and
-human-readable, version-control-friendly workspace storage (C-3).
+Honors GUI-only (C-2), full keyboard navigability (X-1), mouse support (X-2),
+and human-readable, version-control-friendly workspace storage (C-3).

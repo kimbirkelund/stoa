@@ -46,7 +46,8 @@ Stoa loads the plugin when started with `--plugin-dir <path to dist>`. The
 option takes the directory that holds the built plugin, not the plugin itself.
 
 During development, run Stoa from a checkout of its repository. The script
-`build.ps1` below is in that checkout, not in this project, and needs PowerShell.
+`build.ps1` below is in that checkout, not in this project, and needs
+PowerShell.
 
 1. Here, start the watch build and leave it running:
 
@@ -66,8 +67,8 @@ During development, run Stoa from a checkout of its repository. The script
    Open a workspace, and press "Add hello".
 
 3. After a change to either half, wait until the watch build reports it, then
-   quit the app and start it again. Reloading the window is not enough: it renews
-   the renderer half only, and leaves the main half as it was.
+   quit the app and start it again. Reloading the window is not enough: it
+   renews the renderer half only, and leaves the main half as it was.
 
 To debug the main half, add `-Inspect` to the command in step 2. It opens the
 inspector of the app's main process on port 5858. Attach a Node debugger to

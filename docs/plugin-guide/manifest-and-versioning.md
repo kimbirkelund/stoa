@@ -17,46 +17,48 @@ Every plugin has a `stoa-plugin.json` in its root. From
 ```
 
 [The manifest](../features/plugins/description.md#the-manifest) in the feature's
-description lists the fields and the form each must have (RPL-1, RPL-2). In practice:
+description lists the fields and the form each must have (RPL-1, RPL-2). In
+practice:
 
-- **You write the source manifest; the build writes the one the app reads.** Yours
-  names source files. `stoa-build-plugin` writes a copy to the output directory that
-  names `main.js`, `renderer.js` and `renderer.css` instead.
+- **You write the source manifest; the build writes the one the app reads.**
+  Yours names source files. `stoa-build-plugin` writes a copy to the output
+  directory that names `main.js`, `renderer.js` and `renderer.css` instead.
 - **Leave `stylesheet` out** when the renderer half imports its styles, as the
   example does. The build bundles them and adds the field.
-- **`version` is your plugin's own** and has nothing to do with `apiVersion`. To set
-  it when you build a release, instead of in the file, use
+- **`version` is your plugin's own** and has nothing to do with `apiVersion`. To
+  set it when you build a release, instead of in the file, use
   `npm run build -- --version 1.2.3`.
-- **A misspelled optional field goes unnoticed**, because unknown fields are ignored
-  (RPL-21).
+- **A misspelled optional field goes unnoticed**, because unknown fields are
+  ignored (RPL-21).
 
 ## Which `apiVersion` to ask for
 
 The plugin API has a version of its own, `major.minor`, which is that of the
-`@stoa/plugin-api` package: package 1.2.x provides API 1.2. It is not the version of
-the app.
+`@stoa/plugin-api` package: package 1.2.x provides API 1.2. It is not the
+version of the app.
 
 `apiVersion` is the **lowest** API version your plugin needs. The app loads the
 plugin when it provides the same major and at least that minor (RPL-52); see
-[API version](../features/plugins/description.md#api-version). So ask for no more
-than you use: each minor you add shuts out the apps that do not have it yet.
+[API version](../features/plugins/description.md#api-version). So ask for no
+more than you use: each minor you add shuts out the apps that do not have it
+yet.
 
-To find the lowest version, look at what you use of the API. The doc comment of each
-exported type, function and constant ends with a line such as `@since 1.0`, the
-version it arrived in, and a member added to a type later has its own. See
-[`platform/src/renderer/sections.ts`](../../platform/src/renderer/sections.ts) for
-an example. The [theme tokens](../../platform/src/theme.css) are part of the API too:
-they are all since 1.0, unless the comment on a token says otherwise.
+To find the lowest version, look at what you use of the API. The doc comment of
+each exported type, function and constant ends with a line such as `@since 1.0`,
+the version it arrived in, and a member added to a type later has its own. See
+[`platform/src/renderer/sections.ts`](../../platform/src/renderer/sections.ts)
+for an example. The [theme tokens](../../platform/src/theme.css) are part of the
+API too: they are all since 1.0, unless the comment on a token says otherwise.
 
-The highest `@since` among them is your `apiVersion`. Your editor shows the comments
-when you point at a name, and the [reference](reference.md) links to them. Nothing
-checks this for you: a plugin that asks for less than it uses is loaded, and fails
-when it reaches what is missing.
+The highest `@since` among them is your `apiVersion`. Your editor shows the
+comments when you point at a name, and the [reference](reference.md) links to
+them. Nothing checks this for you: a plugin that asks for less than it uses is
+loaded, and fails when it reaches what is missing.
 
-When you start to use something newer, install a `@stoa/plugin-api` that has it, and
-raise `apiVersion` in the same change. A new major means that the API changed in a
-way that can break plugins. A plugin built for the earlier major is no longer
-loaded, until you have adapted it and changed its `apiVersion`.
+When you start to use something newer, install a `@stoa/plugin-api` that has it,
+and raise `apiVersion` in the same change. A new major means that the API
+changed in a way that can break plugins. A plugin built for the earlier major is
+no longer loaded, until you have adapted it and changed its `apiVersion`.
 
 ## App releases
 
@@ -64,10 +66,10 @@ loaded, until you have adapted it and changed its `apiVersion`.
 | ------------------------------- | ----------- |
 | None yet; built from a checkout | 1.0         |
 
-No release of the app loads plugins yet. The latest, 1.0.10-alpha, is older than the
-plugin API. Until there is one, run your plugin in the app from a checkout of the
-repository, as in [Getting started](getting-started.md). The API version that a
-checkout provides is in its
+No release of the app loads plugins yet. The latest, 1.0.10-alpha, is older than
+the plugin API. Until there is one, run your plugin in the app from a checkout
+of the repository, as in [Getting started](getting-started.md). The API version
+that a checkout provides is in its
 [`platform/version.json`](../../platform/version.json).
 
 ## When the version does not fit
@@ -75,9 +77,9 @@ checkout provides is in its
 Suppose that the example asked for API 1.1 while only 1.0 is there.
 
 **At build time**, `stoa-build-plugin` checks the manifest against the
-`@stoa/plugin-api` that is installed in your project. It fails and writes nothing
-(RPL-55); an earlier build in the output directory stays as it was. The error is
-followed by a stack trace:
+`@stoa/plugin-api` that is installed in your project. It fails and writes
+nothing (RPL-55); an earlier build in the output directory stays as it was. The
+error is followed by a stack trace:
 
 ```text
 Error: Plugin manifest "apiVersion" 1.1 is not supported; the plugin API here is 1.0.
@@ -85,24 +87,24 @@ Error: Plugin manifest "apiVersion" 1.1 is not supported; the plugin API here is
 
 Install a newer `@stoa/plugin-api`, or lower `apiVersion`.
 
-**When the app starts**, it checks the built manifest against its own API version,
-which can be older than the one you built with. It skips the plugin, both halves,
-and carries on with the others (RPL-53). The log of the app's main process, which is
-the terminal when you start the app from one, has the plugin's directory and the
-same message:
+**When the app starts**, it checks the built manifest against its own API
+version, which can be older than the one you built with. It skips the plugin,
+both halves, and carries on with the others (RPL-53). The log of the app's main
+process, which is the terminal when you start the app from one, has the plugin's
+directory and the same message:
 
 ```text
 Skipped the plugin in /home/ada/my-plugin/dist/hello-plugin. Error: Plugin manifest "apiVersion" 1.1 is not supported; the plugin API here is 1.0.
 ```
 
-The window shows nothing. All the user sees is that the plugin's section types are
-missing. Telling the user is an
+The window shows nothing. All the user sees is that the plugin's section types
+are missing. Telling the user is an
 [open seed](../features/plugins/requirements.md#open-seeds-not-yet-specified).
-[Troubleshooting](troubleshooting.md) lists the other reasons for which a plugin is
-skipped.
+[Troubleshooting](troubleshooting.md) lists the other reasons for which a plugin
+is skipped.
 
-An `apiVersion` that is not a string of the form `major.minor` is refused in the same
-two places (RPL-54). The number `1.0` is a common mistake; it needs quotes:
+An `apiVersion` that is not a string of the form `major.minor` is refused in the
+same two places (RPL-54). The number `1.0` is a common mistake; it needs quotes:
 
 ```text
 Plugin manifest "apiVersion" must be a string of the form "major.minor", such as "1.0".

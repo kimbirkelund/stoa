@@ -1,7 +1,8 @@
 # Troubleshooting
 
-The app never shows in its window that it refused a plugin. The plugin's "Add" button is
-missing, and the reason is in one of two logs. The other plugins are not affected.
+The app never shows in its window that it refused a plugin. The plugin's "Add"
+button is missing, and the reason is in one of two logs. The other plugins are
+not affected.
 
 ## Where to look
 
@@ -10,17 +11,19 @@ missing, and the reason is in one of two logs. The other plugins are not affecte
 | A plugins directory, a manifest, an id or the main half | The app's main process: the terminal in which you started the app |
 | The renderer half or the stylesheet                     | The console of the window's DevTools                              |
 
-There is no log file. To read the first log, start the app from a terminal. The second is
-under "Toggle Developer Tools" in the View menu; reload the window if the message is no
-longer there.
+There is no log file. To read the first log, start the app from a terminal. The
+second is under "Toggle Developer Tools" in the View menu; reload the window if
+the message is no longer there.
 
-Every message about a refused plugin begins with `Skipped the plugin`, then names the plugin's
-directory in the first log and its id in the second. The reason follows.
+Every message about a refused plugin begins with `Skipped the plugin`, then
+names the plugin's directory in the first log and its id in the second. The
+reason follows.
 
 If there is **no message in either**, the app did not find the plugin:
 
-- `--plugin-dir` and `-PluginDir` take the directory that holds the built plugin, not the
-  plugin itself. The app says nothing about a directory in which it finds no plugin.
+- `--plugin-dir` and `-PluginDir` take the directory that holds the built
+  plugin, not the plugin itself. The app says nothing about a directory in which
+  it finds no plugin.
 - A child directory without a `stoa-plugin.json` is ignored (RPL-33).
 - A plugin without a renderer half has no "Add" button to show.
 
@@ -43,9 +46,11 @@ If there is **no message in either**, the app did not find the plugin:
 | `Plugin "<id>" already has a handler for "<name>".`, or `a listener`    | `activate` registers the same name twice (RPL-24)                                                                                                   |
 | `The main half of plugin "<id>" did not load within 10 seconds.`        | See [The 10 second limit](#the-10-second-limit)                                                                                                     |
 
-Any other text is usually an error from your own code, or from Node while it loaded it.
+Any other text is usually an error from your own code, or from Node while it
+loaded it.
 
-When one of these happens, the whole plugin is skipped, its renderer half included.
+When one of these happens, the whole plugin is skipped, its renderer half
+included.
 
 ### While the plugin runs
 
@@ -73,72 +78,76 @@ A failed `invoke` is not logged: its promise rejects in the renderer half.
 | `The section type id "<id>" is already in use.`                             | See [Two section types with one id](#two-section-types-with-one-id)                                              |
 | `The renderer half of plugin "<id>" did not load within 10 seconds.`        | See [The 10 second limit](#the-10-second-limit)                                                                  |
 
-Then none of the plugin's section types are offered in that window. Its main half stays
-active: it was activated before the window opened.
+Then none of the plugin's section types are offered in that window. Its main
+half stays active: it was activated before the window opened.
 
 For errors after that, in a section that is already there, see
 [When something fails](section-content.md#when-something-fails).
 
 ## Two plugins with one id
 
-One is loaded: the first the app comes to (RPL-42, RPL-43). It looks in this order:
+One is loaded: the first the app comes to (RPL-42, RPL-43). It looks in this
+order:
 
 1. the built-in plugins;
 2. the `plugins` directory in the user data directory;
 3. each `--plugin-dir`, in the order of the arguments.
 
-Within one directory it goes by the names of the child directories. The others are skipped
-with a message, whatever their versions. An id stays taken even if the plugin that has it
-then fails to load its main half.
+Within one directory it goes by the names of the child directories. The others
+are skipped with a message, whatever their versions. An id stays taken even if
+the plugin that has it then fails to load its main half.
 
-If the message is about the plugin you are working on, an installed copy is the likely
-cause.
+If the message is about the plugin you are working on, an installed copy is the
+likely cause.
 
 ## Two section types with one id
 
-A section type's id must differ from those of all plugins, the built-in ones included.
-The renderer half of the later plugin is refused as a whole, with all its section types
-(RPL-50). Built-in plugins use `placeholder` and `terminal`. Begin yours with your
-plugin's id to stay clear of others.
+A section type's id must differ from those of all plugins, the built-in ones
+included. The renderer half of the later plugin is refused as a whole, with all
+its section types (RPL-50). Built-in plugins use `placeholder` and `terminal`.
+Begin yours with your plugin's id to stay clear of others.
 
 ## The 10 second limit
 
-Each half has 10 seconds to load (RPL-47, RPL-48). For the main half that is importing its
-module; for the renderer half, importing its module and loading its stylesheet. What
-usually takes too long is an `await` at the top level of a module. Start slow work in a
-handler or in `create` instead.
+Each half has 10 seconds to load (RPL-47, RPL-48). For the main half that is
+importing its module; for the renderer half, importing its module and loading
+its stylesheet. What usually takes too long is an `await` at the top level of a
+module. Start slow work in a handler or in `create` instead.
 
-A slow half also holds up the app. Main halves are imported one after the other before
-the first window opens, so each one that hangs delays it by 10 seconds. Renderer halves
-load at the same time, and an opened workspace shows nothing until all of them are done or
-given up on.
+A slow half also holds up the app. Main halves are imported one after the other
+before the first window opens, so each one that hangs delays it by 10 seconds.
+Renderer halves load at the same time, and an opened workspace shows nothing
+until all of them are done or given up on.
 
-The limit does not cover `activate` itself. That is synchronous, and one that does not
-return hangs the app or the window.
+The limit does not cover `activate` itself. That is synchronous, and one that
+does not return hangs the app or the window.
 
 ## Known limits
 
 These are limits of the app as it is now. The first seven are
-[open seeds](../features/plugins/requirements.md#open-seeds-not-yet-specified) of plugins:
-nothing is decided about them.
+[open seeds](../features/plugins/requirements.md#open-seeds-not-yet-specified)
+of plugins: nothing is decided about them.
 
 - The user is not told when a plugin is rejected.
 - A plugin cannot be reloaded without restarting the app.
 - A plugin cannot contribute commands or key bindings.
-- Content cannot set its section's title, and is not told when the section is collapsed or
-  visible.
-- A plugin has no place in the workspace to keep data. What you want to keep, your main half
-  has to store itself.
-- Main halves are not sandboxed; see [What you trust](installing.md#what-you-trust).
-- A window keeps its client id when its page is reloaded, so the main half cannot tell the
-  new page from the old one.
-- Content that reads colours in script is not told that the theme has changed. This is an
-  [open seed](../cross-cutting.md#open-seeds-not-yet-specified) of theming; see
-  [Read colours in script](theming.md#read-colours-in-script).
+- Content cannot set its section's title, and is not told when the section is
+  collapsed or visible.
+- A plugin has no place in the workspace to keep data. What you want to keep,
+  your main half has to store itself.
+- Main halves are not sandboxed; see
+  [What you trust](installing.md#what-you-trust).
+- A window keeps its client id when its page is reloaded, so the main half
+  cannot tell the new page from the old one.
+- Content that reads colours in script is not told that the theme has changed.
+  This is an [open seed](../cross-cutting.md#open-seeds-not-yet-specified) of
+  theming; see [Read colours in script](theming.md#read-colours-in-script).
 - Content cannot ask for another width for its section. This is an
-  [open seed](../features/section-deck/requirements.md#open-seeds-not-yet-specified) of the section
-  deck; see [A section type](section-content.md#a-section-type).
-- Renderer halves are not isolated from each other, from the app, or from the main halves of other
-  plugins; see [What you trust](installing.md#what-you-trust).
-- `shutdown` has no time limit: one that never settles keeps the app from quitting. See
+  [open seed](../features/section-deck/requirements.md#open-seeds-not-yet-specified)
+  of the section deck; see [A section type](section-content.md#a-section-type).
+- Renderer halves are not isolated from each other, from the app, or from the
+  main halves of other plugins; see
+  [What you trust](installing.md#what-you-trust).
+- `shutdown` has no time limit: one that never settles keeps the app from
+  quitting. See
   [When the app quits](main-half-and-channel.md#when-the-app-quits).

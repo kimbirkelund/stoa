@@ -1,12 +1,14 @@
 # Plugins — Acceptance
 
-The rules live in pure modules, owned by the **unit** tier. What needs a page to observe, attaching
-content to an element, is owned by the **component** tier. The **system** tier proves loading a
-plugin with `plugin-loading.feature`, and the plugin bridge also through the
-[terminal](../../terminal/acceptance/_index.md), the built-in plugin with both halves (see
-[testing](../../../testing.md)). The `Example` test kind, outside the tiers, proves that the
-[example project](../../../../examples/hello-plugin/) builds against the packed package alone and
-loads (see [the example plugin](#the-example-plugin)).
+The rules live in pure modules, owned by the **unit** tier. What needs a page to
+observe, attaching content to an element, is owned by the **component** tier.
+The **system** tier proves loading a plugin with `plugin-loading.feature`, and
+the plugin bridge also through the
+[terminal](../../terminal/acceptance/_index.md), the built-in plugin with both
+halves (see [testing](../../../testing.md)). The `Example` test kind, outside
+the tiers, proves that the [example project](../../../../examples/hello-plugin/)
+builds against the packed package alone and loads (see
+[the example plugin](#the-example-plugin)).
 
 | Requirement | Owning tier    | Where                                                                                                                                                                    |
 | ----------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -75,17 +77,19 @@ These scenarios run the real app, preload and IPC.
 | `pty-session.feature`      | Requests, messages and events through `window.stoa.plugins` (RPL-14 to RPL-16)                                                                                                                 |
 | `pty-session.feature`      | A closed window reported to the main half, and quit after shutdown (RPL-18, RPL-19)                                                                                                            |
 
-The unit tier proves the rules, including how the quit is held and forced. Of the wiring to Electron
-in `src/main/index.ts` and `src/preload/index.ts`, these have no test of their own: ending the process
-when a shutdown fails (RPL-20), telling plugins that every window is gone before `shutdown` is called
-(RPL-19), and opening no window while quitting (RPL-29). That the real IPC refuses a value that cannot
-be cloned (RPL-26) is not tested either.
+The unit tier proves the rules, including how the quit is held and forced. Of
+the wiring to Electron in `src/main/index.ts` and `src/preload/index.ts`, these
+have no test of their own: ending the process when a shutdown fails (RPL-20),
+telling plugins that every window is gone before `shutdown` is called (RPL-19),
+and opening no window while quitting (RPL-29). That the real IPC refuses a value
+that cannot be cloned (RPL-26) is not tested either.
 
 ## The example plugin
 
-`./build.ps1 -DoTest -Kinds Example` (see [testing](../../../testing.md#the-example-plugin)) builds a
-copy of `examples/hello-plugin/` outside the repository against the packed `@stoa/plugin-api` and runs
-the app on it. It owns RPL-56, and also exercises:
+`./build.ps1 -DoTest -Kinds Example` (see
+[testing](../../../testing.md#the-example-plugin)) builds a copy of
+`examples/hello-plugin/` outside the repository against the packed
+`@stoa/plugin-api` and runs the app on it. It owns RPL-56, and also exercises:
 
 | Requirement | What the example shows                                   |
 | ----------- | -------------------------------------------------------- |
@@ -96,5 +100,6 @@ the app on it. It owns RPL-56, and also exercises:
 | RPL-35      | It is loaded from the files that the build command wrote |
 | RPL-36      | Its stylesheet is applied                                |
 
-These keep the owning tier in the table above. The system tier's proof of loading stays the fixture
-plugin of `plugin-loading.feature`, which needs no network.
+These keep the owning tier in the table above. The system tier's proof of
+loading stays the fixture plugin of `plugin-loading.feature`, which needs no
+network.

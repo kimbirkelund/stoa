@@ -1,24 +1,24 @@
 # Testing a plugin
 
-Test a plugin without the app. `Loopback`, from `@stoa/plugin-api/testing`, runs the
-main half in memory and gives you channels to it. Content is an object with an
-`attach` function, so a test can show it in an element of its own.
+Test a plugin without the app. `Loopback`, from `@stoa/plugin-api/testing`, runs
+the main half in memory and gives you channels to it. Content is an object with
+an `attach` function, so a test can show it in an element of its own.
 
-This page follows the tests of the example. In your project, once you have copied
-the test files as well, this runs them:
+This page follows the tests of the example. In your project, once you have
+copied the test files as well, this runs them:
 
 ```sh
 npm test
 ```
 
-They need neither the app nor a checkout of Stoa. The example uses vitest, with jsdom
-for the content. Nothing depends on that: `Loopback` is a plain class, and works with
-any test runner.
+They need neither the app nor a checkout of Stoa. The example uses vitest, with
+jsdom for the content. Nothing depends on that: `Loopback` is a plain class, and
+works with any test runner.
 
 ## The main half
 
-Give the plugin to a `Loopback`, take the channel of a window, and call it as the
-renderer half would. From
+Give the plugin to a `Loopback`, take the channel of a window, and call it as
+the renderer half would. From
 [`examples/hello-plugin/src/main/index.test.ts`](../../examples/hello-plugin/src/main/index.test.ts):
 
 ```ts
@@ -44,8 +44,9 @@ it('emits an event to the calling window only', async () => {
 })
 ```
 
-A client id is any string of your choice. `new Loopback(plugin)` activates the plugin,
-and throws when `activate` returns no contribution, as the app would refuse it.
+A client id is any string of your choice. `new Loopback(plugin)` activates the
+plugin, and throws when `activate` returns no contribution, as the app would
+refuse it.
 
 To test what happens when a window is closed, call `dropClient`. From
 [`plugins/terminal/src/main/index.test.ts`](../../plugins/terminal/src/main/index.test.ts),
@@ -61,15 +62,15 @@ it('takes its own sessions with it (RTM-12)', async () => {
 })
 ```
 
-`loopback.shutdown()` does what quitting the app does: it drops every window that is
-left, then calls the plugin's `shutdown` and settles as that does. The same file tests
-that too.
+`loopback.shutdown()` does what quitting the app does: it drops every window
+that is left, then calls the plugin's `shutdown` and settles as that does. The
+same file tests that too.
 
 ## The content
 
-Activate the renderer half with a channel of a `Loopback`, create the content of a
-section, and attach it to an element. The test then has both halves of the plugin,
-connected. From
+Activate the renderer half with a channel of a `Loopback`, create the content of
+a section, and attach it to an element. The test then has both halves of the
+plugin, connected. From
 [`examples/hello-plugin/src/renderer/index.test.tsx`](../../examples/hello-plugin/src/renderer/index.test.tsx):
 
 ```tsx
@@ -102,19 +103,21 @@ it('shows the answer and the event for the name sent', async () => {
 ```
 
 - `remove` is a mock function, so a test can check that your button calls it.
-- `act` is React's, and waits until React has drawn. Content without React does not
-  need it.
-- The comment `// @vitest-environment jsdom` at the top of the file gives the test a
-  page.
+- `act` is React's, and waits until React has drawn. Content without React does
+  not need it.
+- The comment `// @vitest-environment jsdom` at the top of the file gives the
+  test a page.
 - To test a tab switch, call `detach`, then `attach` with another element.
 
 ## What these tests do not show
 
-`Loopback` follows the rules of the app: what crosses is copied, and of an error only
-the message arrives. It differs in that messages and events arrive at once, and in the
-app a little later. Do not rely on an event being there when `send` returns.
+`Loopback` follows the rules of the app: what crosses is copied, and of an error
+only the message arrives. It differs in that messages and events arrive at once,
+and in the app a little later. Do not rely on an event being there when `send`
+returns.
 
-The tests also run your source, not the build. They do not show that the manifest is
-right, that the app accepts the plugin, that the styles fit in, or that a native
-package loads. jsdom does no layout, so sizes are 0. For all of that, run the plugin
-in the app; see [The development loop and debugging](development.md).
+The tests also run your source, not the build. They do not show that the
+manifest is right, that the app accepts the plugin, that the styles fit in, or
+that a native package loads. jsdom does no layout, so sizes are 0. For all of
+that, run the plugin in the app; see
+[The development loop and debugging](development.md).

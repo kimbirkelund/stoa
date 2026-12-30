@@ -1,30 +1,32 @@
 # The main half and the channel
 
 The renderer half runs in a sandboxed window without Node. What needs files,
-processes or [native modules](packaging.md#native-packages) goes in the main half, which
-has full Node access (RPL-39) and with it
-[the user's full privileges](installing.md#what-you-trust). The two talk over the plugin's **channel**, whose rules are in
-[The channel](../features/plugins/description.md#the-channel). There is one main half
-for all windows, and one renderer half in each.
+processes or [native modules](packaging.md#native-packages) goes in the main
+half, which has full Node access (RPL-39) and with it
+[the user's full privileges](installing.md#what-you-trust). The two talk over
+the plugin's **channel**, whose rules are in
+[The channel](../features/plugins/description.md#the-channel). There is one main
+half for all windows, and one renderer half in each.
 
 ## Use Node in TypeScript
 
-A project copied from the example has no types for Node, because the example does not use it.
-`npm run typecheck` then fails on `import { readFile } from 'node:fs/promises'` or on `process`.
-In your project, install the types:
+A project copied from the example has no types for Node, because the example
+does not use it. `npm run typecheck` then fails on
+`import { readFile } from 'node:fs/promises'` or on `process`. In your project,
+install the types:
 
 ```sh
 npm install --save-dev @types/node@24
 ```
 
-Then set `types` to `["node"]` under `compilerOptions` in `tsconfig.json`. Installing the types is not
-enough.
+Then set `types` to `["node"]` under `compilerOptions` in `tsconfig.json`.
+Installing the types is not enough.
 
-The 24 is the major version of Node in the Electron that the app uses, which can differ from the
-Node.js on your machine.
+The 24 is the major version of Node in the Electron that the app uses, which can
+differ from the Node.js on your machine.
 
-The setting applies to the whole project, so the type check no longer notices when the renderer
-half uses Node, which it does not have.
+The setting applies to the whole project, so the type check no longer notices
+when the renderer half uses Node, which it does not have.
 
 ## Calls and events
 
@@ -65,73 +67,77 @@ What to look out for:
 
 - **Register every handler and listener in `activate`.** It is synchronous, and
   returns an object even when that is empty (RPL-28).
-- **`client` is the window that calls.** Keep it to emit to that window later. There
-  is no way to emit to all windows at once.
-- **Everything arrives as `unknown`.** Check it. TypeScript cannot, since it comes
-  from another process.
-- **Send plain data.** Functions and DOM nodes make the call fail (RPL-26), and an
-  instance of a class loses its methods without a warning.
-- **Only the message of an error arrives** at `invoke` (RPL-14). To let the renderer
-  half tell failures apart, return a value that says what happened.
+- **`client` is the window that calls.** Keep it to emit to that window later.
+  There is no way to emit to all windows at once.
+- **Everything arrives as `unknown`.** Check it. TypeScript cannot, since it
+  comes from another process.
+- **Send plain data.** Functions and DOM nodes make the call fail (RPL-26), and
+  an instance of a class loses its methods without a warning.
+- **Only the message of an error arrives** at `invoke` (RPL-14). To let the
+  renderer half tell failures apart, return a value that says what happened.
 - **`invoke` has no time limit.** Its promise stays pending for as long as the
   handler's does.
-- **A `send` that fails is only logged**, by the main process (RPL-13, RPL-25). Use
-  it for what is frequent and needs no answer, as the terminal does for key presses.
-- **An event nobody listens for is lost.** Start listening before you make the call
-  that causes it.
-- **All sections of a window share the channel**, so each of them gets every event.
-  The hello example keeps it simple: after "Send", every open hello section shows the
-  event. The terminal puts the id of its process in each event, and a section ignores
-  those of others.
+- **A `send` that fails is only logged**, by the main process (RPL-13, RPL-25).
+  Use it for what is frequent and needs no answer, as the terminal does for key
+  presses.
+- **An event nobody listens for is lost.** Start listening before you make the
+  call that causes it.
+- **All sections of a window share the channel**, so each of them gets every
+  event. The hello example keeps it simple: after "Send", every open hello
+  section shows the event. The terminal puts the id of its process in each
+  event, and a section ignores those of others.
 
-A larger plugin is easier to read when one module turns the channel into an API of its
-own. The terminal does that in
+A larger plugin is easier to read when one module turns the channel into an API
+of its own. The terminal does that in
 [`terminalApi.ts`](../../plugins/terminal/src/renderer/terminalApi.ts).
 
 ## When a window goes away
 
-`host.onClientGone` tells the main half that a window is gone (RPL-18). It is the
-place to free what you hold for that window, since its content is not disposed then.
-From [`plugins/terminal/src/main/index.ts`](../../plugins/terminal/src/main/index.ts):
+`host.onClientGone` tells the main half that a window is gone (RPL-18). It is
+the place to free what you hold for that window, since its content is not
+disposed then. From
+[`plugins/terminal/src/main/index.ts`](../../plugins/terminal/src/main/index.ts):
 
 ```ts
 host.onClientGone((client) => sessions.killOwner(client))
 ```
 
-It is called for every window, also for one that never used your plugin. You can go on
-emitting to a window that is gone; nothing happens (RPL-22).
+It is called for every window, also for one that never used your plugin. You can
+go on emitting to a window that is gone; nothing happens (RPL-22).
 
-Closing the last window does not always quit the app: on macOS it keeps running, and
-so does your main half. A window opened after that is a new client.
+Closing the last window does not always quit the app: on macOS it keeps running,
+and so does your main half. A window opened after that is a new client.
 
 ## When the page is reloaded
 
-Reloading a window's page starts the renderer half anew: it is imported and activated
-again, and what it had in memory is gone. For the main half, nothing has happened:
+Reloading a window's page starts the renderer half anew: it is imported and
+activated again, and what it had in memory is gone. For the main half, nothing
+has happened:
 
 - `activate` is not called again, and the main half keeps its state.
 - `onClientGone` is not called, because the window is still there.
-- The `client` is the same as before, so an event meant for the earlier page reaches
-  the new one.
-- No content was disposed, so nothing told the main half to stop what it was doing
-  for that content.
+- The `client` is the same as before, so an event meant for the earlier page
+  reaches the new one.
+- No content was disposed, so nothing told the main half to stop what it was
+  doing for that content.
 
-If that matters to you, let the renderer half send a message when it is activated, and
-have the main half free what it holds for that client when it arrives. What one
-window sends, messages and calls alike, arrives in the order sent, as the doc comment of
-`send` in [`plugin.ts`](../../platform/src/renderer/plugin.ts) promises. So that message
+If that matters to you, let the renderer half send a message when it is
+activated, and have the main half free what it holds for that client when it
+arrives. What one window sends, messages and calls alike, arrives in the order
+sent, as the doc comment of `send` in
+[`plugin.ts`](../../platform/src/renderer/plugin.ts) promises. So that message
 comes before the calls of the new page.
 
-The terminal does not do this yet: after a reload, its earlier processes run on until
-the window is closed. That is an
-[open seed](../features/terminal/requirements.md#open-seeds-not-yet-specified) of the
-terminal, and a client id per page load is one of
+The terminal does not do this yet: after a reload, its earlier processes run on
+until the window is closed. That is an
+[open seed](../features/terminal/requirements.md#open-seeds-not-yet-specified)
+of the terminal, and a client id per page load is one of
 [plugins](../features/plugins/requirements.md#open-seeds-not-yet-specified).
 
 ## When the app quits
 
-Return a `shutdown` function from `activate` if something would outlive the app, such
-as a child process. From
+Return a `shutdown` function from `activate` if something would outlive the app,
+such as a child process. From
 [`plugins/terminal/src/main/index.ts`](../../plugins/terminal/src/main/index.ts):
 
 ```ts
@@ -144,12 +150,14 @@ return {
 }
 ```
 
-- By then every window is gone, and `onClientGone` has been called for each (RPL-19).
-- **There is no time limit.** The app waits until the promise settles, and never quits
-  if it does not. Set a limit of your own, as `killAll` in
+- By then every window is gone, and `onClientGone` has been called for each
+  (RPL-19).
+- **There is no time limit.** The app waits until the promise settles, and never
+  quits if it does not. Set a limit of your own, as `killAll` in
   [`terminals.ts`](../../plugins/terminal/src/main/terminals.ts) does.
-- **Reject only if something could not be stopped.** The host then ends the app's
-  process by force once the other plugins have shut down (RPL-20).
+- **Reject only if something could not be stopped.** The host then ends the
+  app's process by force once the other plugins have shut down (RPL-20).
 - `shutdown` is not called when the app crashes or is killed.
 
-To test all of this without the app, see [Testing a plugin](testing.md#the-main-half).
+To test all of this without the app, see
+[Testing a plugin](testing.md#the-main-half).

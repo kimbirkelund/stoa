@@ -65,8 +65,8 @@ proposal is mostly about behavior, polish, and the open questions below.
 
 All colors come from `theme.css` tokens (`--color-*`), so themes need no
 component changes. Storybook's theme toolbar switches the active token set for
-review. The card uses `--color-surface`; focus rings use
-`--color-accent`; errors use `--color-danger`.
+review. The card uses `--color-surface`; focus rings use `--color-accent`;
+errors use `--color-danger`.
 
 ## Component contract
 
@@ -91,5 +91,5 @@ in the Electron renderer.
   history ordering is specified.
 - **Rename / delete from the launcher** — tracked as an open seed; would add
   per-row affordances and confirm-on-delete.
-- **Create destination** — under model (A) the app owns the location, so the user
-  only supplies a name; confirm no folder picker is wanted.
+- **Create destination** — under model (A) the app owns the location, so the
+  user only supplies a name; confirm no folder picker is wanted.

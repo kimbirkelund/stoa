@@ -50,6 +50,8 @@ second copy de-hoists it and breaks the system tier).
 - Before committing, run `./build.ps1 -DoLint` and `./build.ps1 -DoTest`
   (builds, then runs all test tiers) and fix any failures. Never commit code
   that does not build, lint clean, and pass tests.
+- The Claude Code hooks format each edit but run neither the type check nor the
+  API report check, so still run `-DoLint` before every commit.
 - Only commit if explicitly allowed by the human.
 - Only push if explicitly allowed by the human.
 - Use [Conventional Commits](https://www.conventionalcommits.org)

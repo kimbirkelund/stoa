@@ -30,10 +30,14 @@ jobs:
             Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
           }
 
-      # ESLint + Prettier (format check) + tsc + API reports + PSScriptAnalyzer.
+      # ESLint + Prettier (format check) + markdownlint + tsc + API reports +
+      # PSScriptAnalyzer.
       - name: Lint
         shell: pwsh
         run: ./build.ps1 -DoLint -SkipInstall
+
+      - name: Smoke-test the formatting hooks
+        run: pwsh -File scripts/Test-FormatHooks.ps1
 
       # Exercise the static Storybook build here so a build-only break (bad MDX,
       # bundler config, broken asset import) fails CI rather than only the

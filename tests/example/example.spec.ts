@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'path'
+import { removeEndpoints } from '../support/controlEndpoint'
 import { launchApp } from '../support/launchApp'
 
 /** The copy of the example plugin's project, with the built plugin in `dist/hello-plugin`. */
@@ -61,6 +62,7 @@ test('the app runs the example plugin', async () => {
       await app.close()
     }
   } finally {
+    await removeEndpoints(userDataDir)
     // On Windows, a process that is still ending locks its files.
     rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 })
   }

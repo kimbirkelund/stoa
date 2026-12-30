@@ -4,7 +4,6 @@ Feature: Workspaces open in another process
   So that I know that choosing one takes me to its window
 
   # RWL-5 — only the held workspace is marked.
-  @wip
   Scenario: The launcher marks a workspace that is open in another window
     Given an existing workspace named "work"
     And an existing workspace named "personal"
@@ -14,7 +13,6 @@ Feature: Workspaces open in another process
     And the launcher does not mark the workspace "personal"
 
   # RWL-6, RWS-7
-  @wip
   Scenario: Choosing a marked workspace switches to its window and closes the launcher
     Given an existing workspace named "work"
     And another Stoa process holds the workspace "work"
@@ -27,7 +25,6 @@ Feature: Workspaces open in another process
 
   # RWL-7 — the workspace is opened elsewhere only after the launcher made its list. The
   # step triggers the focus event in the app: CI has no window manager to move focus.
-  @wip
   Scenario: The launcher updates the marks when its window gains focus
     Given an existing workspace named "work"
     And the Stoa application is launched without a workspace

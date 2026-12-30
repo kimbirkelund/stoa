@@ -9,15 +9,17 @@ Playwright specs from them using the step definitions in
 | Scenario                                                       | Validates    | Status        |
 | -------------------------------------------------------------- | ------------ | ------------- |
 | Opening a workspace named on the CLI                           | RWS-1        | ✅ Executable |
-| A name that breaks the name rule is refused                    | RWS-9        | `@wip`        |
-| Starting a second process for a workspace that is already open | RWS-6, RWS-7 | `@wip`        |
+| A name that breaks the name rule is refused                    | RWS-9        | ✅ Executable |
+| Starting a second process for a workspace that is already open | RWS-6, RWS-7 | ✅ Executable |
 
 RWS-8 (close) is proven through the endpoint, by the
 [Control endpoint](../../control-endpoint/acceptance/_index.md) scenarios.
 RWS-10 (casing), RWS-12 (a holder that cannot be switched to), RWS-13 (release
 after a failed open) and RWS-14 (names that differ only in casing share one
-endpoint) are owned by the **unit** tier. RWS-5 and RWS-11 have no test of their
-own.
+endpoint) are owned by the **unit** tier, and so are RWS-5 (one workspace per
+process) and RWS-11 (every window gets the workspace held), in
+`src/main/workspaceHolder.test.ts`. That a click on the Dock icon opens such a
+window has no test.
 
 ## Notes
 

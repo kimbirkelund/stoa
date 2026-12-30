@@ -7,7 +7,7 @@ import {
   screenRows,
   SLOW
 } from '../../support/terminalScreen'
-import { Given, When, Then, isRunning, type ShellWorld } from '../fixtures'
+import { Given, When, Then, isRunning, processOf, type ShellWorld } from '../fixtures'
 
 // Step definitions for the Terminal acceptance features
 // (docs/features/terminal/acceptance/*.feature). Those for sessions drive the
@@ -124,7 +124,6 @@ When('the window of the session is closed', async ({ shell }) => {
 })
 
 When('the application is told to quit', async ({ shell }) => {
-  shell.appProcess = shell.app!.process()
   // The answer is lost when the application is gone before it is sent.
   await shell.app!.evaluate(({ app }) => app.quit()).catch(() => {})
 })
@@ -159,7 +158,7 @@ Then('the application is still running', async ({ shell }) => {
 })
 
 Then('the application exits normally', async ({ shell }) => {
-  const appProcess = shell.appProcess!
+  const appProcess = processOf(shell, shell.app!)
   await expect.poll(() => appProcess.exitCode ?? appProcess.signalCode, SLOW).toBe(0)
 })
 

@@ -2,6 +2,7 @@ import { _electron as electron, expect, test } from '@playwright/test'
 import { mkdtempSync, readdirSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import { isAbsolute, join, relative } from 'path'
+import { removeEndpoints } from '../support/controlEndpoint'
 import { isolatedEnv } from '../support/isolatedEnv'
 import { enterLine, enterTerminal, inTwoParts, screenRows, SLOW } from '../support/terminalScreen'
 
@@ -47,6 +48,7 @@ test('the packaged app runs a command in a terminal section', async () => {
       await app.close()
     }
   } finally {
+    await removeEndpoints(userDataDir)
     // On Windows, a process that is still ending locks its files.
     rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 })
   }

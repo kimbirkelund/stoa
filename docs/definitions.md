@@ -12,6 +12,12 @@ Shared domain vocabulary used across all features.
     `Work` and `work` denote the same workspace — though the entered casing is
     preserved for display. Examples: `personal`, `work`, `project-name`,
     `company_name`.
+  - **Held workspace.** A workspace that is open in a running process. At most
+    one process holds a given workspace, and a process holds at most one (see
+    [Workspaces](features/workspaces/requirements.md#one-process-per-workspace)).
+- **Control endpoint.** The local address on which the process that holds a
+  workspace accepts requests from other processes (see
+  [Control endpoint](features/control-endpoint/_index.md)).
 - **Project.** A folder, with associated settings stored in the workspace, plus
   associated agent conversations and other dev-workflow data (TBD). A project is
   **active** when open as a tab and **inactive** otherwise.

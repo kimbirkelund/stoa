@@ -38,8 +38,8 @@ sequenceDiagram
   participant B as Main process B
   participant E as Endpoint of "work"
   participant A as Main process A (holds "work")
-  B->>E: bind
-  E-->>B: address in use
+  B->>E: connect
+  E-->>B: accepted
   B->>A: ping
   A-->>B: workspace, pid, protocol
   B->>A: window.focus
@@ -47,10 +47,16 @@ sequenceDiagram
   B->>B: quit, exit code 0
 ```
 
-If the address is free, or its socket was left behind by a process that died, B
-binds the endpoint and opens the workspace itself. Closing a workspace quits its
-process, through the same path as any other quit, which also closes the
-endpoint.
+If the connection is refused or there is no socket, B tries to take the lock
+that a holder keeps for as long as it holds the workspace (RCE-25). Only if B
+gets the lock does it bind the endpoint, replacing a socket that a dead process
+left behind, and open the workspace itself. If the lock stays taken, a process
+holds the workspace but cannot be reached, and B treats the workspace as one
+that cannot be opened (RCE-18). On Windows there is no lock, because only one
+process can bind a named pipe.
+
+Closing a workspace quits its process, through the same path as any other quit,
+which also closes the endpoint.
 
 B quits only after A has answered that it brought its window to the front. If A
 does not, B stays and treats the workspace as one that cannot be opened

@@ -40,9 +40,9 @@ export async function listWorkspaceNames(): Promise<string[]> {
   }
 }
 
-// RWL-2: create a new, empty workspace and persist it. Validates the name
-// (RWL-4) and rejects case-insensitive duplicates (RWL-3).
-export async function createWorkspace(name: string): Promise<Workspace> {
+// The name under which a new workspace is to be stored. Throws on an invalid name
+// (RWL-4) and on a case-insensitive duplicate (RWL-3).
+export async function resolveNewWorkspaceName(name: string): Promise<string> {
   const existing = await listWorkspaceNames()
   const validation = validateNewWorkspaceName(name, existing)
   if (!validation.ok) {
@@ -52,10 +52,14 @@ export async function createWorkspace(name: string): Promise<Workspace> {
         : `A workspace named "${name.trim()}" already exists.`
     )
   }
+  return validation.name
+}
 
-  const workspace = emptyWorkspace(validation.name)
+// RWL-2: create a new, empty workspace and persist it. Checks the name first.
+export async function createWorkspace(name: string): Promise<Workspace> {
+  const workspace = emptyWorkspace(await resolveNewWorkspaceName(name))
   await mkdir(workspacesDir(), { recursive: true })
-  await writeFile(workspaceFile(validation.name), serializeWorkspace(workspace), 'utf8')
+  await writeFile(workspaceFile(workspace.name), serializeWorkspace(workspace), 'utf8')
   return workspace
 }
 

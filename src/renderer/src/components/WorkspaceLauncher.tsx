@@ -1,17 +1,18 @@
 import { useState, type FormEvent, type JSX } from 'react'
 import './WorkspaceLauncher.css'
+import type { WorkspaceEntry } from '../../../shared/api'
 import { validateNewWorkspaceName } from '../../../shared/workspace'
 
 export type WorkspaceLauncherProps = {
-  /** Existing workspaces the user can open, by name. */
-  workspaces: string[]
+  /** Existing workspaces the user can open. */
+  workspaces: WorkspaceEntry[]
   /** Called when the user opens an existing workspace (RWL-1). */
   onSelect: (name: string) => void
   /** Called when the user creates a new, validly-named workspace (RWL-2). */
   onCreate: (name: string) => void
 }
 
-// Presentational launcher (RWL-1..RWL-4). It owns only the create-field input
+// Presentational launcher (RWL-1..RWL-5). It owns only the create-field input
 // and its validation; opening and persistence are delegated to callbacks so the
 // component renders in isolation (Storybook) and in Electron alike.
 export function WorkspaceLauncher({
@@ -24,7 +25,10 @@ export function WorkspaceLauncher({
 
   function handleCreate(event: FormEvent): void {
     event.preventDefault()
-    const result = validateNewWorkspaceName(name, workspaces)
+    const result = validateNewWorkspaceName(
+      name,
+      workspaces.map((w) => w.name)
+    )
 
     if (!result.ok) {
       setError(
@@ -52,13 +56,19 @@ export function WorkspaceLauncher({
         ) : (
           <ul className="workspace-launcher__list">
             {workspaces.map((w) => (
-              <li key={w}>
+              <li key={w.name}>
                 <button
                   type="button"
                   className="workspace-launcher__item"
-                  onClick={() => onSelect(w)}
+                  onClick={() => onSelect(w.name)}
                 >
-                  {w}
+                  {w.name}
+                  {w.open && (
+                    <span className="workspace-launcher__mark">
+                      Open in another window. Choosing it switches to that window and closes this
+                      one.
+                    </span>
+                  )}
                 </button>
               </li>
             ))}

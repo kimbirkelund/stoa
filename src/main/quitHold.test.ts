@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest'
-import { QuitHold, type QuitTask } from './quitHold'
+import { inOrder, QuitHold, type QuitTask } from './quitHold'
 
 /** A task that is done once its `end` was called and `finish` or `fail` settled it. */
 class FakeTask implements QuitTask {
@@ -82,17 +82,22 @@ it('holds a repeated quit without ending the tasks again', () => {
   expect(task.end).toHaveBeenCalledOnce()
 })
 
-it('says that it is ending only from the held quit until the tasks have settled', async () => {
+it('holds a later quit anew when the one that followed did not end the app', async () => {
   const task = new FakeTask()
   const hold = new QuitHold([task], { quit, forceQuit })
-  expect(hold.isEnding).toBe(false)
   willQuit(hold)
-  expect(hold.isEnding).toBe(true)
   task.finish()
   await settle()
-  // Also when the quit that follows does not end the app, which must then be usable.
   expect(quit).toHaveBeenCalledOnce()
-  expect(hold.isEnding).toBe(false)
+
+  // There is something to end again.
+  task.isDone = false
+  expect(willQuit(hold)).toBe(false)
+  expect(task.end).toHaveBeenCalledTimes(2)
+  task.finish()
+  await settle()
+  expect(quit).toHaveBeenCalledTimes(2)
+  expect(willQuit(hold)).toBe(true)
 })
 
 it('logs a failure, and ends the process by force once every task has settled', async () => {
@@ -108,4 +113,21 @@ it('logs a failure, and ends the process by force once every task has settled', 
   expect(logged).toHaveBeenCalledWith(expect.any(String), failure)
   expect(forceQuit).toHaveBeenCalledOnce()
   expect(quit).not.toHaveBeenCalled()
+})
+
+it('ends tasks in order, also after a failure, which it passes on', async () => {
+  const [first, done, last] = [new FakeTask(), new FakeTask(), new FakeTask()]
+  done.isDone = true
+  const task = inOrder(first, done, last)
+  const ended = expect(task.end()).rejects.toThrow('still running')
+  await settle()
+  expect(last.end).not.toHaveBeenCalled()
+
+  first.fail(new Error('still running'))
+  await settle()
+  expect(done.end).not.toHaveBeenCalled()
+  expect(last.end).toHaveBeenCalledOnce()
+  expect(task.isDone).toBe(false)
+  last.finish()
+  await ended
 })

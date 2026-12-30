@@ -12,7 +12,23 @@ export interface ControlRequest {
   args: Record<string, unknown>
 }
 
-export type ControlErrorCode = 'unknown-command' | 'invalid-request' | 'quitting'
+export type ControlErrorCode =
+  | 'unknown-command'
+  | 'invalid-request'
+  | 'quitting'
+  /** The command threw an error that has no code of its own. */
+  | 'command-failed'
+
+/** A failure with a code: thrown by a command to answer with it, and by the client that gets it. */
+export class ControlError extends Error {
+  constructor(
+    readonly code: string,
+    message: string
+  ) {
+    super(message)
+    this.name = 'ControlError'
+  }
+}
 
 export interface ControlSuccess {
   id: ControlId

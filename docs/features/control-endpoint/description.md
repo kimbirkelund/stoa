@@ -12,28 +12,42 @@ no pid file or other record beside it: a workspace is open when its endpoint
 accepts a connection and answers `ping`.
 
 ```
-Opening a workspace: bind its endpoint
-├── bound ───────────────────────────────> this process holds the workspace
-└── address in use: connect to it
-    ├── connection refused (stale) ──────> take the address over (RCE-8, RCE-22)
-    ├── ping answered ───────────────────> window.focus to it, quit once it answers ok (RWS-7)
-    └── no answer within 500 ms ─────────> the workspace cannot be opened (RCE-18)
+Opening a workspace: connect to its endpoint
+├── ping answered ───────────────────────> window.focus to it, quit once it answers ok (RWS-7)
+├── accepted, no answer within 500 ms ───> the workspace cannot be opened (RCE-18)
+└── refused, or no socket: take the lock
+    ├── lock free ───────────────────────> bind the endpoint; this process holds the workspace (RCE-8)
+    └── lock taken for 500 ms ───────────> the workspace cannot be opened (RCE-18)
 ```
+
+On Windows there is no lock: a named pipe can be bound by one process only.
 
 A process that shows the launcher holds no workspace and has no endpoint. It
 gets one when a workspace is opened or created in it.
 
 A process that crashes on macOS or Linux leaves its socket file behind. Such a
-**stale** socket refuses connections, which is how the next process knows that
-it can take the address over. A named pipe on Windows disappears with its
-process.
+**stale** socket refuses connections. That alone does not prove that its process
+is dead: macOS also refuses connections to a process that hangs, once its queue
+of connections is full. So a process also keeps a lock on the file `<name>.lock`
+beside the socket for as long as it holds the workspace (RCE-25). The operating
+system releases the lock when the process dies, so a crash never leaves a
+workspace locked. A socket that refuses connections is taken over only by a
+process that gets the lock. A named pipe on Windows disappears with its process
+and needs no lock.
 
-Several processes can find the same stale socket at once. Taking over is
-therefore exclusive: at most one of them ends up holding the workspace, and none
-removes a socket that another has just bound.
+The lock also makes taking over exclusive: when several processes find the same
+stale socket at once, one of them gets the lock, and none removes a socket that
+another has just bound. On quit the socket file is removed. `<name>.lock` stays
+on purpose: if it were removed, two processes could each lock a different file
+at the same path.
 
-A process that hangs still accepts connections but does not answer. Its endpoint
-is not taken over, because the process may still have the workspace open.
+A process that hangs is not taken over, because it may still have the workspace
+open. The same goes for a process whose socket file was deleted, such as by a
+cleanup of `/tmp`: the workspace cannot be opened elsewhere until that process
+ends.
+
+**Known limit:** if both the socket file and the lock file of a live process are
+deleted, the workspace can be opened a second time.
 
 A process that is quitting answers `ping` until its endpoint closes, but refuses
 `window.focus` with the code `quitting`, because it opens no new window. The
@@ -82,7 +96,9 @@ which request a response answers.
 ```
 
 A line that is not a valid request is answered with the code `invalid-request`
-and the `id` `null`, and the connection stays open.
+and the `id` `null`, and the connection stays open. A command that fails without
+an error code of its own is answered with the code `command-failed`, and the
+process keeps running.
 
 | Command           | Effect                                                                                                     |
 | ----------------- | ---------------------------------------------------------------------------------------------------------- |

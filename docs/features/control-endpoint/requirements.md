@@ -12,7 +12,13 @@ Behavioral requirements for the control endpoint (feature code `CE`). See
   process. A process that holds no workspace shall have no endpoint.
 - **RCE-2 (ubiquitous) — The endpoint is the lock.** The system shall take a
   process to hold a workspace when that process has bound the workspace's
-  endpoint, and shall keep no other record of which process holds it.
+  endpoint, and shall keep no other record of which process holds it. The lock
+  of RCE-25 tells only that a process holds the workspace, not which.
+- **RCE-25 (state) — Lock of the holder.** While a process holds a workspace on
+  macOS or Linux, the system shall keep a lock on the file `<name>.lock` in the
+  directory of the socket, which the operating system releases when the process
+  ends in any way. Only the process that has the lock shall bind, replace or
+  remove the socket of that workspace.
 
 ## Address
 
@@ -32,8 +38,10 @@ Behavioral requirements for the control endpoint (feature code `CE`). See
 
 ## Access
 
-- **RCE-5 (event) — Private directory.** When the system creates the directory
-  of a Unix socket, it shall create it with mode `0700`.
+- **RCE-5 (event) — Private directory.** When the system uses the directory of a
+  Unix socket, it shall create it with mode `0700` if it does not exist, and set
+  the mode to `0700` if it exists, belongs to the same user and has another
+  mode.
 - **RCE-6 (unwanted) — Directory of another user.** If the directory of a Unix
   socket is owned by another user, then the system shall refuse to use it and
   shall not open the workspace.
@@ -44,14 +52,14 @@ Behavioral requirements for the control endpoint (feature code `CE`). See
   use and the process that listens there answers `ping` within 500 ms, then the
   system shall leave the endpoint to that process and take the workspace as held
   (RWS-7).
-- **RCE-18 (unwanted) — Holder that does not answer.** If the address is in use
-  and the endpoint accepts the connection but does not answer `ping` within 500
-  ms, then the system shall not take the endpoint over, and shall treat the
-  workspace as one that cannot be opened (RWS-4), without quitting.
-- **RCE-8 (unwanted) — Stale socket.** If a Unix socket cannot be bound because
-  its file exists, and a connection to it is refused, then the system shall
-  remove the file and bind the endpoint again. If the file is gone by the time
-  of the connection, the system shall bind again.
+- **RCE-18 (unwanted) — Holder that does not answer.** If another process has
+  the endpoint or its lock (RCE-25) but does not answer `ping` within 500 ms,
+  whether the connection is accepted, refused or finds no socket file, then the
+  system shall not take the endpoint over, and shall treat the workspace as one
+  that cannot be opened (RWS-4), without quitting.
+- **RCE-8 (unwanted) — Stale socket.** If a connection to a Unix socket is
+  refused and no process has the lock of the workspace (RCE-25), then the system
+  shall replace the socket with its own.
 - **RCE-22 (ubiquitous) — Exclusive takeover.** When several processes open the
   same workspace at once, the system shall let at most one of them end up
   holding it, and shall never remove the socket of a live process.
@@ -73,6 +81,9 @@ Behavioral requirements for the control endpoint (feature code `CE`). See
 - **RCE-14 (unwanted) — Unknown command.** If a request names a command that the
   endpoint does not have, then the endpoint shall answer with the error code
   `unknown-command`.
+- **RCE-24 (unwanted) — Failed command.** If a command fails without an error
+  code of its own, then the endpoint shall answer with the error code
+  `command-failed`, and the process shall keep running.
 - **RCE-19 (unwanted) — Invalid request.** If the endpoint receives a line that
   is not a valid request, then it shall answer with the error code
   `invalid-request` and the `id` `null`, and keep the connection open.

@@ -1,10 +1,11 @@
-import { useEffect, useState, type JSX } from 'react'
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react'
 import '@stoa/plugin-api/theme.css'
 import { WorkspaceLauncher } from './components/WorkspaceLauncher'
 import { WorkspaceView } from './components/WorkspaceView'
 import { loadPlugins } from './pluginLoader'
 import { pluginPage } from './plugins/pluginPage'
 import type { SectionType } from '@stoa/plugin-api/renderer'
+import type { WorkspaceEntry } from '../../shared/api'
 import type { Workspace } from '../../shared/workspace'
 
 // Once for the page, not for each time the component mounts.
@@ -18,7 +19,7 @@ const loadingPlugins = loadPlugins(window.stoa.plugins, pluginPage)
 // opening live behind window.stoa (the preload bridge); the renderer never
 // touches Node/IPC directly.
 export default function App(): JSX.Element {
-  const [workspaces, setWorkspaces] = useState<string[]>([])
+  const [workspaces, setWorkspaces] = useState<WorkspaceEntry[]>([])
   const [open, setOpen] = useState<Workspace | null>(null)
   // Null until the plugins are loaded: the workbench needs every section type from the start.
   const [sectionTypes, setSectionTypes] = useState<SectionType[] | null>(null)
@@ -27,30 +28,44 @@ export default function App(): JSX.Element {
     void loadingPlugins.then(setSectionTypes)
   }, [])
 
+  // Requests for the list can overtake each other; only the answer to the last one counts.
+  const lastRequest = useRef(0)
+  const refreshList = useCallback(async () => {
+    const request = ++lastRequest.current
+    const list = await window.stoa.listWorkspaces().catch(() => [])
+    if (request === lastRequest.current) setWorkspaces(list)
+  }, [])
+
+  // RWL-7
+  useEffect(() => {
+    if (open) return
+    const onFocus = (): void => void refreshList()
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [open, refreshList])
+
   useEffect(() => {
     void (async () => {
-      // RWS-1: a workspace named on the command line opens directly; otherwise
+      // RWS-1: a workspace that the process holds, such as one named on the command
+      // line, opens directly (RWS-11); otherwise
       // (RWS-2) present the launcher over the persisted workspaces.
       const initial = await window.stoa.initialWorkspace().catch(() => null)
       if (initial) {
         setOpen(initial)
         return
       }
-      await window.stoa.listWorkspaces().then(setWorkspaces, () => setWorkspaces([]))
+      await refreshList()
     })()
-  }, [])
+  }, [refreshList])
 
-  async function handleCreate(name: string): Promise<void> {
-    setOpen(await window.stoa.createWorkspace(name))
-  }
-
-  async function handleSelect(name: string): Promise<void> {
+  async function show(opening: Promise<Workspace | null>): Promise<void> {
     try {
-      setOpen(await window.stoa.openWorkspace(name))
+      // Null if another process shows the workspace: the launcher stays until the app has quit.
+      setOpen(await opening)
     } catch {
       // RWS-4: unopenable workspace — stay on the launcher. Refresh the list in
       // case the entry should no longer appear.
-      void window.stoa.listWorkspaces().then(setWorkspaces, () => setWorkspaces([]))
+      await refreshList()
     }
   }
 
@@ -73,8 +88,8 @@ export default function App(): JSX.Element {
       ) : (
         <WorkspaceLauncher
           workspaces={workspaces}
-          onSelect={(name) => void handleSelect(name)}
-          onCreate={(name) => void handleCreate(name)}
+          onSelect={(name) => void show(window.stoa.openWorkspace(name))}
+          onCreate={(name) => void show(window.stoa.createWorkspace(name))}
         />
       )}
     </main>

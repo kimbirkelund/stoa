@@ -6,6 +6,22 @@ export interface QuitTask {
   end(): Promise<void>
 }
 
+/** One task that ends `tasks` one after the other, also if one fails; it rejects with the first failure. */
+export function inOrder(...tasks: readonly QuitTask[]): QuitTask {
+  return {
+    get isDone() {
+      return tasks.every((task) => task.isDone)
+    },
+    async end() {
+      const failures: unknown[] = []
+      for (const task of tasks) {
+        if (!task.isDone) await task.end().catch((err: unknown) => failures.push(err))
+      }
+      if (failures.length > 0) throw failures[0]
+    }
+  }
+}
+
 // Holds the quit until every task has ended (RPL-19), then quits again;
 // by then there is nothing to wait for. If a task fails (RPL-20), a
 // normal quit could hang, so the process is ended by force instead.
@@ -16,12 +32,6 @@ export class QuitHold {
     private readonly tasks: readonly QuitTask[],
     private readonly app: { quit(): void; forceQuit(): void }
   ) {}
-
-  // Whether a quit is being held. The app is on its way out, so nothing new should
-  // start, such as a window whose plugins have already shut down.
-  get isEnding(): boolean {
-    return this.ending
-  }
 
   // For will-quit. Not before-quit: a window can still cancel the quit after that.
   onWillQuit(event: { preventDefault(): void }): void {

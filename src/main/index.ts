@@ -5,9 +5,9 @@ import { WORKSPACE_CHANNELS } from '../shared/api'
 import type { ClientId } from '@stoa/plugin-api/shared'
 import { PLUGIN_CHANNELS, parsePluginCall, toReply } from '../shared/pluginIpc'
 import { PLUGIN_SCHEME } from '../shared/pluginUrl'
-import type { Workspace } from '../shared/workspace'
-import { listWorkspaceNames, createWorkspace, readWorkspace } from './workspaces'
+import { configDir } from './workspaces'
 import { pluginDirsFromArgv, workspaceNameFromArgv } from './cli'
+import { endpointAddress, resolveConfigDir } from './endpoint'
 import { servePluginFile } from './pluginFiles'
 import {
   activateMainHalves,
@@ -16,25 +16,36 @@ import {
   type PluginsDirectory
 } from './pluginLoader'
 import { PluginRouter } from './pluginRouter'
-import { QuitHold } from './quitHold'
+import { inOrder, QuitHold, type QuitTask } from './quitHold'
+import { WorkspaceHolder } from './workspaceHolder'
+
+// Set as soon as the app starts to quit, which is before the quit is held: a window that is about
+// to close must not be shown to a process that then relies on it (RCE-21).
+let quitting = false
+app.on('before-quit', () => {
+  quitting = true
+})
+
+let windowsAreReady = (): void => {}
+const windowsReady = new Promise<void>((resolve) => {
+  windowsAreReady = resolve
+})
+
+const workspaceHolder = new WorkspaceHolder({
+  endpointOf: async (name) =>
+    endpointAddress(await resolveConfigDir(configDir()), name, process.platform),
+  windowsReady,
+  showWindow,
+  isQuitting: () => quitting,
+  quit: () => app.quit()
+})
 
 // Workspace IPC (RWS-1/3/4, RWL-1/2). Handlers reject on invalid/duplicate/
 // unopenable so the renderer can degrade gracefully.
-
-// RWS-1: resolve the command-line workspace once. If a name was given but cannot
-// be opened, fall back to null (→ launcher); informing the user is RWS-4.
-ipcMain.handle(WORKSPACE_CHANNELS.initial, async (): Promise<Workspace | null> => {
-  const name = workspaceNameFromArgv(process.argv)
-  if (name === null) return null
-  try {
-    return await readWorkspace(name)
-  } catch {
-    return null
-  }
-})
-ipcMain.handle(WORKSPACE_CHANNELS.list, () => listWorkspaceNames())
-ipcMain.handle(WORKSPACE_CHANNELS.create, (_event, name: string) => createWorkspace(name))
-ipcMain.handle(WORKSPACE_CHANNELS.open, (_event, name: string) => readWorkspace(name))
+ipcMain.handle(WORKSPACE_CHANNELS.initial, () => workspaceHolder.current())
+ipcMain.handle(WORKSPACE_CHANNELS.list, () => workspaceHolder.list())
+ipcMain.handle(WORKSPACE_CHANNELS.create, (_event, name: string) => workspaceHolder.create(name))
+ipcMain.handle(WORKSPACE_CHANNELS.open, (_event, name: string) => workspaceHolder.open(name))
 
 // Plugin IPC (RPL-11..18). Every window is a client of the plugins from its
 // creation until its web contents are destroyed, whether or not it uses them.
@@ -115,7 +126,7 @@ ipcMain.on(PLUGIN_CHANNELS.send, (event, ...payload: unknown[]) => {
   }
 })
 
-function createWindow(): void {
+function createWindow(): BrowserWindow {
   const mainWindow = new BrowserWindow({
     width: 1024,
     height: 768,
@@ -129,6 +140,11 @@ function createWindow(): void {
 
   addPluginClient(mainWindow.webContents)
 
+  // The page kept its window open, which cancels a quit.
+  mainWindow.webContents.on('will-prevent-unload', () => {
+    quitting = false
+  })
+
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
   })
@@ -139,36 +155,52 @@ function createWindow(): void {
   } else {
     void mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
+  return mainWindow
+}
+
+// RCE-16, RCE-20
+function showWindow(): void {
+  const window = BrowserWindow.getAllWindows().at(0) ?? createWindow()
+  if (window.isMinimized()) window.restore()
+  window.show()
+  app.focus({ steal: true })
+  window.focus()
 }
 
 void app.whenReady().then(async () => {
+  // Before anything else, as this process quits if another one holds the workspace (RWS-7).
+  if (!(await workspaceHolder.start(workspaceNameFromArgv(process.argv)))) return
+
   // RPL-37: before the first window, so that no message from it finds a plugin missing.
   offerToWindows(await startPlugins())
 
+  // RPL-29: a request to close the workspace can have come by now.
+  if (quitting) return
   createWindow()
+  windowsAreReady()
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0 && !quitHold.isEnding) createWindow()
+    if (BrowserWindow.getAllWindows().length === 0 && !quitting) createWindow()
   })
 })
 
 // RPL-19, RPL-20: a normal quit can hang on what a plugin could not stop, such as
 // a child process that a native module waits for. SIGKILL skips that.
-const quitHold = new QuitHold(
-  [
-    {
-      get isDone() {
-        return pluginRouter.isShutDown
-      },
-      end: () => {
-        // RPL-19: a plugin shuts down only after it was told that every window is gone.
-        for (const client of [...pluginClients.keys()]) pluginClientGone(client)
-        return pluginRouter.shutdown()
-      }
-    }
-  ],
-  { quit: () => app.quit(), forceQuit: () => process.kill(process.pid, 'SIGKILL') }
-)
+const plugins: QuitTask = {
+  get isDone() {
+    return pluginRouter.isShutDown
+  },
+  end: () => {
+    // RPL-19: a plugin shuts down only after it was told that every window is gone.
+    for (const client of [...pluginClients.keys()]) pluginClientGone(client)
+    return pluginRouter.shutdown()
+  }
+}
+// The endpoint last (RWS-8): the workspace is held until the plugins have let go of it.
+const quitHold = new QuitHold([inOrder(plugins, workspaceHolder)], {
+  quit: () => app.quit(),
+  forceQuit: () => process.kill(process.pid, 'SIGKILL')
+})
 app.on('will-quit', (event) => quitHold.onWillQuit(event))
 
 app.on('window-all-closed', () => {

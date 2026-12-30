@@ -9,6 +9,8 @@ const meta = {
   parameters: { layout: 'centered' }
 } satisfies Meta<typeof WorkspaceLauncher>
 
+const stored = (...names: string[]) => names.map((name) => ({ name, open: false }))
+
 export default meta
 type Story = StoryObj<typeof meta>
 
@@ -19,15 +21,33 @@ export const Empty: Story = {
 
 // Returning user: a few existing workspaces to choose from.
 export const WithWorkspaces: Story = {
-  args: { workspaces: ['personal', 'work', 'project-stoa'] }
+  args: { workspaces: stored('personal', 'work', 'project-stoa') }
 }
 
 // RWL-1 — selecting an existing workspace calls back with its name.
 export const SelectsExisting: Story = {
-  args: { workspaces: ['personal', 'work'] },
+  args: { workspaces: stored('personal', 'work') },
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'personal' }))
     await expect(args.onSelect).toHaveBeenCalledWith('personal')
+  }
+}
+
+// RWL-5, RWL-6 — only a workspace that another process has open is marked; it can be chosen.
+export const OpenElsewhere: Story = {
+  args: {
+    workspaces: [
+      { name: 'personal', open: false },
+      { name: 'work', open: true }
+    ]
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    const mark = 'Open in another window. Choosing it switches to that window and closes this one.'
+    const marked = canvas.getByRole('button', { name: /^work/ })
+    await expect(marked).toHaveTextContent(mark)
+    await expect(canvas.getAllByText(mark)).toHaveLength(1)
+    await userEvent.click(marked)
+    await expect(args.onSelect).toHaveBeenCalledWith('work')
   }
 }
 
@@ -45,7 +65,7 @@ export const CreatesWorkspace: Story = {
 
 // RWL-3 — a duplicate name (case-insensitive) is rejected, no callback.
 export const RejectsDuplicate: Story = {
-  args: { workspaces: ['work'] },
+  args: { workspaces: stored('work') },
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText('New workspace'), 'Work')
     await userEvent.click(canvas.getByRole('button', { name: 'Create' }))

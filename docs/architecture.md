@@ -16,6 +16,47 @@ platform holds the contract and what helps a plugin author meet it; the code
 that serves the contract, such as routing calls and keeping track of section
 contents, belongs to the app.
 
+## Processes
+
+Each workspace runs in an app process of its own, an Electron main process with
+its window, so a crash takes down one workspace. A process holds at most one
+workspace and at most one process holds a given workspace
+([RWS-5, RWS-6](features/workspaces/requirements.md#one-process-per-workspace)).
+There is no single-instance lock: processes for different workspaces run side by
+side, and so does a process that shows the launcher, which holds none. All of
+them share Electron's user-data directory; only the workspace is exclusive to a
+process.
+
+The main process knows which workspace it holds, and listens on that workspace's
+[control endpoint](features/control-endpoint/_index.md), a Unix domain socket or
+a Windows named pipe. Binding the endpoint is what makes the process the holder.
+Its address follows from the configuration directory, the workspace name and the
+platform, so any other process can find it without a registry.
+
+```mermaid
+sequenceDiagram
+  participant B as Main process B
+  participant E as Endpoint of "work"
+  participant A as Main process A (holds "work")
+  B->>E: bind
+  E-->>B: address in use
+  B->>A: ping
+  A-->>B: workspace, pid, protocol
+  B->>A: window.focus
+  A-->>B: ok
+  B->>B: quit, exit code 0
+```
+
+If the address is free, or its socket was left behind by a process that died, B
+binds the endpoint and opens the workspace itself. Closing a workspace quits its
+process, through the same path as any other quit, which also closes the
+endpoint.
+
+B quits only after A has answered that it brought its window to the front. If A
+does not, B stays and treats the workspace as one that cannot be opened
+(RWS-12). Every window of a process that holds a workspace shows that workspace
+(RWS-11).
+
 ## Built-in and third-party plugins
 
 The aim is that third parties build plugins the same way the built-in ones are

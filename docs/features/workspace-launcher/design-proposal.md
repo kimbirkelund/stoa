@@ -1,7 +1,7 @@
 # Workspace launcher — Design proposal
 
 > **Status: proposal.** A starting point for the real launcher UI, to review and
-> refine. Not yet ratified; the requirements ([RWL-1..RWL-4](requirements.md))
+> refine. Not yet ratified; the requirements ([RWL-1..RWL-8](requirements.md))
 > are the contract this design must satisfy.
 
 ## Goals
@@ -44,8 +44,12 @@ proposal is mostly about behavior, polish, and the open questions below.
 - **Populated** — existing workspaces listed, most-useful-first. Ordering is
   unspecified by requirements; suggest most-recently-opened first, falling back
   to alphabetical. (Storybook: `WithWorkspaces` story.)
+- **Open elsewhere** — a workspace that another process holds carries the text
+  "Open in another window. Choosing it switches to that window and closes this
+  one." in its entry (RWL-5). It stays selectable.
 - **Selecting** — clicking a workspace, or focusing it and pressing Enter,
-  invokes `onSelect(name)` → the app opens it (RWL-1).
+  invokes `onSelect(name)` → the app opens it (RWL-1), or switches to its window
+  and quits if it is open elsewhere (RWL-6).
 - **Creating** — typing a name and pressing Enter or clicking Create validates,
   then invokes `onCreate(name)` (RWL-2). Validation is local and immediate:
   - empty / pattern miss → invalid-name error (RWL-4),
@@ -72,7 +76,7 @@ errors use `--color-danger`.
 
 ```ts
 type WorkspaceLauncherProps = {
-  workspaces: string[] // existing names, display order
+  workspaces: { name: string; open: boolean }[] // display order; open: in another process (RWL-5)
   onSelect: (name: string) => void // RWL-1
   onCreate: (name: string) => void // RWL-2 (only called with a valid, non-dup name)
 }

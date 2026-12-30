@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   isValidWorkspaceName,
   validateNewWorkspaceName,
+  findStoredName,
   emptyWorkspace,
   serializeWorkspace,
   parseWorkspace,
@@ -19,6 +20,17 @@ describe('isValidWorkspaceName', () => {
     'rejects %j',
     (name) => expect(isValidWorkspaceName(name)).toBe(false)
   )
+})
+
+describe('findStoredName (RWS-10)', () => {
+  it.each([
+    ['the only match, ignoring casing', 'WORK', ['home', 'Work'], 'Work'],
+    ['the exact match among several', 'Work', ['WORK', 'Work', 'work'], 'Work'],
+    ['nothing when several match and none exactly', 'wORK', ['Work', 'work'], undefined],
+    ['nothing when none matches', 'work', ['home', 'work2'], undefined]
+  ])('finds %s', (_, name, stored, found) => {
+    expect(findStoredName(name, stored)).toBe(found)
+  })
 })
 
 describe('validateNewWorkspaceName', () => {

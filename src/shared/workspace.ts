@@ -11,6 +11,14 @@ export function isValidWorkspaceName(name: string): boolean {
   return WORKSPACE_NAME_PATTERN.test(name)
 }
 
+// RWS-10: the stored name that `name` stands for, ignoring casing. An exact match
+// wins; undefined if none matches, or several do and none exactly.
+export function findStoredName(name: string, stored: readonly string[]): string | undefined {
+  if (stored.includes(name)) return name
+  const matches = stored.filter((s) => s.toLowerCase() === name.toLowerCase())
+  return matches.length === 1 ? matches[0] : undefined
+}
+
 export type CreateValidation =
   { ok: true; name: string } | { ok: false; reason: 'invalid' | 'duplicate' }
 

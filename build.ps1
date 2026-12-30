@@ -550,7 +550,7 @@ try
                 Where-Object FullName -NotLike '*/node_modules/*';
             if ($psFiles)
             {
-                Invoke-ScriptAnalyzer -Path $psFiles.FullName -Settings ./PSScriptAnalyzerSettings.psd1 -Fix | Out-Null
+                RunCommand 'pwsh' (@('-NoProfile', '-File', './scripts/Format-Path.ps1') + @($psFiles.FullName)) -QuietOnSuccess:$Quiet;
             }
         }
         else
@@ -565,7 +565,7 @@ try
                 Where-Object FullName -NotLike '*/node_modules/*';
             $psaResults = if ($psFiles)
             {
-                Invoke-ScriptAnalyzer -Path $psFiles.FullName -Settings ./PSScriptAnalyzerSettings.psd1 -Severity Error, Warning
+                $psFiles | ForEach-Object { Invoke-ScriptAnalyzer -Path $_.FullName -Settings ./PSScriptAnalyzerSettings.psd1 -Severity Error, Warning }
             }
             else { @() };
             if ($psaResults)

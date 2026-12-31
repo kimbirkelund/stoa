@@ -30,9 +30,14 @@ Shared domain vocabulary used across all features.
   - **Third-party plugin.** A plugin that is not shipped with the app and that
     the user adds. It is normally developed outside this repository (see the
     [Plugin guide](plugin-guide/_index.md)).
+- **Layout.** What a workspace shows: a tree of nodes, held by the main process
+  (see [Workbench](features/workbench/description.md#the-layout)).
+  - **Node.** One element of the layout, with a type and an id.
+  - **Layout type.** What defines a kind of container node, `tabs` or
+    `sections`: what the node holds and its operations.
 - **Section type.** A kind of section. It has an id, a label and a default
   width, and creates the content of its sections (see
   [Workbench](features/workbench/description.md#section-types)).
 - **Section content.** What one section holds: what it shows and anything behind
   that, such as a terminal's process. It is created when the section is first
-  shown and lives until the section is gone.
+  shown and lives until the section is gone or the window is reloaded.

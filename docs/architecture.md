@@ -63,6 +63,74 @@ does not, B stays and treats the workspace as one that cannot be opened
 (RWS-12). Every window of a process that holds a workspace shows that workspace
 (RWS-11).
 
+## The layout
+
+The [layout](features/workbench/description.md#the-layout) of a workspace, its
+tree of tabs and sections, is owned by the main process. A window renders it and
+sends operations; it holds only a mirror. The layout lives in the memory of the
+process, so it survives a reload of the window and is gone when the process
+ends.
+
+- `src/shared/layout.ts` holds the model as pure functions: finding a node,
+  applying an operation, the initial layout and `reconcile`. Both processes
+  import it, so the logic is written once.
+- `src/shared/layoutTypes/tabs.ts` and `src/shared/layoutTypes/sections.ts` hold
+  one layout type each: how to reach and replace a node's children, how to
+  create a node, and its operations with their parameters. A definition imports
+  only types from the app. The model has no operations of its own: it finds the
+  node that an operation names and hands it to the node's type.
+- `src/shared/params.ts` declares an operation's parameters and checks arguments
+  against them.
+- `src/main/layout.ts` is the owner. It holds the state and is the only one to
+  give out ids.
+- `src/renderer/src/layout/useLayout.ts` keeps the mirror in the window. The
+  workbench receives its layout source as a prop, so stories run it on one in
+  memory.
+
+The layout types are internal to the app and not part of the plugin contract.
+
+Three IPC channels connect the two:
+
+| Channel          | Direction       | Carries                                                                                 |
+| ---------------- | --------------- | --------------------------------------------------------------------------------------- |
+| `layout:get`     | Window to main  | Nothing; answers with the layout                                                        |
+| `layout:apply`   | Window to main  | An operation, `{ node, op, args }`, and the window's sequence number for it             |
+| `layout:changed` | Main to windows | The layout, and the last sequence number that the main process handled from that window |
+
+The window **predicts** its own operations: it applies each to its mirror at
+once, because the keyboard and the focus step from what is rendered and cannot
+wait for an answer. When `layout:changed` arrives, `reconcile` takes the main
+process's layout and applies again the operations that it does not yet
+acknowledge. One that no longer applies, because its node is gone, is dropped.
+So a late report of the window's own change does not undo a newer one.
+
+The main process acknowledges every operation it has **handled**, including one
+that it refused and one that changed nothing. Each time it sends
+`layout:changed`, at least to the window that sent the operation. Without that,
+the operation would stay pending in the window and be applied again on top of
+later layouts.
+
+An operation that needs a new id is not predicted, because only the main process
+gives out ids. Its result shows with the next `layout:changed`, as does a change
+that did not come from the window.
+
+```mermaid
+sequenceDiagram
+  participant W as Window (mirror)
+  participant M as Main process (owner)
+  W->>M: layout:get
+  M-->>W: layout
+  W->>W: apply resize to the mirror
+  W->>M: layout:apply (resize, 1)
+  W->>W: apply focus to the mirror
+  W->>M: layout:apply (focus, 2)
+  M-->>W: layout:changed (layout, 1)
+  W->>W: take the layout, apply focus again
+  M-->>W: layout:changed (layout, 2)
+  W->>M: layout:apply (add, 3), not predicted
+  M-->>W: layout:changed (layout with the new node, 3)
+```
+
 ## Built-in and third-party plugins
 
 The aim is that third parties build plugins the same way the built-in ones are

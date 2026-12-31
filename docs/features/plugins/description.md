@@ -105,7 +105,9 @@ any other plugin, such as the terminal's, which runs commands.
 
 ## Content
 
-A section type creates the content of its sections. `create` receives the
+A section type creates the content of its sections. Its id is unique across
+plugins, and `tabs` and `sections` are reserved: they name the containers of the
+[layout](../workbench/description.md#the-layout). `create` receives the
 section's id and a context whose `remove()` removes the section. The content has
 three functions:
 

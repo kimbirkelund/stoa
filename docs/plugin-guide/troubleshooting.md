@@ -105,7 +105,9 @@ likely cause.
 A section type's id must differ from those of all plugins, the built-in ones
 included. The renderer half of the later plugin is refused as a whole, with all
 its section types (RPL-50). Built-in plugins use `placeholder` and `terminal`.
-Begin yours with your plugin's id to stay clear of others.
+The ids `tabs` and `sections` are reserved for the app itself, and a renderer
+half that uses one is refused in the same way (RPL-57). Begin yours with your
+plugin's id to stay clear of others.
 
 ## The 10 second limit
 

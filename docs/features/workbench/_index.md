@@ -10,8 +10,8 @@ added and removed, and each section has a type that provides its content: a
 [terminal](../terminal/_index.md) or a placeholder. The tabs are placeholders
 and do not satisfy the [Projects](../projects/_index.md) requirements.
 
-- [Description](description.md) — the composition, what it holds, and the
-  section types.
+- [Description](description.md) — the layout tree, its nodes and operations, who
+  owns it, and the section types.
 - [Requirements](requirements.md) — behavioral requirements (`RWB-*`) and open
   seeds.
 - [Acceptance](acceptance/_index.md) — which test tier owns each requirement.

@@ -110,6 +110,15 @@ that it refused and one that changed nothing. Each time it sends
 the operation would stay pending in the window and be applied again on top of
 later layouts.
 
+Sequence numbers count the operations of one page, from 1. The preload gives
+them, because it lives exactly as long as the page: `apply` returns the number
+it sent. The main process resets its number for a window to 0 on `did-navigate`,
+so that a reloaded page's new operations are not acknowledged too early.
+
+A window subscribes to `layout:changed` before it asks for `layout:get`, and
+ignores the answer once a change has come, which is at least as new. So it
+misses no change in between.
+
 An operation that needs a new id is not predicted, because only the main process
 gives out ids. Its result shows with the next `layout:changed`, as does a change
 that did not come from the window.

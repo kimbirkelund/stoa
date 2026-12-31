@@ -32,6 +32,8 @@ export type ShellWorld = {
   sessionPid?: number
   /** Why a terminal session was not started. */
   rejection?: string
+  /** The pressed state of a pin toggle right after its click, before the main process could answer. */
+  pinnedAtOnce?: string | null
 }
 
 /** Launches the app; it is ended when the scenario ends. */

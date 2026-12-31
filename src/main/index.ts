@@ -1,13 +1,14 @@
 import { app, BrowserWindow, ipcMain, protocol, type WebContents } from 'electron'
 import { readdir, readFile, realpath } from 'fs/promises'
 import { join } from 'path'
-import { WORKSPACE_CHANNELS } from '../shared/api'
+import { LAYOUT_CHANNELS, WORKSPACE_CHANNELS } from '../shared/api'
 import type { ClientId } from '@stoa/plugin-api/shared'
 import { PLUGIN_CHANNELS, parsePluginCall, toReply } from '../shared/pluginIpc'
 import { PLUGIN_SCHEME } from '../shared/pluginUrl'
 import { configDir } from './workspaces'
 import { pluginDirsFromArgv, workspaceNameFromArgv } from './cli'
 import { endpointAddress, resolveConfigDir } from './endpoint'
+import { LayoutStore } from './layout'
 import { servePluginFile } from './pluginFiles'
 import {
   activateMainHalves,
@@ -46,6 +47,21 @@ ipcMain.handle(WORKSPACE_CHANNELS.initial, () => workspaceHolder.current())
 ipcMain.handle(WORKSPACE_CHANNELS.list, () => workspaceHolder.list())
 ipcMain.handle(WORKSPACE_CHANNELS.create, (_event, name: string) => workspaceHolder.create(name))
 ipcMain.handle(WORKSPACE_CHANNELS.open, (_event, name: string) => workspaceHolder.open(name))
+
+// Layout IPC (RWB-22, RWB-27, RWB-28).
+const layout = new LayoutStore()
+ipcMain.handle(LAYOUT_CHANNELS.get, () => layout.get())
+ipcMain.on(LAYOUT_CHANNELS.apply, (event, envelope: unknown, seq: unknown) =>
+  layout.apply(event.sender.id, envelope, seq)
+)
+
+function addLayoutWindow(contents: WebContents): void {
+  const { id } = contents
+  layout.addWindow(id, (state, seq) => contents.send(LAYOUT_CHANNELS.changed, state, seq))
+  // Also on a reload, and before the new page can send anything (RWB-29).
+  contents.on('did-navigate', () => layout.pageLoaded(id))
+  contents.once('destroyed', () => layout.removeWindow(id))
+}
 
 // Plugin IPC (RPL-11..18). Every window is a client of the plugins from its
 // creation until its web contents are destroyed, whether or not it uses them.
@@ -139,6 +155,7 @@ function createWindow(): BrowserWindow {
   })
 
   addPluginClient(mainWindow.webContents)
+  addLayoutWindow(mainWindow.webContents)
 
   // The page kept its window open, which cancels a quit.
   mainWindow.webContents.on('will-prevent-unload', () => {

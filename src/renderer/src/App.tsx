@@ -84,7 +84,13 @@ export default function App(): JSX.Element {
       }}
     >
       {open ? (
-        sectionTypes && <WorkspaceView workspace={open} sectionTypes={sectionTypes} />
+        sectionTypes && (
+          <WorkspaceView
+            workspace={open}
+            layoutSource={window.stoa.layout}
+            sectionTypes={sectionTypes}
+          />
+        )
       ) : (
         <WorkspaceLauncher
           workspaces={workspaces}

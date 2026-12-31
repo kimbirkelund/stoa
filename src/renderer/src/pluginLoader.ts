@@ -1,5 +1,6 @@
 import type { RendererPlugin, SectionType } from '@stoa/plugin-api/renderer'
 import type { PluginManifest } from '@stoa/plugin-api/shared'
+import { isContainerType } from '../../shared/layout'
 import type { PluginBridge } from '../../shared/pluginIpc'
 import { withinLoadTimeout } from '../../shared/pluginTimeout'
 import { pluginFileUrl } from '../../shared/pluginUrl'
@@ -33,6 +34,7 @@ export async function loadPlugins(bridge: PluginBridge, page: PluginPage): Promi
   for (const { id, half, stylesheet } of loading) {
     try {
       const contributed = activate(id, await half, bridge)
+      refuseReservedIds(contributed)
       refuseTakenIds([...sectionTypes, ...contributed])
       sectionTypes.push(...contributed)
     } catch (error) {
@@ -87,6 +89,12 @@ function isSectionType(value: unknown): value is SectionType {
     Number.isFinite(defaultWidth) &&
     typeof create === 'function'
   )
+}
+
+/** Throws when a section type has the id of a container of the layout (RPL-57). */
+function refuseReservedIds(sectionTypes: readonly SectionType[]): void {
+  const reserved = sectionTypes.find(({ id }) => isContainerType(id))
+  if (reserved) throw new Error(`The section type id "${reserved.id}" is reserved.`)
 }
 
 /** Throws when two of the section types have the same id, which is how the workbench finds them. */

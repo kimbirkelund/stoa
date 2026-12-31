@@ -190,6 +190,16 @@ describe('loadPlugins', () => {
       'contributes a section type id twice',
       half('bad', () => ({ sectionTypes: [sectionType('x'), sectionType('x')] })),
       '"x"'
+    ],
+    [
+      'contributes a section type with the reserved id tabs (RPL-57)',
+      contributing({ id: 'tabs' }),
+      '"tabs" is reserved'
+    ],
+    [
+      'contributes a section type with the reserved id sections (RPL-57)',
+      contributing({ id: 'sections' }),
+      '"sections" is reserved'
     ]
   ])(
     'skips and logs a plugin whose renderer half %s, and its styles (RPL-45)',

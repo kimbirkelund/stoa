@@ -90,6 +90,9 @@ const LAYOUT_TYPES: ReadonlyMap<string, LayoutTypeDef> = new Map(
   [tabsType, sectionsType].map((def): [string, LayoutTypeDef] => [def.type, def])
 )
 
+/** Whether nodes of the type are containers. No section type can have its id (RPL-57). */
+export const isContainerType = (type: string): boolean => LAYOUT_TYPES.has(type)
+
 const childrenOf = (node: LayoutNode): readonly LayoutNode[] =>
   LAYOUT_TYPES.get(node.type)?.children(node) ?? []
 

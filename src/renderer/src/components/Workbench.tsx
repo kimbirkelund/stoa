@@ -1,7 +1,6 @@
 import {
   useEffect,
   useLayoutEffect,
-  useReducer,
   useRef,
   useState,
   useSyncExternalStore,
@@ -9,18 +8,26 @@ import {
   type ReactNode
 } from 'react'
 import './Workbench.css'
-import type { OuterTab } from '../../../shared/tabs'
-import { initialWorkbench, reduce, removedSectionIds } from '../../../shared/workbench'
+import type { LayoutApi } from '../../../shared/api'
+import { findNode, removedSectionIds, type LayoutState } from '../../../shared/layout'
+import type { SectionsNode } from '../../../shared/layoutTypes/sections'
+import type { Level, OuterTab } from '../../../shared/tabs'
 import type { SectionContent, SectionType } from '@stoa/plugin-api/renderer'
+import { keepAddFocus, shownLayout, type AddFocus } from '../layout/shownLayout'
+import { useLayout } from '../layout/useLayout'
 import { SectionContents } from '../sections/sectionTypes'
 import { SectionDeck, type DeckSection } from './SectionDeck'
 import { TabControl } from './TabControl'
 
-/** The id of the add section, which is not one of the inner tab's sections (RWB-8). */
-const ADD_SECTION_ID = 'add'
+/** The id of the add section, which is not in the layout (RWB-8); no node can have it. */
+const ADD_SECTION_ID = '+add'
 const ADD_SECTION_WIDTH = 160
+/** For a section without a width whose type is not available. */
+const UNKNOWN_TYPE_WIDTH = 320
 
 export type WorkbenchProps = {
+  /** The owner of the layout (RWB-22). */
+  layoutSource: LayoutApi
   /** The available section types, in the order of their "Add" buttons (RWB-14). */
   sectionTypes: readonly SectionType[]
 }
@@ -60,27 +67,36 @@ function ContentHost({ sectionId, content, contents }: ContentHostProps): JSX.El
   return <div ref={container} className="workbench__content" />
 }
 
-// The body of an open workspace (RWB-1): the tab control with the selected inner tab's section deck
-// in its panel. The rules live in shared/workbench.ts; this component only maps state to props and
-// callbacks to actions, and keeps the sections' content, which comes from their types.
-export function Workbench({ sectionTypes }: WorkbenchProps): JSX.Element {
-  const [state, dispatch] = useReducer(reduce, undefined, initialWorkbench)
-  const outer = state.outer.find((o) => o.id === state.selectedOuterId)
-  const inner = outer?.inner.find((i) => i.id === outer.selectedInnerId)
+// The body of an open workspace (RWB-1): the tab control with the shown `sections` node's deck in its
+// panel. The rules live in shared/layout.ts and its layout types; this component only maps the layout to
+// props and callbacks to operations. It keeps what is not in the layout: the sections' content, which
+// comes from their types, and which add sections have focus.
+export function Workbench({ layoutSource, sectionTypes }: WorkbenchProps): JSX.Element {
+  const { layout, mirror } = useLayout(layoutSource)
+  const shown = layout && shownLayout(layout)
+  const inner = shown?.inner
+  const deck = shown?.deck
+
+  // RWB-31: forgotten for good once the layout's own focused section changes.
+  const [addFocus, setAddFocus] = useState<AddFocus>(() => new Map())
+  const keptAddFocus = layout ? keepAddFocus(addFocus, layout) : addFocus
+  if (keptAddFocus !== addFocus) setAddFocus(keptAddFocus)
 
   // RWB-18: content goes with its section, and all of it with the workbench.
   const [contents] = useState(() => new SectionContents())
-  const previous = useRef(state)
+  const previous = useRef<LayoutState | null>(null)
   useEffect(() => {
-    for (const id of removedSectionIds(previous.current, state)) contents.dispose(id)
-    previous.current = state
-  }, [contents, state])
+    if (previous.current && layout) {
+      for (const id of removedSectionIds(previous.current, layout)) contents.dispose(id)
+    }
+    previous.current = layout
+  }, [contents, layout])
   useEffect(() => () => contents.disposeAll(), [contents])
 
   // RWB-12: the shown tab takes focus, whatever had it before. The deck itself only moves focus that it
-  // already has (RSD-29), and it is a new one for each inner tab. Its tab stop is its focused section.
+  // already has (RSD-29), and it is a new one for each `sections` node. Its tab stop is its focused section.
   const root = useRef<HTMLDivElement>(null)
-  const shownId = inner?.id ?? null
+  const shownId = shown ? (deck?.id ?? null) : undefined
   useLayoutEffect(() => {
     const target =
       root.current?.querySelector<HTMLElement>('[data-normal-mode][tabindex="0"]') ??
@@ -88,92 +104,124 @@ export function Workbench({ sectionTypes }: WorkbenchProps): JSX.Element {
     target?.focus({ preventScroll: true })
   }, [shownId])
 
-  const tabs: OuterTab[] = state.outer.map((o) => ({
-    id: o.id,
-    label: o.label,
+  if (!shown) {
+    return (
+      <div ref={root} className="workbench" data-testid="workbench">
+        {layout && <p className="workbench__hint">This layout is not supported.</p>}
+      </div>
+    )
+  }
+
+  const { outer } = shown
+  const tabs: OuterTab[] = outer.tabs.map((o) => ({
+    id: o.node.id,
+    label: o.title,
     closable: true,
-    tabs: o.inner.map((i) => ({ id: i.id, label: i.label, closable: true }))
+    tabs: o.node.tabs.map((i) => ({ id: i.node.id, label: i.title, closable: true }))
   }))
 
-  const sections: DeckSection[] = inner
-    ? [
-        ...inner.sections.map(({ type: typeId, ...section }) => {
-          const type = sectionTypes.find((t) => t.id === typeId)
-          const onRemove = (): void => dispatch({ type: 'removeSection', id: section.id })
-          return {
-            ...section,
-            minWidth: type?.minWidth,
-            content: type ? (
-              <SectionBody
-                sectionId={section.id}
-                type={type}
-                contents={contents}
-                onRemove={onRemove}
-              />
-            ) : (
-              <div className="workbench__placeholder">
-                <p>Unknown section type: {typeId}</p>
-                <button type="button" className="workbench__button" onClick={onRemove}>
-                  Remove section
-                </button>
-              </div>
-            )
-          }
-        }),
-        {
-          id: ADD_SECTION_ID,
-          title: 'Add',
-          width: ADD_SECTION_WIDTH,
-          minWidth: ADD_SECTION_WIDTH,
-          maxWidth: ADD_SECTION_WIDTH,
-          content: (
-            <div className="workbench__placeholder workbench__add">
-              {sectionTypes.map((type) => (
-                <button
-                  key={type.id}
-                  type="button"
-                  className="workbench__button"
-                  onClick={() =>
-                    dispatch({
-                      type: 'addSection',
-                      sectionType: type.id,
-                      width: type.defaultWidth
-                    })
-                  }
-                >
-                  Add {type.label}
-                </button>
-              ))}
-            </div>
-          )
-        }
-      ]
-    : []
+  // Without a second row there is nothing to act on (RWB-2).
+  const onRow = (level: Level, op: string, args: Record<string, unknown>): void => {
+    const row = level === 'outer' ? outer : inner
+    if (row) mirror.apply({ node: row.id, op, args })
+  }
+
+  const onFocusChange = (deckId: string, id: string): void => {
+    if (id !== ADD_SECTION_ID) {
+      setAddFocus((current) => {
+        if (!current.has(deckId)) return current
+        const left = new Map(current)
+        left.delete(deckId)
+        return left
+      })
+      mirror.apply({ node: deckId, op: 'focus', args: { child: id } })
+      return
+    }
+    // The mirror can be ahead of what is rendered.
+    const latest = mirror.getState()
+    const node = latest && (findNode(latest, deckId) as SectionsNode | undefined)
+    if (node) setAddFocus((current) => new Map(current).set(deckId, node.focusedId))
+  }
+
+  // The add section is not in the layout, so its pin toggle and resize handle do nothing.
+  const onSection = (deckId: string, op: string, id: string, args = {}): void => {
+    if (id !== ADD_SECTION_ID) mirror.apply({ node: deckId, op, args: { child: id, ...args } })
+  }
+
+  const deckSections = ({ id: deckId, sections }: SectionsNode): DeckSection[] => [
+    ...sections.map(({ title, width, pinned, node }): DeckSection => {
+      const type = sectionTypes.find((t) => t.id === node.type)
+      const onRemove = (): void => onSection(deckId, 'remove', node.id)
+      return {
+        id: node.id,
+        title,
+        pinned,
+        width: width ?? type?.defaultWidth ?? UNKNOWN_TYPE_WIDTH,
+        minWidth: type?.minWidth,
+        content: type ? (
+          <SectionBody sectionId={node.id} type={type} contents={contents} onRemove={onRemove} />
+        ) : (
+          <div className="workbench__placeholder">
+            <p>Unknown section type: {node.type}</p>
+            <button type="button" className="workbench__button" onClick={onRemove}>
+              Remove section
+            </button>
+          </div>
+        )
+      }
+    }),
+    {
+      id: ADD_SECTION_ID,
+      title: 'Add',
+      width: ADD_SECTION_WIDTH,
+      minWidth: ADD_SECTION_WIDTH,
+      maxWidth: ADD_SECTION_WIDTH,
+      content: (
+        <div className="workbench__placeholder workbench__add">
+          {sectionTypes.map((type) => (
+            <button
+              key={type.id}
+              type="button"
+              className="workbench__button"
+              onClick={() =>
+                mirror.apply({
+                  node: deckId,
+                  op: 'add',
+                  args: { type: type.id, width: type.defaultWidth }
+                })
+              }
+            >
+              Add {type.label}
+            </button>
+          ))}
+        </div>
+      )
+    }
+  ]
 
   return (
     <div ref={root} className="workbench" data-testid="workbench">
       <TabControl
         className="workbench__tabs"
         tabs={tabs}
-        selectedOuterId={state.selectedOuterId}
-        selectedInnerId={outer?.selectedInnerId ?? null}
+        selectedOuterId={outer.selectedId}
+        selectedInnerId={inner?.selectedId ?? null}
         outerLabel="Projects"
         innerLabel="Tabs"
-        onSelect={(level, id) => dispatch({ type: 'select', level, id })}
-        onClose={(level, id) => dispatch({ type: 'close', level, id })}
-        onAdd={(level) => dispatch({ type: 'add', level })}
-        onReorder={(level, id, toIndex) => dispatch({ type: 'reorder', level, id, toIndex })}
+        onSelect={(level, id) => onRow(level, 'select', { child: id })}
+        onClose={(level, id) => onRow(level, 'close', { child: id })}
+        onAdd={(level) => onRow(level, 'add', {})}
+        onReorder={(level, id, toIndex) => onRow(level, 'move', { child: id, index: toIndex })}
       >
-        {inner ? (
-          // Pin and resize reports for the add section find no section in the state: no effect.
+        {deck ? (
           <SectionDeck
-            key={inner.id}
+            key={deck.id}
             label="Sections"
-            sections={sections}
-            focusedId={inner.focusedSectionId ?? undefined}
-            onFocusChange={(id) => dispatch({ type: 'focusSection', id })}
-            onPinChange={(id, pinned) => dispatch({ type: 'pinSection', id, pinned })}
-            onResize={(id, width) => dispatch({ type: 'resizeSection', id, width })}
+            sections={deckSections(deck)}
+            focusedId={keptAddFocus.has(deck.id) ? ADD_SECTION_ID : (deck.focusedId ?? undefined)}
+            onFocusChange={(id) => onFocusChange(deck.id, id)}
+            onPinChange={(id, pinned) => onSection(deck.id, 'pin', id, { pinned })}
+            onResize={(id, width) => onSection(deck.id, 'resize', id, { width })}
           />
         ) : (
           <p className="workbench__hint">No tab selected. Add one with a “+” button above.</p>

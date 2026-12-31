@@ -3,7 +3,17 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, waitFor, within, type UserEventObject } from 'storybook/test'
 import { reactContent } from '@stoa/plugin-api/react'
 import type { SectionType } from '@stoa/plugin-api/renderer'
-import { Workbench } from './Workbench'
+import type { LayoutApi } from '../../../shared/api'
+import {
+  apply,
+  findNode,
+  initialLayout,
+  ownerContext,
+  type Envelope,
+  type LayoutNode,
+  type LayoutState
+} from '../../../shared/layout'
+import { Workbench, type WorkbenchProps } from './Workbench'
 
 // Stands in for the type of the initial sections (RWB-11), which a plugin contributes.
 const placeholderType: SectionType = {
@@ -21,12 +31,73 @@ const placeholderType: SectionType = {
     ))
 }
 
+/**
+ * An owner of a layout in memory, which carries out and reports an operation before `apply` returns, or
+ * only when released if it holds them, as the main process answers later.
+ * As from the main process, every state is a fresh copy.
+ */
+function memorySource() {
+  let state = initialLayout()
+  let seq = 0
+  let handled = 0
+  /** The operations not carried out yet, oldest first; null when none are held. */
+  let held: (() => void)[] | null = null
+  const listeners = new Set<Parameters<LayoutApi['subscribe']>[0]>()
+  const handle = (envelope: Envelope): void => {
+    const result = apply(state, envelope, ownerContext)
+    if (result.ok) state = result.state
+    for (const listener of [...listeners]) listener(structuredClone(state), handled)
+  }
+  const source: LayoutApi = {
+    get: () => Promise.resolve(structuredClone(state)),
+    apply: (envelope) => {
+      const own = ++seq
+      const carryOut = (): void => {
+        handled = own
+        handle(envelope)
+      }
+      if (held) held.push(carryOut)
+      else carryOut()
+      return own
+    },
+    subscribe: (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    }
+  }
+  return {
+    source,
+    /** An operation that does not come from the workbench. */
+    fromOutside: (node: string, op: string, args: Record<string, unknown>) =>
+      handle({ node, op, args }),
+    node: (id: string): LayoutNode | undefined => findNode(state, id),
+    /** From now on, operations from the workbench wait for `release`. */
+    hold: (): void => {
+      held = []
+    },
+    heldCount: (): number => held?.length ?? 0,
+    /** Carries out and acknowledges the oldest held operation, and waits until that is rendered. */
+    release: async (): Promise<void> => {
+      held?.shift()?.()
+      await new Promise(requestAnimationFrame)
+    },
+    reset: (to: LayoutState = initialLayout()): void => {
+      state = to
+      handled = seq
+      held = null
+    }
+  }
+}
+
+const owner = memorySource()
+
 type Canvas = Parameters<NonNullable<Story['play']>>[0]['canvas']
 
 const meta = {
   title: 'Controls/Workbench',
   component: Workbench,
-  args: { sectionTypes: [placeholderType] },
+  args: { layoutSource: owner.source, sectionTypes: [placeholderType] },
+  beforeEach: () => owner.reset(),
   parameters: {
     a11y: {
       test: 'error',
@@ -139,8 +210,8 @@ export const RemovesSections: Story = {
   }
 }
 
-// RWB-7 — pinned state, width and focused section are kept per inner tab across a tab switch. The
-// add section has no state, so its pin toggle does nothing.
+// RWB-7 — pinned state, width and focused section are kept per tab of the second row across a tab
+// switch. The add section has no state, so its pin toggle does nothing.
 export const KeepsSectionState: Story = {
   play: async ({ canvas, userEvent }) => {
     const button = (name: string): HTMLElement => canvas.getByRole('button', { name })
@@ -190,7 +261,7 @@ export const ClosesTabs: Story = {
   }
 }
 
-// RWB-4 — without an inner tab the panel shows the hint, and the add buttons still work.
+// RWB-4 — without a tab of the second row the panel shows the hint, and the add buttons still work.
 export const ClosesAllTabs: Story = {
   play: async ({ canvas, userEvent }) => {
     await click(userEvent, canvas, 'button', 'Close Tab 2')
@@ -199,6 +270,10 @@ export const ClosesAllTabs: Story = {
     await click(userEvent, canvas, 'button', 'Close Project 1')
     await waitFor(() => expect(canvas.queryAllByRole('tab')).toEqual([]))
     await expect(canvas.getByText(/No tab selected/)).toBeVisible()
+    // RWB-2 — there is no second row to add to.
+    await click(userEvent, canvas, 'button', 'Add tab to Tabs')
+    await expect(canvas.queryAllByRole('tab')).toEqual([])
+    await expect(owner.node('tabs-0')).toHaveProperty('tabs', [])
     await click(userEvent, canvas, 'button', 'Add tab to Projects')
     await waitFor(() => expect(sectionTitles(canvas)).toEqual(['Add']))
   }
@@ -220,8 +295,9 @@ export const ReordersTabs: Story = {
   }
 }
 
-// RWB-5, RWB-7 — each inner tab has its own sections, and each outer tab comes back to its inner tab.
-export const SectionsPerInnerTab: Story = {
+// RWB-5, RWB-7 — each tab of the second row has its own sections, and each tab of the first row comes
+// back to its tab of the second row.
+export const SectionsPerSecondRowTab: Story = {
   play: async ({ canvas, userEvent }) => {
     await click(userEvent, canvas, 'button', 'Add tab to Tabs')
     await click(userEvent, canvas, 'button', 'Add placeholder')
@@ -263,7 +339,7 @@ export const OwnsFocus: Story = {
     await expectRegionFocused('Add')
     await click(userEvent, canvas, 'button', 'Close Project 6')
     await expectRegionFocused('Section 4')
-    // Without an inner tab the panel takes it.
+    // Without a tab of the second row the panel takes it.
     await click(userEvent, canvas, 'button', 'Close Tab 2')
     await expectRegionFocused('Add')
     await click(userEvent, canvas, 'button', 'Close Tab 5')
@@ -285,7 +361,7 @@ const removeInitialSections = async (userEvent: UserEventObject, canvas: Canvas)
  */
 function recordingType(id = 'recording') {
   const created: string[] = []
-  /** Every call on every content, as `attach section-5 content 1`. */
+  /** Every call on every content, as `attach recording-5 content 1`. */
   const calls: string[] = []
   const containers = new Map<string, HTMLElement>()
   const disposed: string[] = []
@@ -346,17 +422,17 @@ export const OffersEachType: Story = {
     const labels = add.getAllByRole('button', { name: /^Add / }).map((b) => b.textContent)
     await expect(labels).toEqual(['Add placeholder', 'Add recording'])
     await click(userEvent, canvas, 'button', 'Add recording')
-    await waitFor(() => expect(canvas.getByText('section-5 content 1')).toBeVisible())
+    await waitFor(() => expect(canvas.getByText('recording-5 content 1')).toBeVisible())
     const handle = canvas.getByRole('separator', { name: 'Resize Section 5' })
     await expect(handle).toHaveAttribute('aria-valuenow', '300')
     await expect(handle).toHaveAttribute('aria-valuemin', '240')
     await click(userEvent, canvas, 'button', 'Add recording')
-    await waitFor(() => expect(canvas.getByText('section-6 content 2')).toBeVisible())
-    await expect(canvas.getByText('section-5 content 1')).toBeInTheDocument()
+    await waitFor(() => expect(canvas.getByText('recording-6 content 2')).toBeVisible())
+    await expect(canvas.getByText('recording-5 content 1')).toBeInTheDocument()
     // RPL-7: each has an element of its own.
     await expect(new Set(offered.containers.values()).size).toBe(2)
     // Content can fill its section.
-    const container = offered.containers.get('section-5 content 1')
+    const container = offered.containers.get('recording-5 content 1')
     const available = container?.closest('.section-deck__content')?.getBoundingClientRect().height
     await expect(available).toBeGreaterThan(200)
     await expect(container?.getBoundingClientRect().height).toBeCloseTo(available ?? 0)
@@ -372,21 +448,21 @@ export const KeepsContent: Story = {
   play: async ({ canvas, userEvent }) => {
     await removeInitialSections(userEvent, canvas)
     await click(userEvent, canvas, 'button', 'Add recording')
-    await waitFor(() => expect(canvas.getByText('section-5 content 1')).toBeVisible())
-    const input = canvas.getByRole('textbox', { name: 'Input of section-5 content 1' })
+    await waitFor(() => expect(canvas.getByText('recording-5 content 1')).toBeVisible())
+    const input = canvas.getByRole('textbox', { name: 'Input of recording-5 content 1' })
     await userEvent.type(input, 'before')
     await click(userEvent, canvas, 'button', 'Add tab to Tabs')
-    await waitFor(() => expect(canvas.queryByText('section-5 content 1')).toBeNull())
+    await waitFor(() => expect(canvas.queryByText('recording-5 content 1')).toBeNull())
     await click(userEvent, canvas, 'tab', 'Tab 2')
-    await waitFor(() => expect(canvas.getByText('section-5 content 1')).toBeVisible())
+    await waitFor(() => expect(canvas.getByText('recording-5 content 1')).toBeVisible())
     await expect(canvas.getByRole('textbox')).toBe(input)
     await expect(input).toHaveValue('before')
-    await expect(kept.created).toEqual(['section-5 content 1'])
+    await expect(kept.created).toEqual(['recording-5 content 1'])
     await expect(kept.disposed).toEqual([])
     await expect(kept.calls).toEqual([
-      'attach section-5 content 1',
-      'detach section-5 content 1',
-      'attach section-5 content 1'
+      'attach recording-5 content 1',
+      'detach recording-5 content 1',
+      'attach recording-5 content 1'
     ])
   }
 }
@@ -403,14 +479,14 @@ export const DisposesRemovedSection: Story = {
     await click(userEvent, canvas, 'button', 'Add recording')
     await waitFor(() => expect(removed.created).toHaveLength(2))
     await removeSection(userEvent, canvas, 'Section 5')
-    await waitFor(() => expect(removed.disposed).toEqual(['section-5 content 1']))
-    await expect(canvas.getByText('section-6 content 2')).toBeInTheDocument()
+    await waitFor(() => expect(removed.disposed).toEqual(['recording-5 content 1']))
+    await expect(canvas.getByText('recording-6 content 2')).toBeInTheDocument()
     await expect(removed.created).toHaveLength(2)
     await expect(removed.calls).toEqual([
-      'attach section-5 content 1',
-      'attach section-6 content 2',
-      'detach section-5 content 1',
-      'dispose section-5 content 1'
+      'attach recording-5 content 1',
+      'attach recording-6 content 2',
+      'detach recording-5 content 1',
+      'dispose recording-5 content 1'
     ])
   }
 }
@@ -428,10 +504,10 @@ export const DisposesClosedTab: Story = {
     await click(userEvent, canvas, 'button', 'Add recording')
     await waitFor(() => expect(closed.created).toHaveLength(2))
     await click(userEvent, canvas, 'button', 'Close Tab 2')
-    await waitFor(() => expect(closed.disposed).toEqual(['section-5 content 1']))
+    await waitFor(() => expect(closed.disposed).toEqual(['recording-5 content 1']))
     await click(userEvent, canvas, 'button', 'Close Project 1')
     await waitFor(() =>
-      expect(closed.disposed).toEqual(['section-5 content 1', 'section-7 content 2'])
+      expect(closed.disposed).toEqual(['recording-5 content 1', 'recording-7 content 2'])
     )
     await expect(closed.created).toHaveLength(2)
   }
@@ -453,8 +529,8 @@ export const CreatesNothingUnseen: Story = {
     await waitFor(() => expect(selectedTab(canvas, 'Tabs')).toBe('Tab 2'))
     await expect(unopened.created).toEqual([])
     await click(userEvent, canvas, 'tab', 'Tab 5')
-    await waitFor(() => expect(canvas.getByText('section-6 content 1')).toBeVisible())
-    await expect(unopened.created).toEqual(['section-6 content 1'])
+    await waitFor(() => expect(canvas.getByText('recording-6 content 1')).toBeVisible())
+    await expect(unopened.created).toEqual(['recording-6 content 1'])
   }
 }
 
@@ -482,11 +558,11 @@ export const FailsToCreate: Story = {
     await waitFor(() => expect(canvas.queryByRole('alert')).toBeNull())
     await click(userEvent, canvas, 'tab', 'Tab 2')
     await expect(await canvas.findByRole('alert')).toBeInTheDocument()
-    await expect(canvas.getByText('section-5 content 1')).toBeInTheDocument()
+    await expect(canvas.getByText('recording-5 content 1')).toBeInTheDocument()
 
     await removeSection(userEvent, canvas, 'Section 6')
     await waitFor(() => expect(sectionTitles(canvas)).toEqual(['Section 5', 'Add']))
-    await expect(canvas.getByText('section-5 content 1')).toBeVisible()
+    await expect(canvas.getByText('recording-5 content 1')).toBeVisible()
     await expect(working.disposed).toEqual([])
   }
 }
@@ -501,20 +577,20 @@ export const UnknownType: Story = {
     const unknown = within(canvas.getByRole('region', { name: 'Section 3' }))
     await expect(unknown.getByText('Unknown section type: placeholder')).toBeVisible()
     await click(userEvent, canvas, 'button', 'Add recording')
-    await waitFor(() => expect(canvas.getByText('section-5 content 1')).toBeVisible())
+    await waitFor(() => expect(canvas.getByText('recording-5 content 1')).toBeVisible())
     await removeSection(userEvent, canvas, 'Section 3')
     await waitFor(() => expect(sectionTitles(canvas)).toEqual(['Section 4', 'Section 5', 'Add']))
   }
 }
 
-function Unmountable({ sectionTypes }: { sectionTypes: readonly SectionType[] }): JSX.Element {
+function Unmountable(props: WorkbenchProps): JSX.Element {
   const [shown, setShown] = useState(true)
   return (
     <StrictMode>
       <button type="button" onClick={() => setShown(false)}>
         Unmount
       </button>
-      {shown && <Workbench sectionTypes={sectionTypes} />}
+      {shown && <Workbench {...props} />}
     </StrictMode>
   )
 }
@@ -526,11 +602,11 @@ const strict = recordingType('placeholder')
 export const StrictModeAndUnmount: Story = {
   args: { sectionTypes: [strict.type] },
   beforeEach: strict.reset,
-  render: ({ sectionTypes }) => <Unmountable sectionTypes={sectionTypes} />,
+  render: (args) => <Unmountable {...args} />,
   play: async ({ canvas, userEvent }) => {
     const living = (): string[] => strict.created.filter((c) => !strict.disposed.includes(c))
     const shown = (): (string | null)[] =>
-      canvas.queryAllByText(/^section-\d+ content \d+$/).map((p) => p.textContent)
+      canvas.queryAllByText(/^placeholder-\d+ content \d+$/).map((p) => p.textContent)
     await waitFor(() => expect(shown()).toHaveLength(2))
     await expect(living()).toEqual(shown())
     const before = strict.created.length
@@ -566,7 +642,7 @@ export const ContentTakesKeys: Story = {
     await click(userEvent, canvas, 'button', 'Add tab to Tabs')
     await click(userEvent, canvas, 'tab', 'Tab 9')
     await click(userEvent, canvas, 'button', 'Add recording')
-    const input = await canvas.findByRole('textbox', { name: 'Input of section-11 content 1' })
+    const input = await canvas.findByRole('textbox', { name: 'Input of recording-11 content 1' })
     const shown = () => ({
       projects: tabNames(canvas, 'Projects'),
       project: selectedTab(canvas, 'Projects'),
@@ -613,5 +689,144 @@ export const ContentTakesKeys: Story = {
     } finally {
       document.removeEventListener('keydown', note)
     }
+  }
+}
+
+// RWB-28 — a change from elsewhere shows, and leaves alone the focus and the content that it does not
+// concern. A section added without a width has its type's default width.
+const outside = recordingType()
+export const ChangesFromOutside: Story = {
+  args: { sectionTypes: [placeholderType, outside.type] },
+  beforeEach: outside.reset,
+  play: async ({ canvas, userEvent }) => {
+    await click(userEvent, canvas, 'button', 'Add recording')
+    const input = await canvas.findByRole('textbox', { name: 'Input of recording-5 content 1' })
+    await userEvent.click(input)
+    await expect(input).toHaveFocus()
+
+    owner.fromOutside('tabs-1', 'rename', { child: 'sections-2', title: 'Renamed' })
+    owner.fromOutside('sections-2', 'resize', { child: 'placeholder-3', width: 200 })
+    owner.fromOutside('sections-2', 'remove', { child: 'placeholder-4' })
+    await waitFor(() => expect(sectionTitles(canvas)).toEqual(['Section 3', 'Section 5', 'Add']))
+    await expect(tabNames(canvas, 'Tabs')).toEqual(['Renamed'])
+    const handle = (name: string): HTMLElement =>
+      canvas.getByRole('separator', { name: `Resize ${name}` })
+    await expect(handle('Section 3')).toHaveAttribute('aria-valuenow', '200')
+    await expect(input).toHaveFocus()
+
+    // The layout's focused section changes, so the focus in the deck follows.
+    owner.fromOutside('sections-2', 'focus', { child: 'placeholder-3' })
+    await waitFor(() => expect(canvas.getByRole('region', { name: 'Section 3' })).toHaveFocus())
+    owner.fromOutside('sections-2', 'add', { type: 'recording' })
+    await waitFor(() => expect(canvas.getByRole('region', { name: 'Section 6' })).toHaveFocus())
+    await expect(handle('Section 6')).toHaveAttribute('aria-valuenow', '300')
+    await expect(outside.calls).toEqual([
+      'attach recording-5 content 1',
+      'attach recording-6 content 2'
+    ])
+
+    owner.fromOutside('sections-2', 'remove', { child: 'recording-5' })
+    await waitFor(() => expect(outside.disposed).toEqual(['recording-5 content 1']))
+  }
+}
+
+// RWB-27 — own operations show before the owner has answered, and its late answers undo none of them. An
+// added section needs an id from the owner, so it shows with the answer.
+export const ShowsOwnOperationsAtOnce: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const region = (name: string): HTMLElement => canvas.getByRole('region', { name })
+    const handle = canvas.getByRole('separator', { name: 'Resize Section 3' })
+    await waitFor(() => expect(region('Section 3')).toHaveFocus())
+    owner.hold()
+
+    await userEvent.keyboard('l')
+    await expect(region('Section 4')).toHaveFocus()
+    await expect(region('Section 4')).toHaveAttribute('tabindex', '0')
+    await userEvent.keyboard('h')
+    await expect(region('Section 3')).toHaveFocus()
+    await expect(region('Section 3')).toHaveAttribute('tabindex', '0')
+    handle.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(handle).toHaveAttribute('aria-valuenow', '336')
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(handle).toHaveAttribute('aria-valuenow', '352')
+
+    await expect(owner.heldCount()).toBe(4)
+    while (owner.heldCount() > 0) {
+      await owner.release()
+      await expect(region('Section 3')).toHaveAttribute('tabindex', '0')
+      await expect(handle).toHaveFocus()
+      await expect(handle).toHaveAttribute('aria-valuenow', '352')
+    }
+
+    await click(userEvent, canvas, 'button', 'Add placeholder')
+    await expect(owner.heldCount()).toBe(1)
+    await expect(sectionTitles(canvas)).toEqual(['Section 3', 'Section 4', 'Add'])
+    await owner.release()
+    await expect(sectionTitles(canvas)).toEqual(['Section 3', 'Section 4', 'Section 5', 'Add'])
+    await expect(region('Section 5')).toHaveFocus()
+  }
+}
+
+// RWB-30 — a layout of another shape gives a message in place of the tab control.
+export const UnsupportedLayout: Story = {
+  beforeEach: () =>
+    owner.reset({ ...initialLayout(), root: { type: 'placeholder', id: 'placeholder-1' } }),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('This layout is not supported.')).toBeVisible()
+    await expect(canvas.queryByTestId('tab-control')).toBeNull()
+  }
+}
+
+// RWB-31 — focus on the add section stays there, also across a tab switch, and is not in the layout. It
+// ends when a section gets focus, also the one that the layout has as focused all along, and when the
+// layout's focused section changes.
+export const FocusesAddSection: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const region = (name: string): HTMLElement => canvas.getByRole('region', { name })
+    const expectFocused = (name: string): Promise<void> =>
+      waitFor(() => expect(region(name)).toHaveFocus())
+    const layoutFocus = (id: string) =>
+      expect(owner.node('sections-2')).toHaveProperty('focusedId', id)
+    const leaveAndReturn = async (): Promise<void> => {
+      await click(userEvent, canvas, 'tab', 'Tab 5')
+      await waitFor(() => expect(sectionTitles(canvas)).toEqual(['Add']))
+      await click(userEvent, canvas, 'tab', 'Tab 2')
+      await waitFor(() => expect(sectionTitles(canvas)).toEqual(['Section 3', 'Section 4', 'Add']))
+    }
+    await click(userEvent, canvas, 'button', 'Add tab to Tabs')
+    await waitFor(() => expect(selectedTab(canvas, 'Tabs')).toBe('Tab 5'))
+    await click(userEvent, canvas, 'tab', 'Tab 2')
+    await expectFocused('Section 3')
+    await userEvent.keyboard('ll')
+    await expectFocused('Add')
+    await layoutFocus('placeholder-4')
+
+    // A change that does not concern the focused section leaves it there.
+    owner.fromOutside('sections-2', 'resize', { child: 'placeholder-3', width: 200 })
+    await waitFor(() =>
+      expect(canvas.getByRole('separator', { name: 'Resize Section 3' })).toHaveAttribute(
+        'aria-valuenow',
+        '200'
+      )
+    )
+    await expectFocused('Add')
+    await leaveAndReturn()
+    await expectFocused('Add')
+    await layoutFocus('placeholder-4')
+
+    await userEvent.click(within(region('Section 4')).getByText('Placeholder content'))
+    await expectFocused('Section 4')
+    await expect(region('Section 4')).toHaveAttribute('tabindex', '0')
+    await leaveAndReturn()
+    await expectFocused('Section 4')
+
+    await userEvent.keyboard('l')
+    await expectFocused('Add')
+    owner.fromOutside('sections-2', 'focus', { child: 'placeholder-3' })
+    await expectFocused('Section 3')
+    // Forgotten for good, also when the layout's focused section is the earlier one again.
+    owner.fromOutside('sections-2', 'focus', { child: 'placeholder-4' })
+    await expectFocused('Section 4')
   }
 }

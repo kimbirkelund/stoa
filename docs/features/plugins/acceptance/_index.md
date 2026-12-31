@@ -65,6 +65,7 @@ builds against the packed package alone and loads (see
 | RPL-54      | Unit           | `platform/src/shared/manifest.test.ts`                                                                                                                                   |
 | RPL-55      | Unit           | `platform/tools/build-plugin.test.mjs`                                                                                                                                   |
 | RPL-56      | Example        | `tests/example/`                                                                                                                                                         |
+| RPL-57      | Unit           | `src/renderer/src/pluginLoader.test.ts`                                                                                                                                  |
 
 ## System tier
 

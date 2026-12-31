@@ -139,7 +139,8 @@ export default plugin
 
 `channel` connects the component to the main half: it calls `greet` with
 `channel.invoke` and listens for `greeted` with `channel.on`. The section type
-has an id of its own, which no other plugin may use (RPL-50).
+has an id of its own, which no other plugin may use (RPL-50) and which is not
+one of the reserved ids `tabs` and `sections` (RPL-57).
 [Section content](section-content.md) explains the section type and what
 `create` returns.
 

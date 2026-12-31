@@ -121,6 +121,9 @@ has happened:
 - No content was disposed, so nothing told the main half to stop what it was
   doing for that content.
 
+The sections themselves are still there after the reload, with the same ids
+(RWB-29). The new page calls `create` for each of them when it is first shown.
+
 If that matters to you, let the renderer half send a message when it is
 activated, and have the main half free what it holds for that client when it
 arrives. What one window sends, messages and calls alike, arrives in the order

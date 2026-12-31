@@ -128,6 +128,10 @@ A rejected plugin never stops the app.
   contributes a section type whose id an earlier plugin has contributed, then
   the host shall treat that renderer half as failed (RPL-45). The host shall
   activate the renderer halves in the order of the loaded manifests.
+- **RPL-57 (unwanted) — Reserved section type id.** If a renderer half
+  contributes a section type with the id `tabs` or `sections`, which name the
+  containers of the [layout](../workbench/description.md#the-layout), then the
+  host shall treat that renderer half as failed (RPL-45).
 
 ## Building
 

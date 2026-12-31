@@ -21,7 +21,8 @@ From
 }
 ```
 
-- `id` must differ from that of every other plugin's section types (RPL-50).
+- `id` must differ from that of every other plugin's section types (RPL-50), and
+  must not be `tabs` or `sections`, which the app reserves (RPL-57).
 - `label` follows "Add" on the button that adds a section (RWB-14).
 - `defaultWidth` is the width of a new section, in px.
 - `minWidth`, which this one leaves out, is the smallest width the user can give

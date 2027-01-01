@@ -14,6 +14,13 @@ See the foundations for [constraints](../../constraints.md) (C-\*),
 - **RSH-1 — Cross-platform startup.** When started on a supported platform
   (macOS, Windows, or Linux), the system shall reach a ready state. _Depends on:
   C-1._
+- **RSH-2 (event) — Launch in the background.** When the system is started with
+  the command-line argument `--background`, the system shall show its window
+  without asking the operating system for focus. This is best effort: the
+  operating system may still give the window focus, on macOS the window also
+  comes to the front of the other windows, and Wayland does not support it. If
+  another process already has the workspace open, its window is still brought to
+  the front (RWS-7).
 
 ## Hosted features
 

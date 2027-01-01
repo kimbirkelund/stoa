@@ -9,6 +9,14 @@ state.
 
 - **Application lifecycle** — launching the app and bringing it to a ready state
   on macOS, Windows, and Linux (RSH-1).
+- **Launching in the background** — started with `--background`, the app shows
+  its window as usual but does not ask for focus, so that starting it does not
+  interrupt what the user is doing (RSH-2). It is best effort: the operating
+  system may still give the window focus. On macOS the window comes to the front
+  of the other windows without focus. Wayland does not support it. The window
+  can still be brought to the front on request, with
+  [`window.focus`](../control-endpoint/_index.md). If another process already
+  has the workspace open, its window is still brought to the front (RWS-7).
 
 ## What the Shell is _not_ responsible for
 

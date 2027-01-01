@@ -29,6 +29,12 @@ imports it and is tested only for surfacing/wiring; the system test proves the
 real effect. Don't re-enumerate unit cases at the component tier, or component
 cases at the system tier.
 
+## System tier — background launch
+
+System tests start the app with `--background` (RSH-2) by default, so that a
+local run takes focus from the developer as little as it can. A scenario tagged
+`@foreground` opts out and starts the app as a user does without the argument.
+
 ## Component tier — motion
 
 A story that asserts on motion driven by animation frames or timers controls the

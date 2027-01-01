@@ -49,7 +49,7 @@ jobs:
       # npm adds the arguments to the end of the build script, which is the build of
       # the built-in plugins: their manifests get the version of the app. In bash,
       # because PowerShell can drop the `--`.
-      - name: Build renderer/main/preload and the built-in plugins
+      - name: Build frontend/backend/preload and the built-in plugins
         shell: bash
         run: npm run build -- --version "${{ steps.version.outputs.version }}"
 

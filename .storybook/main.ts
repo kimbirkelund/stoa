@@ -5,7 +5,7 @@ import type { StorybookConfig } from '@storybook/react-vite'
 // of direct Electron/IPC access so the showcase can render them in isolation.
 const config: StorybookConfig = {
   stories: [
-    '../src/renderer/src/**/*.stories.@(ts|tsx)',
+    '../src/frontend/src/**/*.stories.@(ts|tsx)',
     '../platform/src/**/*.stories.@(ts|tsx)',
     '../plugins/*/src/**/*.stories.@(ts|tsx)'
   ],

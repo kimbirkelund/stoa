@@ -5,8 +5,9 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   main: {
     build: {
+      outDir: 'out/backend',
       rollupOptions: {
-        input: { index: resolve(__dirname, 'src/main/index.ts') }
+        input: { index: resolve(__dirname, 'src/backend/index.ts') }
       }
     }
   },
@@ -18,10 +19,11 @@ export default defineConfig({
     }
   },
   renderer: {
-    root: 'src/renderer',
+    root: 'src/frontend',
     build: {
+      outDir: resolve(__dirname, 'out/frontend'),
       rollupOptions: {
-        input: { index: resolve(__dirname, 'src/renderer/index.html') }
+        input: { index: resolve(__dirname, 'src/frontend/index.html') }
       }
     },
     plugins: [react()]

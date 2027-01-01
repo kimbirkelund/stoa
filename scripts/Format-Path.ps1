@@ -10,7 +10,7 @@
     Exits 0 when there was nothing to do or everything succeeded. Otherwise
     prints the output of the failing tools and exits 1.
 .EXAMPLE
-    ./scripts/Format-Path.ps1 src/main/index.ts docs/testing.md
+    ./scripts/Format-Path.ps1 src/backend/index.ts docs/testing.md
 #>
 [CmdletBinding()]
 param(

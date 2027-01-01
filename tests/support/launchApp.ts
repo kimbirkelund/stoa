@@ -7,19 +7,26 @@ import { isolatedEnv } from './isolatedEnv'
 // app name, so parallel workers would otherwise race on Electron/Chromium's
 // lock and cache files there and the loser fails to spawn (Linux "spawn
 // ETXTBSY", Windows "Process failed to launch!"). A short retry absorbs any
-// residual transient spawn failure.
+// residual transient spawn failure. The app is launched with --background, so that a test run does
+// not take the focus, unless `background` is false.
 export async function launchApp(
   { userDataDir }: { userDataDir: string },
-  args: string[] = []
+  args: string[] = [],
+  { background = true } = {}
 ): Promise<ElectronApplication> {
   const entry = join(process.cwd(), 'out/main/index.js')
   const keepLog = join(process.cwd(), 'tests/support/keep-log.cjs')
+  const recordFocus = join(process.cwd(), 'tests/support/record-focus.cjs')
   const maxAttempts = 3
   let lastError: unknown
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       return await electron.launch({
-        args: ['-r', keepLog, entry, `--user-data-dir=${userDataDir}`, ...args],
+        args: [
+          ...['-r', keepLog, '-r', recordFocus, entry, `--user-data-dir=${userDataDir}`],
+          ...(background ? ['--background'] : []),
+          ...args
+        ],
         env: isolatedEnv(userDataDir)
       })
     } catch (error) {

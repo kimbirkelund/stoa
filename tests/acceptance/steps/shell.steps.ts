@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test'
+import { expect, type ElectronApplication } from '@playwright/test'
 import { Given, When, Then, launchApp } from '../fixtures'
 
 // Step definitions for the Shell acceptance features
@@ -11,6 +11,10 @@ Given('the Stoa application is launched', async ({ shell }) => {
 
 When('the main window opens', async ({ shell }) => {
   shell.window = await shell.app!.firstWindow()
+})
+
+Given('the Stoa application is launched with {string}', async ({ shell }, argument: string) => {
+  shell.app = await launchApp(shell, [argument])
 })
 
 // As the user closes it, so that the app quits by its own path, if it does.
@@ -40,6 +44,18 @@ Then('the main window is visible', async ({ shell }) => {
       )
     )
     .toBe(true)
+})
+
+// Recorded from before the app started, by tests/support/record-focus.cjs.
+const focusAsked = (app: ElectronApplication): Promise<string[] | undefined> =>
+  app.evaluate(() => (globalThis as typeof globalThis & { focusAsked?: string[] }).focusAsked)
+
+Then('the application has asked for focus', async ({ shell }) => {
+  expect(await focusAsked(shell.app!)).toContain('BrowserWindow.show')
+})
+
+Then('the application has not asked for focus', async ({ shell }) => {
+  expect(await focusAsked(shell.app!)).toEqual([])
 })
 
 Then('the shell signals it has reached a ready state', async ({ shell }) => {

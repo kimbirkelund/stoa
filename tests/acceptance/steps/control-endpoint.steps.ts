@@ -106,7 +106,8 @@ When(
       ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
       join(process.cwd(), 'out/main/index.js'),
       `--user-data-dir=${shell.userDataDir}`,
-      `--workspace=${name}`
+      `--workspace=${name}`,
+      '--background'
     ]
     shell.second = spawn(electronPath as unknown as string, args, {
       env: isolatedEnv(shell.userDataDir),

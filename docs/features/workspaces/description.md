@@ -20,8 +20,12 @@ any individual workspace or project contains.
   down one workspace only. Opening a workspace that is already open switches to
   its window and ends the process that asked (RWS-7), but only once the holder
   has confirmed the switch, so that the user is never left without a window
-  (RWS-12). Any window opened in a process that holds a workspace shows that
-  workspace (RWS-11).
+  (RWS-12). The window of a process that holds a workspace shows that workspace
+  (RWS-11).
+- **One window per process** — a process opens at most one window (RWS-15), and
+  closing it quits the process on every platform (RWS-16), also on macOS, where
+  an app usually stays in the Dock: a process without a window would hold its
+  workspace unseen.
 - **Closing** — closing a workspace quits its process (RWS-8).
 - **Name resolution** — a name is checked against the name rule before any file
   is read, and matched to the stored workspaces ignoring casing, an exact match
@@ -52,6 +56,7 @@ opening a workspace, either way
 ├── free ───────────────────> this process holds it (RWS-6)
 └── held by another process ─> focus that window, quit this process (RWS-7)
 all workspaces persist by name in the config dir (RWS-3)
+closing the window quits the process (RWS-16)
 ```
 
 ## Conventions

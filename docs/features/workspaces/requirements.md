@@ -38,14 +38,24 @@ presents is elaborated by the
   the process that was to open the workspace, and shall treat the workspace as
   one that cannot be opened (RWS-4). A holder that does not answer `ping` is
   treated the same (RCE-18).
-- **RWS-11 (state) — Windows show the held workspace.** While a process holds a
-  workspace, every window opened in it shall show that workspace and not the
-  launcher, however it is opened, such as by a click on the app's icon in the
-  macOS Dock.
+- **RWS-11 (state) — The window shows the held workspace.** While a process
+  holds a workspace, its window shall show that workspace and not the launcher.
 - **RWS-13 (unwanted) — Release after a failed open.** If opening a workspace
   fails after its control endpoint was bound, such as when its file is corrupt
   or cannot be read, then the system shall release the endpoint, so that the
   process no longer holds the workspace.
+
+## One window per process
+
+- **RWS-15 (ubiquitous) — One window.** Each process of the system shall open at
+  most one window in its lifetime: it shall open that window once it has
+  started, unless it quits first (RWS-7, RPL-29), and shall open neither a
+  second window nor another after that one has closed.
+- **RWS-16 (event) — Closing the window quits.** When the window of a process
+  closes, the system shall quit that process, on every platform and whether it
+  holds a workspace or shows the launcher, in the same way as any other quit:
+  plugins shut down first (RPL-19), and the control endpoint of a held workspace
+  is gone afterwards (RCE-9).
 
 ## Closing a workspace
 

@@ -45,8 +45,8 @@ creator, session id, size, terminal section) are defined in
   report the exit code, with the session's id, to the session's creator, and
   free the id for a new session.
 - **RTM-12 (event) — Window closed.** When the window that created a session is
-  closed, the system shall end that session's process and leave the sessions of
-  other windows running.
+  closed, the system shall end that session's process. Closing the window also
+  quits the application process (RWS-16).
 - **RTM-13 (event) — Application quits.** When the application quits, the system
   shall end the processes of all sessions, and quit once they have ended or
   could not be ended (RTM-15).

@@ -19,8 +19,12 @@ contents, belongs to the app.
 ## Processes
 
 Each workspace runs in an app process of its own, an Electron main process with
-its window, so a crash takes down one workspace. A process holds at most one
-workspace and at most one process holds a given workspace
+its window, so a crash takes down one workspace. A process opens at most one
+window, and quits when that window closes, on every platform
+([RWS-15, RWS-16](features/workspaces/requirements.md#one-window-per-process)),
+so a held workspace is never without a window for longer than it takes to start
+or quit. A process holds at most one workspace and at most one process holds a
+given workspace
 ([RWS-5, RWS-6](features/workspaces/requirements.md#one-process-per-workspace)).
 There is no single-instance lock: processes for different workspaces run side by
 side, and so does a process that shows the launcher, which holds none. All of
@@ -60,7 +64,7 @@ which also closes the endpoint.
 
 B quits only after A has answered that it brought its window to the front. If A
 does not, B stays and treats the workspace as one that cannot be opened
-(RWS-12). Every window of a process that holds a workspace shows that workspace
+(RWS-12). The window of a process that holds a workspace shows that workspace
 (RWS-11).
 
 ## The layout

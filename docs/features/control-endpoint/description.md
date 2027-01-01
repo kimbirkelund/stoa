@@ -50,8 +50,8 @@ ends.
 deleted, the workspace can be opened a second time.
 
 A process that is quitting answers `ping` until its endpoint closes, but refuses
-`window.focus` with the code `quitting`, because it opens no new window. The
-process that asked then stays (RWS-12).
+`window.focus` with the code `quitting`, because its window is closed or about
+to close (RWS-16). The process that asked then stays (RWS-12).
 
 ## The address
 
@@ -100,11 +100,11 @@ and the `id` `null`, and the connection stays open. A command that fails without
 an error code of its own is answered with the code `command-failed`, and the
 process keeps running.
 
-| Command           | Effect                                                                                                     |
-| ----------------- | ---------------------------------------------------------------------------------------------------------- |
-| `ping`            | None. Returns the workspace held, the process id and the protocol version.                                 |
-| `window.focus`    | Brings the window of the process to the front, and opens one first if it has none. Refused while quitting. |
-| `workspace.close` | Closes the workspace, which quits the process (RWS-8), after the answer.                                   |
+| Command           | Effect                                                                                  |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| `ping`            | None. Returns the workspace held, the process id and the protocol version.              |
+| `window.focus`    | Brings the window of the process to the front. Never opens one. Refused while quitting. |
+| `workspace.close` | Closes the workspace, which quits the process (RWS-8), after the answer.                |
 
 ## What it is _not_ responsible for
 

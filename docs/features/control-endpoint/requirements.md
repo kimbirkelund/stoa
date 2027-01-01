@@ -98,9 +98,10 @@ Behavioral requirements for the control endpoint (feature code `CE`). See
   showing it if it is hidden or minimized, and then answer that the request
   succeeded.
 - **RCE-20 (unwanted) — `window.focus` without a window.** If the endpoint
-  receives `window.focus` while the process has no window, as on macOS after its
-  window was closed, then the system shall open a window and bring it to the
-  front. That window shows the workspace held (RWS-11).
+  receives `window.focus` while the process has no window, then the system shall
+  open none. Before the window of the process (RWS-15) is there, it shall answer
+  once it has brought that window to the front (RCE-16). Once the window has
+  closed, the process is quitting (RWS-16), and RCE-21 applies.
 - **RCE-21 (state) — `window.focus` while quitting.** While the process is
   quitting, the endpoint shall answer `window.focus` with the error code
   `quitting`, and the system shall open no window (RPL-29). The endpoint shall

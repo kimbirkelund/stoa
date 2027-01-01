@@ -26,7 +26,7 @@ and lets it go (see [testing](../../../testing.md)).
 | RCE-22         | Unit         | Several claims of one stale address at once                           |
 | RCE-25         | Unit         | A process that hangs with a full queue; a socket file that is deleted |
 | RCE-23         | Unit         | A symbolic link, and a directory that does not exist yet              |
-| RCE-20         | None         | Only macOS keeps a process without a window; no scenario covers it    |
+| RCE-20         | Unit         | `window.focus` before the window can be opened                        |
 
 ## System tier
 

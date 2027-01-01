@@ -1,7 +1,7 @@
 import type { StorybookConfig } from '@storybook/react-vite'
 
 // Stories live next to the components they document. Storybook runs in
-// a browser (Chromium, matching Electron's renderer) — components must stay free
+// a browser (Chromium, matching the app's frontend) — components must stay free
 // of direct Electron/IPC access so the showcase can render them in isolation.
 const config: StorybookConfig = {
   stories: [

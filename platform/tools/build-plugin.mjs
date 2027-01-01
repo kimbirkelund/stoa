@@ -7,11 +7,12 @@
 // each change of the plugin's files, until it is interrupted; a build that fails then leaves the output
 // of the last one that succeeded.
 //
-// The output directory must be new, empty or an earlier build, which is replaced. It then holds the manifest, `main.js` and `renderer.js` for
-// the halves the plugin has, `renderer.css` when the renderer half imports styles, source maps, and
-// the packages listed under `stoa.nativeDependencies` in the plugin's `package.json`. Those are copied
-// whole, because a native module cannot be bundled; a package they need at runtime must be listed too.
-// Everything else the plugin imports is bundled, except `electron` and Node's own modules.
+// The output directory must be new, empty or an earlier build, which is replaced. It then holds the
+// manifest, `main.js` and `renderer.js` for the backend and the frontend the plugin has,
+// `renderer.css` when the frontend imports styles, source maps, and the packages listed under
+// `stoa.nativeDependencies` in the plugin's `package.json`. Those are copied whole, because a
+// native module cannot be bundled; a package they need at runtime must be listed too. Everything
+// else the plugin imports is bundled, except `electron` and Node's own modules.
 import {
   cpSync,
   existsSync,
@@ -264,7 +265,7 @@ async function writePlugin(root, out, manifest, nativePackages) {
     ...manifest,
     main: manifest.main && 'main.js',
     renderer: manifest.renderer && 'renderer.js',
-    // Styles are found by the renderer half importing them, whatever the source manifest says.
+    // Styles are found by the frontend importing them, whatever the source manifest says.
     stylesheet: existsSync(join(out, 'renderer.css')) ? 'renderer.css' : undefined
   })
   writeJson(join(out, 'package.json'), BUILT_PACKAGE)

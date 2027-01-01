@@ -17,7 +17,7 @@ export interface LoadedPlugin {
   manifest: PluginManifest
   /** The absolute path of the directory that holds the plugin. */
   directory: string
-  /** Absent when the plugin has only a renderer half. */
+  /** Absent when the plugin has only a frontend. */
   main?: MainPlugin
 }
 
@@ -30,7 +30,7 @@ export interface LoaderSystem {
 }
 
 /**
- * Finds the plugins in `directories` and imports their main halves, without activating them. Where
+ * Finds the plugins in `directories` and imports their backends, without activating them. Where
  * plugins share an id the first one counts, so the built-in directory must come first (RPL-42,
  * RPL-43). Never rejects: what cannot be loaded is logged and left out.
  */
@@ -47,7 +47,7 @@ export async function loadPlugins(
       if (ids.has(manifest.id)) {
         throw new Error(`The plugin id "${manifest.id}" is already in use.`)
       }
-      // Taken even if the main half fails: a duplicate never stands in for the plugin it duplicates.
+      // Taken even if the backend fails: a duplicate never stands in for the plugin it duplicates.
       ids.add(manifest.id)
       const main = await importMain(directory, manifest, system)
       plugins.push({ manifest, directory, ...(main && { main }) })
@@ -59,8 +59,8 @@ export async function loadPlugins(
 }
 
 /**
- * Activates the main halves with `activate`, and returns the plugins that can be used: those without
- * a main half too, but not those for which `activate` throws, which are logged (RPL-44).
+ * Activates the backends with `activate`, and returns the plugins that can be used: those without
+ * a backend too, but not those for which `activate` throws, which are logged (RPL-44).
  */
 export function activateMainHalves(
   plugins: readonly LoadedPlugin[],
@@ -121,15 +121,15 @@ async function importMain(
   if (entry === undefined) return undefined
   const module = await withinLoadTimeout(
     system.importModule(pathToFileURL(join(directory, entry)).href),
-    `The main half of plugin "${id}"`
+    `The backend of plugin "${id}"`
   )
   const main = (module as { default?: MainPlugin | null }).default
   if (typeof main !== 'object' || main === null) {
-    throw new Error(`The main half of plugin "${id}" is not the default export of ${entry}.`)
+    throw new Error(`The backend of plugin "${id}" is not the default export of ${entry}.`)
   }
   // RPL-23
   if (main.id !== id) {
-    throw new Error(`The main half with id "${main.id}" belongs to a manifest with id "${id}".`)
+    throw new Error(`The backend with id "${main.id}" belongs to a manifest with id "${id}".`)
   }
   return main
 }

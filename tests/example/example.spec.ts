@@ -23,7 +23,7 @@ for (const [half, entry] of [
   ['main', 'src/main/index.ts'],
   ['renderer', 'src/renderer/index.tsx']
 ]) {
-  test(`the source map of the ${half} half names the example's files`, () => {
+  test(`the source map ${half}.js.map names the example's files`, () => {
     const project = exampleProject()
     const map = join(project, 'dist/hello-plugin', `${half}.js.map`)
     const { sources } = JSON.parse(readFileSync(map, 'utf8')) as { sources: string[] }

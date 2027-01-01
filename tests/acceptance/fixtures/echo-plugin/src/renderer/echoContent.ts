@@ -1,7 +1,7 @@
 import type { PluginChannel, SectionContent } from '@stoa/plugin-api/renderer'
 import './echo.css'
 
-/** A text field whose text goes to the main half, and what comes back: the answer and the event. */
+/** A text field whose text goes to the backend, and what comes back: the answer and the event. */
 export function echoContent(channel: PluginChannel): SectionContent {
   const text = document.createElement('input')
   text.ariaLabel = 'Text'

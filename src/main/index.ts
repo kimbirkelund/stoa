@@ -42,7 +42,7 @@ const workspaceHolder = new WorkspaceHolder({
 })
 
 // Workspace IPC (RWS-1/3/4, RWL-1/2). Handlers reject on invalid/duplicate/
-// unopenable so the renderer can degrade gracefully.
+// unopenable so the frontend can degrade gracefully.
 ipcMain.handle(WORKSPACE_CHANNELS.initial, () => workspaceHolder.current())
 ipcMain.handle(WORKSPACE_CHANNELS.list, () => workspaceHolder.list())
 ipcMain.handle(WORKSPACE_CHANNELS.create, (_event, name: string) => workspaceHolder.create(name))
@@ -90,7 +90,7 @@ function pluginsDirectories(): PluginsDirectory[] {
   ]
 }
 
-/** Loads every plugin and activates its main half. Returns the plugins for which both succeeded. */
+/** Loads every plugin and activates its backend. Returns the plugins for which both succeeded. */
 async function startPlugins(): Promise<LoadedPlugin[]> {
   const found = await loadPlugins(pluginsDirectories(), {
     readDirectory: (path) => readdir(path),

@@ -1,5 +1,5 @@
 // The layout of a workspace: a tree of typed nodes (RWB-20) that changes only through operations
-// (RWB-25, RWB-26). Pure, and shared by the main process, which owns the layout, and the window,
+// (RWB-25, RWB-26). Pure, and shared by the backend, which owns the layout, and the frontend,
 // which predicts its own operations on a mirror (RWB-27, RWB-28). What a node holds and which
 // operations it has is defined by its layout type; nothing below the table of types knows one.
 // Unit-tested in layout.test.ts; no DOM, no React.
@@ -72,7 +72,7 @@ function isEnvelope(value: unknown): value is Envelope {
 }
 
 export interface ApplyContext {
-  /** Makes the id for number `n`. Only the main process has it (RWB-23). */
+  /** Makes the id for number `n`. Only the backend has it (RWB-23). */
   newId?: (type: string, n: number) => string
 }
 
@@ -206,7 +206,7 @@ export function apply(state: LayoutState, envelope: Envelope, context: ApplyCont
 }
 
 /**
- * The mirror of a window: the main process's state with the window's operations that it does not
+ * The mirror of a window: the backend's state with the window's operations that it does not
  * yet acknowledge applied again, in order (RWB-27). `pending` in the result leaves out those that
  * are now refused, as when their node is gone. One that cannot be predicted stays, without effect.
  */

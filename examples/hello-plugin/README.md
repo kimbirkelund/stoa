@@ -4,16 +4,16 @@ An example plugin for Stoa, to copy as the start of your own. It adds a section
 type, "hello": enter a name, press Send, and the section shows the answer to the
 call and the event that came with it.
 
-- `stoa-plugin.json`: the manifest, which names the two halves.
-- `src/main/`: the main half, which runs in Node. It answers one call and emits
+- `stoa-plugin.json`: the manifest, which names the backend and the frontend.
+- `src/main/`: the backend, which runs in Node. It answers one call and emits
   one event.
-- `src/renderer/`: the renderer half, which runs in each window. It makes the
-  section with React.
+- `src/renderer/`: the frontend, which runs in each window. It makes the section
+  with React.
 
-When you copy it, choose an id of your own. The manifest and both halves state
-the plugin's id, and must agree; the section type has an id too. Also change the
-names in `package.json` and `stoa-plugin.json`, and the output directory in the
-scripts.
+When you copy it, choose an id of your own. The manifest, the backend and the
+frontend state the plugin's id, and must agree; the section type has an id too.
+Also change the names in `package.json` and `stoa-plugin.json`, and the output
+directory in the scripts.
 
 ## Install
 
@@ -36,7 +36,7 @@ There is no lockfile until then, as `.npmrc` says; remove that file to get one.
 
 - `npm run typecheck` checks the types.
 - `npm test` runs the unit tests. They need no running app: `Loopback` connects
-  the two halves in memory.
+  the backend and the frontend in memory.
 - `npm run build` builds the plugin into `dist/hello-plugin/`.
 - `npm run watch` does the same, and builds again after each change.
 
@@ -66,17 +66,17 @@ PowerShell.
 
    Open a workspace, and press "Add hello".
 
-3. After a change to either half, wait until the watch build reports it, then
-   quit the app and start it again. Reloading the window is not enough: it
-   renews the renderer half only, and leaves the main half as it was.
+3. After a change to the backend or the frontend, wait until the watch build
+   reports it, then quit the app and start it again. Reloading the window is not
+   enough: it renews the frontend only, and leaves the backend as it was.
 
-To debug the main half, add `-Inspect` to the command in step 2. It opens the
-inspector of the app's main process on port 5858. Attach a Node debugger to
-`localhost:5858`: in Chrome, open `chrome://inspect` and add that address under
-"Configure"; in VS Code, use an `attach` configuration of type `node` with that
-port. The source maps show `src/main/`, where you can set breakpoints. The app
-does not wait for the debugger, so by the time you attach, `activate` has run.
-Breakpoints work in what runs later, such as the handler of `greet`.
+To debug the plugin's backend, add `-Inspect` to the command in step 2. It opens
+the inspector of the app's backend process on port 5858. Attach a Node debugger
+to `localhost:5858`: in Chrome, open `chrome://inspect` and add that address
+under "Configure"; in VS Code, use an `attach` configuration of type `node` with
+that port. The source maps show `src/main/`, where you can set breakpoints. The
+app does not wait for the debugger, so by the time you attach, `activate` has
+run. Breakpoints work in what runs later, such as the handler of `greet`.
 
-To debug the renderer half, open the DevTools of the app's window, with "Toggle
-Developer Tools" in the View menu. `src/renderer/` is under Sources.
+To debug the plugin's frontend, open the DevTools of the app's window, with
+"Toggle Developer Tools" in the View menu. `src/renderer/` is under Sources.

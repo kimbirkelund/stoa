@@ -13,15 +13,15 @@ export const PLUGIN_API_VERSION: string = versionFile.version.replace(/^(\d+\.\d
  * What a plugin says about itself, in a file named `stoa-plugin.json` at the plugin's root. The host
  * reads it before it loads any of the plugin's code.
  *
- * A plugin has up to two halves: a renderer half, which contributes what the user sees, and a main
- * half, which has full Node access. It must have at least one of them.
+ * A plugin has up to two parts: a frontend, which contributes what the user sees, and a backend,
+ * which has full Node access. It must have at least one of them.
  *
  * @since 1.0
  */
 export interface PluginManifest {
   /**
    * Identifies the plugin, and must be unique among the plugins of a host. A lowercase letter, then
-   * lowercase letters, digits or hyphens. Both halves declare the same id.
+   * lowercase letters, digits or hyphens. The backend and the frontend declare the same id.
    */
   id: string
   /** The plugin's name as shown to the user. */
@@ -34,18 +34,18 @@ export interface PluginManifest {
    */
   apiVersion: string
   /**
-   * The entry module of the main half, whose default export is a `MainPlugin`. A path to a
+   * The entry module of the backend, whose default export is a `MainPlugin`. A path to a
    * file, relative to the plugin's root, with forward slashes and without `..` segments. Leave it
-   * out when the plugin has no main half.
+   * out when the plugin has no backend.
    */
   main?: string
   /**
-   * The entry module of the renderer half, whose default export is a `RendererPlugin`. The same kind
-   * of path as `main`. Leave it out when the plugin has no renderer half.
+   * The entry module of the frontend, whose default export is a `RendererPlugin`. The same kind
+   * of path as `main`. Leave it out when the plugin has no frontend.
    */
   renderer?: string
   /**
-   * The stylesheet of the renderer half, which the host applies before it activates that half. The
+   * The stylesheet of the frontend, which the host applies before it activates the frontend. The
    * same kind of path as `main`. Leave it out when the plugin has no styles of its own.
    */
   stylesheet?: string

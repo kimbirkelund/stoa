@@ -1,6 +1,7 @@
 /**
- * How long a half of a plugin may take to load. Without a limit, one that hangs keeps the app from
- * opening its window (RPL-47), or the window from showing its workbench (RPL-48).
+ * How long the backend or frontend of a plugin may take to load. Without a limit, one that hangs
+ * keeps the app from opening its window (RPL-47), or the window from showing its workbench
+ * (RPL-48).
  */
 export const PLUGIN_LOAD_TIMEOUT_MS = 10_000
 

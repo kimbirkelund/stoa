@@ -63,7 +63,7 @@ function importDefault(path) {
 }
 
 describe('buildPlugin', () => {
-  it('bundles the main half, leaving native packages beside it', async () => {
+  it('bundles the backend, leaving native packages beside it', async () => {
     writeSource({
       'stoa-plugin.json': { ...manifest, main: 'src/main.ts' },
       'package.json': { stoa: { nativeDependencies: ['native'] } },
@@ -91,7 +91,7 @@ describe('buildPlugin', () => {
     expect(existsSync(join(output, 'main.js.map'))).toBe(true)
   })
 
-  it('bundles the renderer half for production, with its styles in one file', async () => {
+  it('bundles the frontend for production, with its styles in one file', async () => {
     writeSource({
       'stoa-plugin.json': { ...manifest, renderer: 'src/renderer.ts' },
       'package.json': {},
@@ -188,9 +188,9 @@ describe('buildPlugin', () => {
   })
 
   it.each([
-    ['a main half', ['main'], []],
-    ['a renderer half', ['renderer'], []],
-    ['two halves, one with a source map', ['main', 'renderer'], ['main']]
+    ['a backend', ['main'], []],
+    ['a frontend', ['renderer'], []],
+    ['a backend and a frontend, one with a source map', ['main', 'renderer'], ['main']]
   ])('refuses a plugin written by hand, with %s', async (_what, halves, mapped) => {
     writeMinimalSource()
     writeFiles(output, {

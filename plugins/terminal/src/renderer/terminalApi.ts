@@ -1,7 +1,7 @@
 import type { PluginChannel } from '@stoa/plugin-api/renderer'
 import type { TerminalApi, TerminalData, TerminalExit } from '../shared/terminal'
 
-/** The sessions of the plugin's main half, reached through `channel`. */
+/** The sessions of the plugin's backend, reached through `channel`. */
 export function terminalApi(channel: PluginChannel): TerminalApi {
   return {
     create: async (options) => {

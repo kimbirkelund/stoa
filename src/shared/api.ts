@@ -9,7 +9,7 @@ export interface WorkspaceEntry {
   open: boolean
 }
 
-/** The layout as the main process, its owner, offers it to a window (RWB-22). */
+/** The layout as the backend, its owner, offers it to a window (RWB-22). */
 export interface LayoutApi {
   /**
    * The layout as it is now. To miss no change, subscribe first, and ignore the answer if a change
@@ -31,8 +31,8 @@ export interface LayoutApi {
   subscribe(listener: (state: LayoutState, seq: number) => void): () => void
 }
 
-// The API the preload bridge exposes to the renderer as `window.stoa`. Keeping
-// it in shared lets preload (provider) and renderer (consumer) agree on one
+// The API the preload bridge exposes to the frontend as `window.stoa`. Keeping
+// it in shared lets preload (provider) and frontend (consumer) agree on one
 // contract. Type-only — no runtime import crosses the boundary here.
 export interface StoaApi {
   /**
@@ -52,13 +52,13 @@ export interface StoaApi {
    * Null if another process holds it: its window is shown and this process quits (RWS-7).
    */
   openWorkspace(name: string): Promise<Workspace | null>
-  /** The layout of the workspace, which the main process owns (RWB-22). */
+  /** The layout of the workspace, which the backend owns (RWB-22). */
   layout: LayoutApi
-  /** Connects the renderer half of each plugin to its main half (RPL-*). */
+  /** Connects the frontend of each plugin to its backend (RPL-*). */
   plugins: PluginBridge
 }
 
-// IPC channel names, shared so main and preload can't drift.
+// IPC channel names, shared so the backend and preload can't drift.
 export const WORKSPACE_CHANNELS = {
   initial: 'workspaces:initial',
   list: 'workspaces:list',

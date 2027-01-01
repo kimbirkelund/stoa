@@ -1,9 +1,9 @@
 declare const clientIdBrand: unique symbol
 
 /**
- * Identifies one window that runs the renderer half of a plugin, to the plugin's main half. One main
- * half serves every window, so it is told which one each message comes from, and names the one an
- * event goes to.
+ * Identifies one window that runs the frontend of a plugin, to the plugin's backend. One
+ * backend serves every window, so it is told which one each message comes from, and names the one
+ * an event goes to.
  *
  * Opaque: the host makes it. Compare it and use it as a key, but read nothing into its value.
  *
@@ -12,8 +12,8 @@ declare const clientIdBrand: unique symbol
 export type ClientId = string & { readonly [clientIdBrand]: 'ClientId' }
 
 /**
- * Names a call or an event between the two halves of a plugin. The plugin chooses its names freely:
- * they are private to it and cannot clash with those of another plugin.
+ * Names a call or an event between a plugin's backend and frontend. The plugin chooses its names
+ * freely: they are private to it and cannot clash with those of another plugin.
  *
  * @since 1.0
  */

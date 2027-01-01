@@ -1,5 +1,5 @@
 /**
- * An optional helper for the renderer half of a plugin that draws its sections with React. It uses
+ * An optional helper for the frontend of a plugin that draws its sections with React. It uses
  * the `react` and `react-dom` that the plugin's own project installs. No other entry needs them.
  *
  * @packageDocumentation

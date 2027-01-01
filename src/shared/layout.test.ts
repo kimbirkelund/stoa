@@ -325,7 +325,7 @@ describe('reconcile (RWB-27, RWB-28)', () => {
   const focusSecond = op(DECK, 'focus', { child: second })
   const resize = op(DECK, 'resize', { child: first, width: 500 })
 
-  it("gives the main process's state when nothing is pending", () => {
+  it("gives the backend's state when nothing is pending", () => {
     expect(reconcile(initial, [])).toEqual({ state: initial, pending: [] })
     expect(reconcile(initial, []).state).toBe(initial)
   })

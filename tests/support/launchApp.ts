@@ -2,7 +2,7 @@ import { _electron as electron, type ElectronApplication } from '@playwright/tes
 import { join } from 'path'
 import { isolatedEnv } from './isolatedEnv'
 
-// Launch the built app's main process. Every instance is pointed at the
+// Launch the built app's backend process. Every instance is pointed at the
 // test's own userData dir (--user-data-dir): the default dir is shared by
 // app name, so parallel workers would otherwise race on Electron/Chromium's
 // lock and cache files there and the loser fails to spawn (Linux "spawn

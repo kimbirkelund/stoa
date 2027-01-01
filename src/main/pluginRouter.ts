@@ -21,7 +21,7 @@ interface ActivePlugin {
   contribution: MainContribution
 }
 
-// The main-side rules of the plugin contract (RPL-*). The IPC primitives are
+// The backend rules of the plugin contract (RPL-*). The IPC primitives are
 // injected, so they can be unit-tested without Electron. The loopback in the
 // platform's test kit promises plugin authors the same behavior.
 export class PluginRouter {
@@ -134,7 +134,7 @@ export class PluginRouter {
 }
 
 function noPlugin(id: string): string {
-  return `There is no plugin "${id}" with a main half.`
+  return `There is no plugin "${id}" with a backend.`
 }
 
 function register(

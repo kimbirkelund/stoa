@@ -16,7 +16,7 @@ const loadingPlugins = loadPlugins(window.stoa.plugins, pluginPage)
 //
 // Startup with no workspace shows the launcher (RWS-2); selecting or creating a
 // workspace opens it (RWL-1/RWL-2) and swaps in the workspace view. Storage and
-// opening live behind window.stoa (the preload bridge); the renderer never
+// opening live behind window.stoa (the preload bridge); the frontend never
 // touches Node/IPC directly.
 export default function App(): JSX.Element {
   const [workspaces, setWorkspaces] = useState<WorkspaceEntry[]>([])

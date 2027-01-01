@@ -1,5 +1,5 @@
-// The contract for terminal sessions (RTM-*), shared by the main half (owner of
-// the processes) and the renderer half (creator of the sessions).
+// The contract for terminal sessions (RTM-*), shared by the backend (owner of
+// the processes) and the frontend (creator of the sessions).
 
 export interface TerminalSpawnOptions {
   /** Chosen by the creator, so it can listen for output before the process starts. */

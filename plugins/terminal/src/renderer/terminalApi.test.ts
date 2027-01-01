@@ -7,7 +7,7 @@ import { terminalApi } from './terminalApi'
 const window1 = 'window-1' as ClientId
 const window2 = 'window-2' as ClientId
 
-/** The API in a window, over a main half that only records what reaches it. */
+/** The API in a window, over a backend that only records what reaches it. */
 function connect(create: () => unknown = () => {}) {
   const calls: unknown[][] = []
   let host!: MainHost
@@ -29,7 +29,7 @@ function connect(create: () => unknown = () => {}) {
 }
 
 describe('terminalApi', () => {
-  it('passes every request to the main half, in order', async () => {
+  it('passes every request to the backend, in order', async () => {
     const { api, calls } = connect()
     const options = { id: 'a', command: 'pwsh', args: ['-NoLogo'], cols: 80, rows: 24 }
     await expect(api.create(options)).resolves.toBeUndefined()

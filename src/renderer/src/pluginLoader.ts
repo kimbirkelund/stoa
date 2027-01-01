@@ -20,7 +20,7 @@ export interface PluginPage {
 }
 
 /**
- * Loads the renderer half of every plugin that has one, and returns the section types they contribute,
+ * Loads the frontend of every plugin that has one, and returns the section types they contribute,
  * in the order of the plugins (RPL-5). A plugin that fails is logged and left out (RPL-45).
  */
 export async function loadPlugins(bridge: PluginBridge, page: PluginPage): Promise<SectionType[]> {
@@ -49,7 +49,7 @@ function startLoading({ id, stylesheet: path }: PluginManifest, entry: string, p
   const stylesheet = path === undefined ? undefined : page.addStylesheet(pluginFileUrl(id, path))
   const half = withinLoadTimeout(
     Promise.all([page.importModule(pluginFileUrl(id, entry)), stylesheet?.loaded]),
-    `The renderer half of plugin "${id}"`
+    `The frontend of plugin "${id}"`
   ).then(([module]) => (module as { default?: RendererPlugin | null }).default)
   return { id, stylesheet, half }
 }
@@ -61,11 +61,11 @@ function activate(
   bridge: PluginBridge
 ): SectionType[] {
   if (typeof half !== 'object' || half === null) {
-    throw new Error(`The renderer half of plugin "${id}" is not a default export.`)
+    throw new Error(`The frontend of plugin "${id}" is not a default export.`)
   }
-  // RPL-23. That no two plugins have the same id is seen to by the main process.
+  // RPL-23. That no two plugins have the same id is seen to by the backend.
   if (half.id !== id) {
-    throw new Error(`The renderer half with id "${half.id}" belongs to a manifest with id "${id}".`)
+    throw new Error(`The frontend with id "${half.id}" belongs to a manifest with id "${id}".`)
   }
   const contribution = half.activate({ channel: pluginChannel(bridge, id) }) as
     { sectionTypes?: unknown } | undefined

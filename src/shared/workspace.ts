@@ -1,6 +1,6 @@
 import { parse, stringify } from 'yaml'
 
-// Shared workspace domain (used by both the renderer and the main process).
+// Shared workspace domain (used by both the frontend and the backend).
 // Pure: no fs, no Electron — so it can be unit-tested directly.
 
 // The canonical workspace-name rule (docs/definitions.md, RWL-4): a letter, then

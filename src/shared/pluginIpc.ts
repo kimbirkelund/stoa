@@ -1,10 +1,10 @@
 import type { PluginManifest, PluginMessageArgs, PluginMessageName } from '@stoa/plugin-api/shared'
 
-// The generic bridge between the halves of every plugin (RPL-11..17), shared by
-// main, preload and renderer. It knows no plugin.
+// The generic bridge between the backend and frontend of every plugin (RPL-11..17), shared by
+// the backend, preload and the frontend. It knows no plugin.
 
 // IPC channel names. Each carries (pluginId, name, args), but `list` nothing.
-// `event` is pushed from main; the others come from the renderer.
+// `event` is pushed from the backend; the others come from the frontend.
 export const PLUGIN_CHANNELS = {
   list: 'plugin:list',
   invoke: 'plugin:invoke',
@@ -13,8 +13,8 @@ export const PLUGIN_CHANNELS = {
 } as const
 
 /**
- * How main answers `plugin:invoke`. A failure is an answer too, not a rejection: Electron and the
- * context bridge rewrite the message of an error they carry.
+ * How the backend answers `plugin:invoke`. A failure is an answer too, not a rejection: Electron
+ * and the context bridge rewrite the message of an error they carry.
  */
 export type PluginReply = { ok: true; value: unknown } | { ok: false; message: string }
 
@@ -22,15 +22,15 @@ export type PluginReply = { ok: true; value: unknown } | { ok: false; message: s
 export interface PluginBridge {
   /** The manifests of the loaded plugins, in the order to activate them. */
   list(): Promise<PluginManifest[]>
-  /** Calls a handler in a main half. Pass the answer to `unwrapReply`. */
+  /** Calls a handler in a backend. Pass the answer to `unwrapReply`. */
   invoke(
     pluginId: string,
     name: PluginMessageName,
     ...args: PluginMessageArgs
   ): Promise<PluginReply>
-  /** Sends a message to a listener in a main half. */
+  /** Sends a message to a listener in a backend. */
   send(pluginId: string, name: PluginMessageName, ...args: PluginMessageArgs): void
-  /** Listens for the events of a main half to this window; returns the unsubscribe function. */
+  /** Listens for the events of a backend to this window; returns the unsubscribe function. */
   on(
     pluginId: string,
     name: PluginMessageName,
@@ -44,7 +44,7 @@ export interface PluginCall {
   args: PluginMessageArgs
 }
 
-/** Checks what arrives in main, which the renderer can have made up; throws if it is no call. */
+/** Checks what arrives in the backend, which the frontend can make up; throws if it is no call. */
 export function parsePluginCall([pluginId, name, args]: unknown[]): PluginCall {
   if (typeof pluginId !== 'string' || typeof name !== 'string' || !Array.isArray(args)) {
     throw new Error('Malformed plugin call.')

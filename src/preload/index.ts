@@ -11,10 +11,10 @@ ipcRenderer.on(PLUGIN_CHANNELS.event, (_event, pluginId: string, name: string, a
 )
 
 // Numbers the layout operations of this page (RWB-27). It is counted here because the preload lives
-// as long as the page, and the main process starts again from 0 for each new page.
+// as long as the page, and the backend starts again from 0 for each new page.
 let lastLayoutSeq = 0
 
-// Expose a narrow, typed API to the renderer. The renderer never
+// Expose a narrow, typed API to the frontend. The frontend never
 // touches ipcRenderer or Node directly — it only sees `window.stoa`.
 const api: StoaApi = {
   initialWorkspace: () => ipcRenderer.invoke(WORKSPACE_CHANNELS.initial),

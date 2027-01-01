@@ -84,6 +84,40 @@ first executable scenario while the real behavior is still `@wip`.
 (`npx playwright install chromium`); `build.ps1` ensures it before running that
 tier.
 
+### Before a commit
+
+Lint and the unit and component tiers always run:
+
+```
+./build.ps1 -DoLint
+./build.ps1 -DoTest -Kinds Unit,Component
+```
+
+The system tier also runs locally when one of these holds:
+
+- unit and component tests do not sufficiently cover the change;
+- the change is likely to have broken a system scenario;
+- the change adds or edits a feature file, a step definition or the test support
+  under `tests/`.
+
+This is the judgement of whoever makes the change, person or agent. Changes that
+usually call for it include process startup and launch arguments, wiring between
+the two processes, the control endpoint, plugin loading and anything a scenario
+drives directly. When only some scenarios are at risk, running those is enough
+(`-Kinds System` with `-TestFilter`).
+
+Do not commit code that fails a tier that was run, or that is known to fail one.
+A report of finished work names the tiers run and, when the system tier was left
+to CI, says so.
+
+### CI
+
+CI runs on every pull request and on every push to `main`. It runs the unit,
+component and system tiers and `-Kinds Packaged` on Linux (under `xvfb-run`),
+Windows and macOS, and `-Kinds Example` on Linux. CI on the pull request is the
+gate for the system tier, so a change lands through a pull request, not a direct
+push to `main`.
+
 ## The packaged app
 
 The tiers run the unpackaged build in `out/`, which cannot show that the package
@@ -99,8 +133,8 @@ not published. So this does not show that a signed build works, such as a signed
 macOS app loading the terminal's native module; check that when preparing a
 release.
 
-It is not part of `All`, to keep the run before each commit fast. CI runs it on
-every platform.
+It is not part of `All`, to keep the default run fast. CI runs it on every
+platform.
 
 ## The example plugin
 

@@ -11,7 +11,7 @@ import { endpointAddress, resolveConfigDir } from './endpoint'
 import { LayoutStore } from './layout'
 import { servePluginFile } from './pluginFiles'
 import {
-  activateMainHalves,
+  activateBackends,
   loadPlugins,
   type LoadedPlugin,
   type PluginsDirectory
@@ -97,7 +97,7 @@ async function startPlugins(): Promise<LoadedPlugin[]> {
     readFile: (path) => readFile(path, 'utf8'),
     importModule: (url) => import(/* @vite-ignore */ url)
   })
-  return activateMainHalves(found, (main) => pluginRouter.activate(main))
+  return activateBackends(found, (backend) => pluginRouter.activate(backend))
 }
 
 /** Lets windows ask which plugins there are, and load the files of those (RPL-38). */

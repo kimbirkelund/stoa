@@ -211,10 +211,10 @@ export function apply(state: LayoutState, envelope: Envelope, context: ApplyCont
  * are now refused, as when their node is gone. One that cannot be predicted stays, without effect.
  */
 export function reconcile<P extends Envelope>(
-  mainState: LayoutState,
+  backendState: LayoutState,
   pending: readonly P[]
 ): { state: LayoutState; pending: P[] } {
-  let state = mainState
+  let state = backendState
   const left = pending.filter((envelope) => {
     const result = apply(state, envelope, mirrorContext)
     if (result.ok) state = result.state

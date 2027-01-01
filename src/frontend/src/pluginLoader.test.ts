@@ -100,8 +100,8 @@ describe('loadPlugins', () => {
 
   it('passes over a plugin without a frontend (RPL-3)', async () => {
     const { page } = fakePage({})
-    const mainOnly = manifest('main-only', { renderer: undefined, main: 'main.js' })
-    expect(await loadPlugins(fakeBridge(mainOnly), page)).toEqual([])
+    const backendOnly = manifest('backend-only', { renderer: undefined, main: 'main.js' })
+    expect(await loadPlugins(fakeBridge(backendOnly), page)).toEqual([])
     expect(logged).not.toHaveBeenCalled()
   })
 

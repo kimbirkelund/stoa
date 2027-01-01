@@ -18,7 +18,7 @@ export interface LoadedPlugin {
   /** The absolute path of the directory that holds the plugin. */
   directory: string
   /** Absent when the plugin has only a frontend. */
-  main?: MainPlugin
+  backend?: MainPlugin
 }
 
 /** What the loader needs of the system, injected so that its rules can be tested without files. */
@@ -49,8 +49,8 @@ export async function loadPlugins(
       }
       // Taken even if the backend fails: a duplicate never stands in for the plugin it duplicates.
       ids.add(manifest.id)
-      const main = await importMain(directory, manifest, system)
-      plugins.push({ manifest, directory, ...(main && { main }) })
+      const backend = await importBackend(directory, manifest, system)
+      plugins.push({ manifest, directory, ...(backend && { backend }) })
     } catch (error) {
       logSkipped(directory, error)
     }
@@ -62,13 +62,13 @@ export async function loadPlugins(
  * Activates the backends with `activate`, and returns the plugins that can be used: those without
  * a backend too, but not those for which `activate` throws, which are logged (RPL-44).
  */
-export function activateMainHalves(
+export function activateBackends(
   plugins: readonly LoadedPlugin[],
-  activate: (main: MainPlugin) => void
+  activate: (backend: MainPlugin) => void
 ): LoadedPlugin[] {
-  return plugins.filter(({ directory, main }) => {
+  return plugins.filter(({ directory, backend }) => {
     try {
-      if (main) activate(main)
+      if (backend) activate(backend)
       return true
     } catch (error) {
       logSkipped(directory, error)
@@ -113,7 +113,7 @@ async function readManifest(
   return parseManifest(JSON.parse(content))
 }
 
-async function importMain(
+async function importBackend(
   directory: string,
   { id, main: entry }: PluginManifest,
   system: LoaderSystem
@@ -123,15 +123,15 @@ async function importMain(
     system.importModule(pathToFileURL(join(directory, entry)).href),
     `The backend of plugin "${id}"`
   )
-  const main = (module as { default?: MainPlugin | null }).default
-  if (typeof main !== 'object' || main === null) {
+  const backend = (module as { default?: MainPlugin | null }).default
+  if (typeof backend !== 'object' || backend === null) {
     throw new Error(`The backend of plugin "${id}" is not the default export of ${entry}.`)
   }
   // RPL-23
-  if (main.id !== id) {
-    throw new Error(`The backend with id "${main.id}" belongs to a manifest with id "${id}".`)
+  if (backend.id !== id) {
+    throw new Error(`The backend with id "${backend.id}" belongs to a manifest with id "${id}".`)
   }
-  return main
+  return backend
 }
 
 function hasCode(error: unknown, ...codes: string[]): boolean {

@@ -4,7 +4,7 @@ import type { MainPlugin } from '@stoa/plugin-api/main'
 import { PLUGIN_API_VERSION } from '@stoa/plugin-api/shared'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { PLUGIN_LOAD_TIMEOUT_MS } from '../shared/pluginTimeout'
-import { activateMainHalves, loadPlugins, type LoaderSystem } from './pluginLoader'
+import { activateBackends, loadPlugins, type LoaderSystem } from './pluginLoader'
 
 const builtin = resolve('/app/plugins')
 const user = resolve('/data/plugins')
@@ -18,7 +18,7 @@ const manifest = (id: string, fields: object = {}): Record<string, unknown> => (
   renderer: 'renderer.js',
   ...fields
 })
-const withMain = (id: string) => manifest(id, { main: 'main.js' })
+const withBackend = (id: string) => manifest(id, { main: 'main.js' })
 const half = (id: string): MainPlugin => ({ id, activate: () => ({}) })
 
 function failure(code: string): Error {
@@ -80,8 +80,8 @@ describe('loadPlugins', () => {
       all,
       system(
         {
-          [builtin]: { a: withMain('one') },
-          [user]: { b: withMain('two') },
+          [builtin]: { a: withBackend('one') },
+          [user]: { b: withBackend('two') },
           [named]: { c: manifest('three') }
         },
         {
@@ -91,8 +91,8 @@ describe('loadPlugins', () => {
       )
     )
     expect(plugins).toEqual([
-      { manifest: withMain('one'), directory: join(builtin, 'a'), main: one },
-      { manifest: withMain('two'), directory: join(user, 'b'), main: two },
+      { manifest: withBackend('one'), directory: join(builtin, 'a'), backend: one },
+      { manifest: withBackend('two'), directory: join(user, 'b'), backend: two },
       { manifest: manifest('three'), directory: join(named, 'c') }
     ])
     expect(logged).not.toHaveBeenCalled()
@@ -183,7 +183,7 @@ describe('loadPlugins', () => {
 
   it('does not import a duplicate, nor load it in place of a plugin that fails (RPL-42)', async () => {
     const files = system(
-      { [builtin]: { a: withMain('one') }, [user]: { a: withMain('one') } },
+      { [builtin]: { a: withBackend('one') }, [user]: { a: withBackend('one') } },
       { [join(user, 'a', 'main.js')]: { default: half('one') } }
     )
     const importModule = vi.fn((url: string) => files.importModule(url))
@@ -199,7 +199,7 @@ describe('loadPlugins', () => {
     const plugins = await loadPlugins(
       [{ path: named }],
       system(
-        { [named]: { bad: withMain('bad'), good: withMain('good') } },
+        { [named]: { bad: withBackend('bad'), good: withBackend('good') } },
         {
           [join(named, 'bad', 'main.js')]: module,
           [join(named, 'good', 'main.js')]: { default: half('good') }
@@ -223,7 +223,7 @@ describe('loadPlugins, when an import does not settle in time (RPL-44)', () => {
   /** Loads a plugin whose import is `pending`, and then one that loads at once. */
   function loadAfter(pending: Promise<unknown>) {
     const files = system(
-      { [named]: { bad: withMain('bad'), good: withMain('good') } },
+      { [named]: { bad: withBackend('bad'), good: withBackend('good') } },
       { [join(named, 'good', 'main.js')]: { default: half('good') } }
     )
     return loadPlugins([{ path: named }], {
@@ -269,21 +269,21 @@ describe('loadPlugins, when an import does not settle in time (RPL-44)', () => {
   })
 })
 
-describe('activateMainHalves', () => {
+describe('activateBackends', () => {
   it('returns the plugins without those whose activation failed, which it logs (RPL-44)', async () => {
     const halves = { [join(named, 'a', 'main.js')]: { default: half('one') } }
     const plugins = await loadPlugins(
       [{ path: named }],
       system(
-        { [named]: { a: withMain('one'), b: withMain('two'), c: manifest('three') } },
+        { [named]: { a: withBackend('one'), b: withBackend('two'), c: manifest('three') } },
         { ...halves, [join(named, 'b', 'main.js')]: { default: half('two') } }
       )
     )
-    const activate = vi.fn((main: MainPlugin) => {
-      if (main.id === 'one') throw new Error('broken')
+    const activate = vi.fn((backend: MainPlugin) => {
+      if (backend.id === 'one') throw new Error('broken')
     })
 
-    const active = activateMainHalves(plugins, activate)
+    const active = activateBackends(plugins, activate)
 
     expect(active.map(({ manifest }) => manifest.id)).toEqual(['two', 'three'])
     expect(activate).toHaveBeenCalledTimes(2)

@@ -331,15 +331,15 @@ describe('reconcile (RWB-27, RWB-28)', () => {
   })
 
   it('keeps a newer own change on a late echo of an older one', () => {
-    const main = run(initial, focusSecond)
-    const { state, pending } = reconcile(main, [focusFirst])
+    const backend = run(initial, focusSecond)
+    const { state, pending } = reconcile(backend, [focusFirst])
     expect(deck(state).focusedId).toBe(first)
     expect(pending).toEqual([focusFirst])
   })
 
   it('shows a change from outside between two own changes', () => {
-    const main = run(initial, focusSecond, op(INNER, 'rename', { child: DECK, title: 'Logs' }))
-    const { state } = reconcile(main, [resize])
+    const backend = run(initial, focusSecond, op(INNER, 'rename', { child: DECK, title: 'Logs' }))
+    const { state } = reconcile(backend, [resize])
     expect(tabs(state, INNER).tabs[0].title).toBe('Logs')
     expect(deck(state).focusedId).toBe(second)
     expect(deck(state).sections[0].width).toBe(500)
@@ -364,9 +364,9 @@ describe('reconcile (RWB-27, RWB-28)', () => {
   })
 
   it('drops a pending operation on a node that is gone, and applies the rest', () => {
-    const main = run(initial, op(DECK, 'remove', { child: first }))
+    const backend = run(initial, op(DECK, 'remove', { child: first }))
     const pinSecond = op(DECK, 'pin', { child: second, pinned: true })
-    const { state, pending } = reconcile(main, [resize, pinSecond])
+    const { state, pending } = reconcile(backend, [resize, pinSecond])
     expect(pending).toEqual([pinSecond])
     expect(deck(state).sections).toMatchObject([{ pinned: true, node: { id: second } }])
 

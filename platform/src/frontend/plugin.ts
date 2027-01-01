@@ -4,11 +4,11 @@ import type { SectionType } from './sections'
 /**
  * The frontend of a plugin: the part that runs in each window and contributes what the user
  * sees. It has no Node access; what needs that belongs in the plugin's backend. It is the default
- * export of the module the manifest names as `renderer`.
+ * export of the module the manifest names as `frontend`.
  *
- * @since 1.0
+ * @since 2.0
  */
-export interface RendererPlugin {
+export interface FrontendPlugin {
   /** The same id as in the plugin's manifest. */
   id: string
   /**
@@ -22,15 +22,15 @@ export interface RendererPlugin {
    * When the page is reloaded, this is called again in the same window, with nothing left of the
    * earlier activation. The backend is not told: to it, the window is the same client as before.
    */
-  activate(host: RendererHost): RendererContribution
+  activate(host: FrontendHost): FrontendContribution
 }
 
 /**
  * What the host gives the frontend of a plugin to work with.
  *
- * @since 1.0
+ * @since 2.0
  */
-export interface RendererHost {
+export interface FrontendHost {
   /** Talks to the plugin's own backend. Of no use to a plugin without one. */
   channel: PluginChannel
 }
@@ -38,9 +38,9 @@ export interface RendererHost {
 /**
  * What the frontend of a plugin adds to a window.
  *
- * @since 1.0
+ * @since 2.0
  */
-export interface RendererContribution {
+export interface FrontendContribution {
   /** The kinds of section the user can add; empty when the plugin has none. */
   sectionTypes: SectionType[]
 }
@@ -53,7 +53,7 @@ export interface RendererContribution {
  */
 export interface PluginChannel {
   /**
-   * Calls the handler the backend registered under `name` with `MainHost.handle`, and resolves to
+   * Calls the handler the backend registered under `name` with `BackendHost.handle`, and resolves to
    * its result. Rejects when the handler throws or rejects, when there is no such handler, and when
    * an argument or the result cannot be copied; see `PluginMessageArgs`.
    *
@@ -63,7 +63,7 @@ export interface PluginChannel {
    */
   invoke(name: PluginMessageName, ...args: PluginMessageArgs): Promise<unknown>
   /**
-   * Sends a message to the listener the backend registered under `name` with `MainHost.on`.
+   * Sends a message to the listener the backend registered under `name` with `BackendHost.on`.
    * Nothing comes back, not even a failure: use `invoke` when the outcome matters. A message under
    * a name without a listener is dropped, and the host logs it. Throws when an argument cannot be
    * copied; see `PluginMessageArgs`.

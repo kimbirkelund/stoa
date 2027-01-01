@@ -20,8 +20,8 @@ function exampleProject(): string {
 }
 
 for (const [half, entry] of [
-  ['main', 'src/main/index.ts'],
-  ['renderer', 'src/renderer/index.tsx']
+  ['backend', 'src/backend/index.ts'],
+  ['frontend', 'src/frontend/index.tsx']
 ]) {
   test(`the source map ${half}.js.map names the example's files`, () => {
     const project = exampleProject()

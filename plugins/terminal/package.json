@@ -6,9 +6,9 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    "./main": "./src/main/index.ts",
-    "./manifest": "./stoa-plugin.json",
-    "./renderer": "./src/renderer/index.ts"
+    "./backend": "./src/backend/index.ts",
+    "./frontend": "./src/frontend/index.ts",
+    "./manifest": "./stoa-plugin.json"
   },
   "dependencies": {
     "@stoa/plugin-api": "0.0.0",

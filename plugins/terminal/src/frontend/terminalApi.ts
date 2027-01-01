@@ -1,4 +1,4 @@
-import type { PluginChannel } from '@stoa/plugin-api/renderer'
+import type { PluginChannel } from '@stoa/plugin-api/frontend'
 import type { TerminalApi, TerminalData, TerminalExit } from '../shared/terminal'
 
 /** The sessions of the plugin's backend, reached through `channel`. */

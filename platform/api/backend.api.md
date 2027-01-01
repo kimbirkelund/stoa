@@ -9,12 +9,12 @@ import type { PluginMessageArgs } from '@stoa/plugin-api/shared';
 import type { PluginMessageName } from '@stoa/plugin-api/shared';
 
 // @public
-export interface MainContribution {
+export interface BackendContribution {
     shutdown?(): Promise<void>;
 }
 
 // @public
-export interface MainHost {
+export interface BackendHost {
     emit(client: ClientId, name: PluginMessageName, ...args: PluginMessageArgs): void;
     handle(name: PluginMessageName, fn: (client: ClientId, ...args: PluginMessageArgs) => unknown): void;
     on(name: PluginMessageName, fn: (client: ClientId, ...args: PluginMessageArgs) => void | Promise<void>): void;
@@ -22,8 +22,8 @@ export interface MainHost {
 }
 
 // @public
-export interface MainPlugin {
-    activate(host: MainHost): MainContribution;
+export interface BackendPlugin {
+    activate(host: BackendHost): BackendContribution;
     id: string;
 }
 

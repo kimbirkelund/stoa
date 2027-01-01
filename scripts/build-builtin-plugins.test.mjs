@@ -20,10 +20,10 @@ afterEach(() => rmSync(directory, { recursive: true, force: true }))
 function writePlugin(id, version) {
   const root = join(source, `${id}-directory`)
   mkdirSync(root, { recursive: true })
-  const manifest = { id, name: id, version, apiVersion: '1.0', main: 'main.js' }
+  const manifest = { id, name: id, version, apiVersion: '2.0', backend: 'backend.js' }
   writeFileSync(join(root, 'stoa-plugin.json'), JSON.stringify(manifest))
   writeFileSync(join(root, 'package.json'), '{}')
-  writeFileSync(join(root, 'main.js'), 'export default 1')
+  writeFileSync(join(root, 'backend.js'), 'export default 1')
 }
 
 const builtVersion = (id) =>
@@ -55,6 +55,6 @@ describe('buildBuiltinPlugins', () => {
     await buildBuiltinPlugins(source, output)
 
     expect(existsSync(join(output, 'gone'))).toBe(false)
-    expect(existsSync(join(output, 'one', 'main.js'))).toBe(true)
+    expect(existsSync(join(output, 'one', 'backend.js'))).toBe(true)
   })
 })

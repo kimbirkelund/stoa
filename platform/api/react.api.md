@@ -5,7 +5,7 @@
 ```ts
 
 import type { ReactNode } from 'react';
-import type { SectionContent } from '@stoa/plugin-api/renderer';
+import type { SectionContent } from '@stoa/plugin-api/frontend';
 
 // @public
 export function reactContent(render: () => ReactNode): SectionContent;

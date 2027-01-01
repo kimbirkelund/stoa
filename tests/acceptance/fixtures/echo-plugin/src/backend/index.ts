@@ -1,7 +1,7 @@
-import type { MainPlugin } from '@stoa/plugin-api/main'
+import type { BackendPlugin } from '@stoa/plugin-api/backend'
 
 /** Answers a call with the text it is given, and emits that text as an event to the calling window. */
-const plugin: MainPlugin = {
+const plugin: BackendPlugin = {
   id: 'echo',
   activate: (host) => {
     host.handle('echo', (client, text) => {

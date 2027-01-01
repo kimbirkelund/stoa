@@ -5,4 +5,4 @@
  * @packageDocumentation
  */
 
-export type { MainContribution, MainHost, MainPlugin } from './plugin'
+export type { BackendContribution, BackendHost, BackendPlugin } from './plugin'

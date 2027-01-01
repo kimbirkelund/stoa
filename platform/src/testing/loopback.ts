@@ -1,8 +1,8 @@
-import type { MainContribution, MainHost, MainPlugin } from '../main'
-import type { PluginChannel } from '../renderer'
+import type { BackendContribution, BackendHost, BackendPlugin } from '../backend'
+import type { PluginChannel } from '../frontend'
 import type { ClientId, PluginMessageArgs, PluginMessageName } from '../shared'
 
-type MainCallback = (client: ClientId, ...args: PluginMessageArgs) => unknown
+type BackendCallback = (client: ClientId, ...args: PluginMessageArgs) => unknown
 
 interface Subscription {
   name: PluginMessageName
@@ -35,20 +35,20 @@ interface Window {
  * @since 1.0
  */
 export class Loopback {
-  private readonly contribution: MainContribution
-  private readonly handlers = new Map<PluginMessageName, MainCallback>()
-  private readonly listeners = new Map<PluginMessageName, MainCallback>()
+  private readonly contribution: BackendContribution
+  private readonly handlers = new Map<PluginMessageName, BackendCallback>()
+  private readonly listeners = new Map<PluginMessageName, BackendCallback>()
   private readonly goneCallbacks: ((client: ClientId) => unknown)[] = []
   private readonly windows = new Map<ClientId, Window>()
   private readonly goneClients = new Set<ClientId>()
   /** Calls into the backend not made yet, so one it causes itself waits for the current one. */
-  private readonly mainCalls: (() => void)[] = []
-  private inMain = false
+  private readonly backendCalls: (() => void)[] = []
+  private inBackend = false
   private shutdownResult: Promise<void> | undefined
 
   /** Activates `plugin`. Throws when its `activate` does not return a contribution. */
-  constructor(plugin: MainPlugin) {
-    const host: MainHost = {
+  constructor(plugin: BackendPlugin) {
+    const host: BackendHost = {
       handle: (name, fn) => register(this.handlers, 'handler', name, fn),
       on: (name, fn) => register(this.listeners, 'listener', name, fn),
       emit: (client, name, ...args) => this.emit(client, name, args),
@@ -91,7 +91,7 @@ export class Loopback {
       this.windows.delete(client)
     }
     for (const fn of this.goneCallbacks) {
-      this.callMain(() =>
+      this.callBackend(() =>
         logFailure('A plugin callback for a client that is gone failed.', () => fn(client))
       )
     }
@@ -105,7 +105,7 @@ export class Loopback {
   shutdown(): Promise<void> {
     if (!this.shutdownResult) {
       for (const client of [...this.windows.keys()]) this.dropClient(client)
-      this.shutdownResult = this.resultFromMain(async () => {
+      this.shutdownResult = this.resultFromBackend(async () => {
         await this.contribution.shutdown?.()
       })
     }
@@ -120,7 +120,7 @@ export class Loopback {
     this.assertPresent(client)
     const copy = structuredClone(args)
     try {
-      const result = await this.resultFromMain(() => {
+      const result = await this.resultFromBackend(() => {
         const handler = this.handlers.get(name)
         if (!handler) throw new Error(`The plugin has no handler for "${name}".`)
         return handler(client, ...copy)
@@ -135,7 +135,7 @@ export class Loopback {
   private send(client: ClientId, name: PluginMessageName, args: PluginMessageArgs): void {
     this.assertPresent(client)
     const copy = structuredClone(args)
-    this.callMain(() => {
+    this.callBackend(() => {
       const listener = this.listeners.get(name)
       if (!listener) {
         console.error(`The plugin has no listener for "${name}".`)
@@ -146,19 +146,19 @@ export class Loopback {
   }
 
   /** Runs `call`, which must not throw, as soon as no other call into the backend is running. */
-  private callMain(call: () => void): void {
-    this.mainCalls.push(call)
-    if (this.inMain) return
-    this.inMain = true
-    for (let next = this.mainCalls.shift(); next; next = this.mainCalls.shift()) next()
-    this.inMain = false
+  private callBackend(call: () => void): void {
+    this.backendCalls.push(call)
+    if (this.inBackend) return
+    this.inBackend = true
+    for (let next = this.backendCalls.shift(); next; next = this.backendCalls.shift()) next()
+    this.inBackend = false
   }
 
-  /** Runs `call` as `callMain` does, and settles as its result does. */
-  private resultFromMain<T>(call: () => T | Promise<T>): Promise<T> {
+  /** Runs `call` as `callBackend` does, and settles as its result does. */
+  private resultFromBackend<T>(call: () => T | Promise<T>): Promise<T> {
     return new Promise((settle) => {
       // The inner executor runs at once, and a throw in it rejects its promise.
-      this.callMain(() => settle(new Promise<T>((resolve) => resolve(call()))))
+      this.callBackend(() => settle(new Promise<T>((resolve) => resolve(call()))))
     })
   }
 
@@ -212,10 +212,10 @@ function deliver(
 }
 
 function register(
-  callbacks: Map<PluginMessageName, MainCallback>,
+  callbacks: Map<PluginMessageName, BackendCallback>,
   kind: 'handler' | 'listener',
   name: PluginMessageName,
-  fn: MainCallback
+  fn: BackendCallback
 ): void {
   if (callbacks.has(name)) throw new Error(`The plugin already has a ${kind} for "${name}".`)
   callbacks.set(name, fn)
@@ -232,7 +232,7 @@ function logFailure(message: string, action: () => unknown): void {
 }
 
 // A plugin may have been written without type checking.
-function isContribution(value: unknown): value is MainContribution {
+function isContribution(value: unknown): value is BackendContribution {
   if (typeof value !== 'object' || value === null || 'then' in value) return false
   const { shutdown } = value as { shutdown?: unknown }
   return shutdown === undefined || typeof shutdown === 'function'

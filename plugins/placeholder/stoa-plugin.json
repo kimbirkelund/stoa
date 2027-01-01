@@ -2,6 +2,6 @@
   "id": "placeholder",
   "name": "Placeholder",
   "version": "0.0.0",
-  "apiVersion": "1.0",
-  "renderer": "src/renderer/index.ts"
+  "apiVersion": "2.0",
+  "frontend": "src/frontend/index.ts"
 }

@@ -1,4 +1,4 @@
-import type { PluginChannel, SectionContent } from '@stoa/plugin-api/renderer'
+import type { PluginChannel, SectionContent } from '@stoa/plugin-api/frontend'
 import './echo.css'
 
 /** A text field whose text goes to the backend, and what comes back: the answer and the event. */

@@ -5,9 +5,9 @@ type, "hello": enter a name, press Send, and the section shows the answer to the
 call and the event that came with it.
 
 - `stoa-plugin.json`: the manifest, which names the backend and the frontend.
-- `src/main/`: the backend, which runs in Node. It answers one call and emits
+- `src/backend/`: the backend, which runs in Node. It answers one call and emits
   one event.
-- `src/renderer/`: the frontend, which runs in each window. It makes the section
+- `src/frontend/`: the frontend, which runs in each window. It makes the section
   with React.
 
 When you copy it, choose an id of your own. The manifest, the backend and the
@@ -22,14 +22,14 @@ directory in the scripts.
 everything else:
 
 ```sh
-npm install <path to stoa-plugin-api-1.0.0.tgz>
+npm install <path to stoa-plugin-api-2.0.0.tgz>
 ```
 
-To make the tarball, run `npm run pack:plugin-api -- --version 1.0.0` in a
+To make the tarball, run `npm run pack:plugin-api -- --version 2.0.0` in a
 checkout of Stoa with its dependencies installed. It prints the tarball's path.
 
 Installing it replaces the version range of `@stoa/plugin-api` in `package.json`
-with the path of the tarball. Put `^1.0.0` back once the package is published.
+with the path of the tarball. Put `^2.0.0` back once the package is published.
 There is no lockfile until then, as `.npmrc` says; remove that file to get one.
 
 ## Scripts
@@ -74,9 +74,9 @@ To debug the plugin's backend, add `-Inspect` to the command in step 2. It opens
 the inspector of the app's backend process on port 5858. Attach a Node debugger
 to `localhost:5858`: in Chrome, open `chrome://inspect` and add that address
 under "Configure"; in VS Code, use an `attach` configuration of type `node` with
-that port. The source maps show `src/main/`, where you can set breakpoints. The
-app does not wait for the debugger, so by the time you attach, `activate` has
-run. Breakpoints work in what runs later, such as the handler of `greet`.
+that port. The source maps show `src/backend/`, where you can set breakpoints.
+The app does not wait for the debugger, so by the time you attach, `activate`
+has run. Breakpoints work in what runs later, such as the handler of `greet`.
 
 To debug the plugin's frontend, open the DevTools of the app's window, with
-"Toggle Developer Tools" in the View menu. `src/renderer/` is under Sources.
+"Toggle Developer Tools" in the View menu. `src/frontend/` is under Sources.

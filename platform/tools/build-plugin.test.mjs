@@ -20,7 +20,7 @@ import { PLUGIN_API_VERSION } from '@stoa/plugin-api/shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildPlugin, watchPlugin } from './build-plugin.mjs'
 
-const manifest = { id: 'sample', name: 'Sample', version: '1.0.0', apiVersion: '1.0' }
+const manifest = { id: 'sample', name: 'Sample', version: '1.0.0', apiVersion: '2.0' }
 
 const command = fileURLToPath(new URL('./build-plugin.mjs', import.meta.url))
 
@@ -39,9 +39,9 @@ const writeSource = (files) => writeFiles(source, files)
 
 function writeMinimalSource() {
   writeSource({
-    'stoa-plugin.json': { ...manifest, main: 'main.js' },
+    'stoa-plugin.json': { ...manifest, backend: 'backend.js' },
     'package.json': {},
-    'main.js': 'export default 1'
+    'backend.js': 'export default 1'
   })
 }
 
@@ -65,9 +65,9 @@ function importDefault(path) {
 describe('buildPlugin', () => {
   it('bundles the backend, leaving native packages beside it', async () => {
     writeSource({
-      'stoa-plugin.json': { ...manifest, main: 'src/main.ts' },
+      'stoa-plugin.json': { ...manifest, backend: 'src/backend.ts' },
       'package.json': { stoa: { nativeDependencies: ['native'] } },
-      'src/main.ts': `
+      'src/backend.ts': `
         import { sep } from 'node:path'
         import bundled from 'bundled'
         import native from 'native'
@@ -81,21 +81,24 @@ describe('buildPlugin', () => {
 
     await buildPlugin(source, output)
 
-    expect(JSON.parse(readOutput('stoa-plugin.json'))).toEqual({ ...manifest, main: 'main.js' })
-    expect(importDefault('main.js')).toEqual({
+    expect(JSON.parse(readOutput('stoa-plugin.json'))).toEqual({
+      ...manifest,
+      backend: 'backend.js'
+    })
+    expect(importDefault('backend.js')).toEqual({
       bundled: 'function',
       native: ['output', 'node_modules', 'native'],
       sep: join('a', 'b')[1]
     })
     expect(existsSync(join(output, 'node_modules', 'bundled'))).toBe(false)
-    expect(existsSync(join(output, 'main.js.map'))).toBe(true)
+    expect(existsSync(join(output, 'backend.js.map'))).toBe(true)
   })
 
   it('bundles the frontend for production, with its styles in one file', async () => {
     writeSource({
-      'stoa-plugin.json': { ...manifest, renderer: 'src/renderer.ts' },
+      'stoa-plugin.json': { ...manifest, frontend: 'src/frontend.ts' },
       'package.json': {},
-      'src/renderer.ts': `
+      'src/frontend.ts': `
         import './a.css'
         import './b.css'
         export default process.env.NODE_ENV`,
@@ -107,13 +110,13 @@ describe('buildPlugin', () => {
 
     expect(JSON.parse(readOutput('stoa-plugin.json'))).toEqual({
       ...manifest,
-      renderer: 'renderer.js',
-      stylesheet: 'renderer.css'
+      frontend: 'frontend.js',
+      stylesheet: 'frontend.css'
     })
-    expect(importDefault('renderer.js')).toBe('production')
-    expect(readOutput('renderer.js')).not.toContain('process.env')
-    expect(readOutput('renderer.css')).toMatch(/\.a[^]*\.b/)
-    expect(existsSync(join(output, 'renderer.js.map'))).toBe(true)
+    expect(importDefault('frontend.js')).toBe('production')
+    expect(readOutput('frontend.js')).not.toContain('process.env')
+    expect(readOutput('frontend.css')).toMatch(/\.a[^]*\.b/)
+    expect(existsSync(join(output, 'frontend.js.map'))).toBe(true)
   })
 
   it('bundles one React when a linked package has its own', async () => {
@@ -128,9 +131,9 @@ describe('buildPlugin', () => {
       ...reactFiles('react of the linked package')
     })
     writeSource({
-      'stoa-plugin.json': { ...manifest, renderer: 'renderer.js' },
+      'stoa-plugin.json': { ...manifest, frontend: 'frontend.js' },
       'package.json': {},
-      'renderer.js': `
+      'frontend.js': `
         import linked from 'linked'
         import react from 'react'
         export default [linked, react]`,
@@ -140,7 +143,7 @@ describe('buildPlugin', () => {
 
     await buildPlugin(source, output)
 
-    expect(importDefault('renderer.js')).toEqual(['react of the plugin', 'react of the plugin'])
+    expect(importDefault('frontend.js')).toEqual(['react of the plugin', 'react of the plugin'])
   })
 
   it('replaces an earlier build', async () => {
@@ -160,37 +163,37 @@ describe('buildPlugin', () => {
     writeMinimalSource()
     await buildPlugin(source, output)
     writeFiles(output, {
-      'stoa-plugin.json': { ...manifest, apiVersion, main: 'main.js' },
+      'stoa-plugin.json': { ...manifest, apiVersion, backend: 'backend.js' },
       'stale.js': ''
     })
 
     await buildPlugin(source, output)
 
-    expect(JSON.parse(readOutput('stoa-plugin.json')).apiVersion).toBe('1.0')
+    expect(JSON.parse(readOutput('stoa-plugin.json')).apiVersion).toBe('2.0')
     expect(existsSync(join(output, 'stale.js'))).toBe(false)
   })
 
   it.each([
     ['no apiVersion', { apiVersion: undefined }],
     ['an invalid id', { id: 'Not An Id' }],
-    ['another entry', { main: 'index.js' }]
+    ['another entry', { backend: 'index.js' }]
   ])('refuses a directory whose manifest has %s', async (_what, fields) => {
     writeMinimalSource()
     writeFiles(output, {
-      'stoa-plugin.json': { ...manifest, main: 'main.js', ...fields },
+      'stoa-plugin.json': { ...manifest, backend: 'backend.js', ...fields },
       'package.json': { type: 'module' },
-      'main.js': 'export default 2',
-      'main.js.map': {}
+      'backend.js': 'export default 2',
+      'backend.js.map': {}
     })
 
     await expect(buildPlugin(source, output)).rejects.toThrow('is not empty')
-    expect(readOutput('main.js')).toBe('export default 2')
+    expect(readOutput('backend.js')).toBe('export default 2')
   })
 
   it.each([
-    ['a backend', ['main'], []],
-    ['a frontend', ['renderer'], []],
-    ['a backend and a frontend, one with a source map', ['main', 'renderer'], ['main']]
+    ['a backend', ['backend'], []],
+    ['a frontend', ['frontend'], []],
+    ['a backend and a frontend, one with a source map', ['backend', 'frontend'], ['backend']]
   ])('refuses a plugin written by hand, with %s', async (_what, halves, mapped) => {
     writeMinimalSource()
     writeFiles(output, {
@@ -211,7 +214,7 @@ describe('buildPlugin', () => {
     const [major, minor] = PLUGIN_API_VERSION.split('.').map(Number)
     const apiVersion = `${major}.${minor + 1}`
     writeMinimalSource()
-    writeSource({ 'stoa-plugin.json': { ...manifest, apiVersion, main: 'main.js' } })
+    writeSource({ 'stoa-plugin.json': { ...manifest, apiVersion, backend: 'backend.js' } })
 
     const build = buildPlugin(source, output)
 
@@ -231,18 +234,18 @@ describe('buildPlugin', () => {
     writeMinimalSource()
 
     await expect(buildPlugin(source, join(source, path))).rejects.toThrow('would replace')
-    expect(existsSync(join(source, 'main.js'))).toBe(true)
+    expect(existsSync(join(source, 'backend.js'))).toBe(true)
   })
 
   it('refuses a directory of source inside the plugin', async () => {
     writeSource({
-      'stoa-plugin.json': { ...manifest, main: 'src/main.js' },
+      'stoa-plugin.json': { ...manifest, backend: 'src/backend.js' },
       'package.json': {},
-      'src/main.js': 'export default 1'
+      'src/backend.js': 'export default 1'
     })
 
     await expect(buildPlugin(source, join(source, 'src'))).rejects.toThrow('is not empty')
-    expect(existsSync(join(source, 'src', 'main.js'))).toBe(true)
+    expect(existsSync(join(source, 'src', 'backend.js'))).toBe(true)
   })
 
   it('refuses a directory that holds other plugins', async () => {
@@ -250,37 +253,37 @@ describe('buildPlugin', () => {
     await buildPlugin(source, join(output, 'installed'))
 
     await expect(buildPlugin(source, output)).rejects.toThrow('is not empty')
-    expect(existsSync(join(output, 'installed', 'main.js'))).toBe(true)
+    expect(existsSync(join(output, 'installed', 'backend.js'))).toBe(true)
   })
 
   it('refuses the source of another plugin, although it has a manifest', async () => {
     writeMinimalSource()
     writeFiles(output, {
-      'stoa-plugin.json': { ...manifest, main: 'main.js' },
+      'stoa-plugin.json': { ...manifest, backend: 'backend.js' },
       'package.json': { name: 'other', type: 'module' },
-      'main.js': 'export default 2'
+      'backend.js': 'export default 2'
     })
 
     await expect(buildPlugin(source, output)).rejects.toThrow('is not empty')
-    expect(readOutput('main.js')).toBe('export default 2')
+    expect(readOutput('backend.js')).toBe('export default 2')
   })
 
   it('can build again after a build that failed', async () => {
     writeMinimalSource()
-    writeSource({ 'main.js': `import './missing.js'` })
+    writeSource({ 'backend.js': `import './missing.js'` })
     await expect(buildPlugin(source, output)).rejects.toThrow()
 
     writeMinimalSource()
     await buildPlugin(source, output)
 
-    expect(importDefault('main.js')).toBe(1)
+    expect(importDefault('backend.js')).toBe(1)
   })
 
   it('names a native package that is not installed', async () => {
     writeSource({
-      'stoa-plugin.json': { ...manifest, main: 'main.js' },
+      'stoa-plugin.json': { ...manifest, backend: 'backend.js' },
       'package.json': { stoa: { nativeDependencies: ['missing-native'] } },
-      'main.js': 'export default 1'
+      'backend.js': 'export default 1'
     })
 
     await expect(buildPlugin(source, output)).rejects.toThrow('"missing-native"')
@@ -319,22 +322,22 @@ describe('watchPlugin', { timeout: 60_000 }, () => {
   it('builds, and again after each change of the source or the manifest', async () => {
     watch(source, output, { version: '2.0.0' })
     await untilOutcomes(built)
-    expect(importDefault('main.js')).toBe(1)
+    expect(importDefault('backend.js')).toBe(1)
 
     writeSource({
-      'main.js': `export { default } from './added.js'`,
+      'backend.js': `export { default } from './added.js'`,
       'added.js': 'export default 2'
     })
     await untilOutcomes(built, built)
-    expect(importDefault('main.js')).toBe(2)
+    expect(importDefault('backend.js')).toBe(2)
 
-    writeSource({ 'stoa-plugin.json': { ...manifest, name: 'Renamed', main: 'main.js' } })
+    writeSource({ 'stoa-plugin.json': { ...manifest, name: 'Renamed', backend: 'backend.js' } })
     await untilOutcomes(built, built, built)
     expect(JSON.parse(readOutput('stoa-plugin.json'))).toEqual({
       ...manifest,
       name: 'Renamed',
       version: '2.0.0',
-      main: 'main.js'
+      backend: 'backend.js'
     })
 
     await watching.stop()
@@ -343,7 +346,7 @@ describe('watchPlugin', { timeout: 60_000 }, () => {
   })
 
   it.each([
-    ['source', { 'main.js': `import './missing.js'` }, 'missing.js'],
+    ['source', { 'backend.js': `import './missing.js'` }, 'missing.js'],
     ['manifest', { 'stoa-plugin.json': '{' }, 'JSON']
   ])('keeps the output and goes on when the %s is broken', async (_what, files, message) => {
     watch()
@@ -352,32 +355,32 @@ describe('watchPlugin', { timeout: 60_000 }, () => {
     writeSource(files)
     await untilOutcomes(built, failed)
     expect(errors).toEqual([expect.stringContaining(message)])
-    expect(importDefault('main.js')).toBe(1)
+    expect(importDefault('backend.js')).toBe(1)
 
     writeMinimalSource()
-    writeSource({ 'main.js': 'export default 3' })
+    writeSource({ 'backend.js': 'export default 3' })
     await until(() => expect(outcomes.at(-1)).toBe(built))
-    await until(() => expect(importDefault('main.js')).toBe(3))
+    await until(() => expect(importDefault('backend.js')).toBe(3))
   })
 
   it('keeps an earlier output when the first build fails', async () => {
     await buildPlugin(source, output)
-    writeSource({ 'main.js': `import './missing.js'` })
+    writeSource({ 'backend.js': `import './missing.js'` })
 
     watch()
 
     await untilOutcomes(failed)
-    expect(importDefault('main.js')).toBe(1)
+    expect(importDefault('backend.js')).toBe(1)
   })
 
   it('builds once more after a change during a build', async () => {
     watch()
     // Looks in every turn of the event loop, of which even a short build takes several.
     while (!existsSync(join(source, '.stoa-build', 'sample'))) await nextTurn()
-    writeSource({ 'main.js': 'export default 2' })
+    writeSource({ 'backend.js': 'export default 2' })
 
     await untilOutcomes(built, built)
-    expect(importDefault('main.js')).toBe(2)
+    expect(importDefault('backend.js')).toBe(2)
   })
 
   it.each([
@@ -391,20 +394,20 @@ describe('watchPlugin', { timeout: 60_000 }, () => {
     let writes = 0
     const writing = setInterval(() => writeSource({ [path]: `${writes++}` }), 10)
     try {
-      writeSource({ 'main.js': 'export default 2' })
+      writeSource({ 'backend.js': 'export default 2' })
       await untilOutcomes(built, built)
     } finally {
       clearInterval(writing)
     }
     expect(writes).toBeGreaterThan(0)
-    expect(importDefault('main.js')).toBe(2)
+    expect(importDefault('backend.js')).toBe(2)
   })
 
   it('replaces what a killed run left of a build', async () => {
-    writeSource({ '.stoa-build/sample/main.js': 'left over' })
+    writeSource({ '.stoa-build/sample/backend.js': 'left over' })
     watch()
     await untilOutcomes(built)
-    expect(importDefault('main.js')).toBe(1)
+    expect(importDefault('backend.js')).toBe(1)
   })
 
   it.each([
@@ -414,12 +417,12 @@ describe('watchPlugin', { timeout: 60_000 }, () => {
     output = path()
     watch()
     await untilOutcomes(built)
-    writeSource({ 'main.js': 'export default 2' })
+    writeSource({ 'backend.js': 'export default 2' })
     await untilOutcomes(built, built)
 
-    const { sources } = JSON.parse(readOutput('main.js.map'))
+    const { sources } = JSON.parse(readOutput('backend.js.map'))
     expect(sources.map((file) => realpathSync(resolve(realpathSync(output), file)))).toEqual([
-      realpathSync(join(source, 'main.js'))
+      realpathSync(join(source, 'backend.js'))
     ])
   })
 
@@ -428,9 +431,9 @@ describe('watchPlugin', { timeout: 60_000 }, () => {
     symlinkSync(source, link, 'junction')
     watch(link, join(link, 'dist', 'sample'))
     await untilOutcomes(built)
-    writeSource({ 'main.js': 'export default 2' })
+    writeSource({ 'backend.js': 'export default 2' })
     await untilOutcomes(built, built)
-    expect(importDefault('main.js')).toBe(2)
+    expect(importDefault('backend.js')).toBe(2)
   })
 
   it('leaves alone what has taken the place of its output', async () => {
@@ -439,15 +442,15 @@ describe('watchPlugin', { timeout: 60_000 }, () => {
     rmSync(output, { recursive: true })
     writeFiles(output, { 'notes.txt': 'mine' })
 
-    writeSource({ 'main.js': 'export default 2' })
+    writeSource({ 'backend.js': 'export default 2' })
     await untilOutcomes(built, failed)
     expect(errors).toEqual([expect.stringContaining('is not empty')])
     expect(readOutput('notes.txt')).toBe('mine')
 
     rmSync(output, { recursive: true })
-    writeSource({ 'main.js': 'export default 3' })
+    writeSource({ 'backend.js': 'export default 3' })
     await untilOutcomes(built, failed, built)
-    expect(importDefault('main.js')).toBe(3)
+    expect(importDefault('backend.js')).toBe(3)
   })
 
   // Neither Windows nor root is kept from removing a file by the mode of its directory.
@@ -460,7 +463,7 @@ describe('watchPlugin', { timeout: 60_000 }, () => {
       writeFiles(locked, { 'file.txt': '' })
       chmodSync(locked, 0o555)
       try {
-        writeSource({ 'main.js': 'export default 2' })
+        writeSource({ 'backend.js': 'export default 2' })
         await untilOutcomes(built, failed)
       } finally {
         chmodSync(locked, 0o755)
@@ -468,9 +471,9 @@ describe('watchPlugin', { timeout: 60_000 }, () => {
       // Whether the manifest is gone by then depends on the order of removal.
       rmSync(join(output, 'stoa-plugin.json'), { force: true })
 
-      writeSource({ 'main.js': 'export default 3' })
+      writeSource({ 'backend.js': 'export default 3' })
       await untilOutcomes(built, failed, built)
-      expect(importDefault('main.js')).toBe(3)
+      expect(importDefault('backend.js')).toBe(3)
       expect(existsSync(locked)).toBe(false)
     }
   )
@@ -492,7 +495,10 @@ describe('the command', () => {
 
     run(source, output)
 
-    expect(JSON.parse(readOutput('stoa-plugin.json'))).toEqual({ ...manifest, main: 'main.js' })
+    expect(JSON.parse(readOutput('stoa-plugin.json'))).toEqual({
+      ...manifest,
+      backend: 'backend.js'
+    })
   })
 
   it('gives the built manifest the version of --version', () => {
@@ -521,9 +527,9 @@ describe('the command', () => {
       const untilBuilds = (count) =>
         vi.waitFor(() => expect(printed.match(/Built/g)).toHaveLength(count), { timeout: 20_000 })
       await untilBuilds(1)
-      writeSource({ 'main.js': 'export default 2' })
+      writeSource({ 'backend.js': 'export default 2' })
       await untilBuilds(2)
-      expect(importDefault('main.js')).toBe(2)
+      expect(importDefault('backend.js')).toBe(2)
       expect(JSON.parse(readOutput('stoa-plugin.json')).version).toBe('2.3.4')
 
       child.kill('SIGINT')

@@ -1,4 +1,4 @@
-import type { SectionContent, SectionContext, SectionType } from '@stoa/plugin-api/renderer'
+import type { SectionContent, SectionContext, SectionType } from '@stoa/plugin-api/frontend'
 import { failedContent } from './failedContent'
 
 /**

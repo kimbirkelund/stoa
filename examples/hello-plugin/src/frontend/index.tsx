@@ -1,5 +1,5 @@
 import { reactContent } from '@stoa/plugin-api/react'
-import type { PluginChannel, RendererPlugin } from '@stoa/plugin-api/renderer'
+import type { FrontendPlugin, PluginChannel } from '@stoa/plugin-api/frontend'
 import { useEffect, useState } from 'react'
 import './hello.css'
 
@@ -42,7 +42,7 @@ function HelloSection({ channel, onRemove }: HelloSectionProps) {
   )
 }
 
-const plugin: RendererPlugin = {
+const plugin: FrontendPlugin = {
   id: 'hello',
   activate: ({ channel }) => ({
     sectionTypes: [

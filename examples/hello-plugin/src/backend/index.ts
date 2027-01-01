@@ -1,7 +1,7 @@
-import type { MainPlugin } from '@stoa/plugin-api/main'
+import type { BackendPlugin } from '@stoa/plugin-api/backend'
 
 /** Answers the call `greet` with a greeting, and emits the event `greeted` to the calling window. */
-const plugin: MainPlugin = {
+const plugin: BackendPlugin = {
   id: 'hello',
   activate: (host) => {
     host.handle('greet', (client, name) => {

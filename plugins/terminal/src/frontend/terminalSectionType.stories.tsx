@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, waitFor } from 'storybook/test'
-import type { SectionContent, SectionType } from '@stoa/plugin-api/renderer'
+import type { SectionContent, SectionType } from '@stoa/plugin-api/frontend'
 import { fakeTerminalApi, type FakeTerminalApi } from './fakeTerminalApi'
 import { applyTheme, element, screenLines } from './storyHelpers'
 import { terminalSectionType } from './terminalSectionType'

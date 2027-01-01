@@ -29,24 +29,28 @@ export interface PluginManifest {
   /** The plugin's own version, as a semantic version such as `1.2.3` or `1.2.3-beta.1`. */
   version: string
   /**
-   * The lowest version of the plugin contract the plugin needs, as `major.minor`, such as `1.2`. The
+   * The lowest version of the plugin contract the plugin needs, as `major.minor`, such as `2.1`. The
    * host must provide the same major, and that minor or a higher one; see `PLUGIN_API_VERSION`.
    */
   apiVersion: string
   /**
-   * The entry module of the backend, whose default export is a `MainPlugin`. A path to a
+   * The entry module of the backend, whose default export is a `BackendPlugin`. A path to a
    * file, relative to the plugin's root, with forward slashes and without `..` segments. Leave it
    * out when the plugin has no backend.
+   *
+   * @since 2.0
    */
-  main?: string
+  backend?: string
   /**
-   * The entry module of the frontend, whose default export is a `RendererPlugin`. The same kind
-   * of path as `main`. Leave it out when the plugin has no frontend.
+   * The entry module of the frontend, whose default export is a `FrontendPlugin`. The same kind
+   * of path as `backend`. Leave it out when the plugin has no frontend.
+   *
+   * @since 2.0
    */
-  renderer?: string
+  frontend?: string
   /**
    * The stylesheet of the frontend, which the host applies before it activates the frontend. The
-   * same kind of path as `main`. Leave it out when the plugin has no styles of its own.
+   * same kind of path as `backend`. Leave it out when the plugin has no styles of its own.
    */
   stylesheet?: string
 }
@@ -62,8 +66,8 @@ const VERSION_PATTERN =
  * Fields the contract does not define are left out of the result.
  *
  * Throws an `Error` that names the offending field when a field is missing or malformed, when the
- * plugin API here does not provide the `apiVersion`, and when the manifest has neither a `main` nor a
- * `renderer`.
+ * plugin API here does not provide the `apiVersion`, and when the manifest has neither a `backend` nor
+ * a `frontend`.
  *
  * @since 1.0
  */
@@ -76,7 +80,7 @@ export function parseManifest(data: unknown): PluginManifest {
   // First, because another version of the contract may define the other fields differently.
   const apiVersion = fields.apiVersion
   if (typeof apiVersion !== 'string' || !API_VERSION_PATTERN.test(apiVersion)) {
-    throw invalid('apiVersion', 'must be a string of the form "major.minor", such as "1.0"')
+    throw invalid('apiVersion', 'must be a string of the form "major.minor", such as "2.0"')
   }
   if (!providesApiVersion(PLUGIN_API_VERSION, apiVersion)) {
     throw invalid(
@@ -96,11 +100,11 @@ export function parseManifest(data: unknown): PluginManifest {
     throw invalid('version', 'must be a semantic version such as 1.2.3')
   }
 
-  const main = parsePath(fields, 'main')
-  const renderer = parsePath(fields, 'renderer')
+  const backend = parsePath(fields, 'backend')
+  const frontend = parsePath(fields, 'frontend')
   const stylesheet = parsePath(fields, 'stylesheet')
-  if (main === undefined && renderer === undefined) {
-    throw new Error('Plugin manifest must have "main", "renderer" or both.')
+  if (backend === undefined && frontend === undefined) {
+    throw new Error('Plugin manifest must have "backend", "frontend" or both.')
   }
 
   return {
@@ -108,8 +112,8 @@ export function parseManifest(data: unknown): PluginManifest {
     name,
     version,
     apiVersion,
-    ...(main !== undefined && { main }),
-    ...(renderer !== undefined && { renderer }),
+    ...(backend !== undefined && { backend }),
+    ...(frontend !== undefined && { frontend }),
     ...(stylesheet !== undefined && { stylesheet })
   }
 }
@@ -127,7 +131,7 @@ export function providesApiVersion(provided: string, required: string): boolean 
 /** The path in `field`, or undefined when the manifest does not have that field. */
 function parsePath(
   fields: Record<string, unknown>,
-  field: 'main' | 'renderer' | 'stylesheet'
+  field: 'backend' | 'frontend' | 'stylesheet'
 ): string | undefined {
   const path = fields[field]
   if (path === undefined) return undefined

@@ -13,15 +13,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { checkApiReports, compareReports, writeApiReports } from './api-reports.mjs'
 
 describe('compareReports', () => {
-  const generated = { main: 'a\nb\n', shared: 'c\n' }
+  const generated = { backend: 'a\nb\n', shared: 'c\n' }
 
   it('finds nothing when the reports are the same, whatever their line endings', () => {
-    expect(compareReports(generated, { main: 'a\r\nb\r\n', shared: 'c\n' })).toEqual([])
+    expect(compareReports(generated, { backend: 'a\r\nb\r\n', shared: 'c\n' })).toEqual([])
   })
 
   it.each([
-    ['a report that differs', { main: 'a\n', shared: 'c\n' }, /"main" is out of date/],
-    ['a missing report', { main: 'a\nb\n' }, /"shared" is missing/],
+    ['a report that differs', { backend: 'a\n', shared: 'c\n' }, /"backend" is out of date/],
+    ['a missing report', { backend: 'a\nb\n' }, /"shared" is missing/],
     ['a report of no entry', { ...generated, old: 'd\n' }, /"old" .* no longer exists/]
   ])('names the entry of %s', (_what, committed, message) => {
     expect(compareReports(generated, committed)).toEqual([expect.stringMatching(message)])
@@ -48,10 +48,10 @@ describe('the API reports', () => {
     writeApiReports(reports)
 
     expect(readdirSync(reports).sort()).toEqual([
-      'main.api.md',
+      'backend.api.md',
+      'frontend.api.md',
       'notes.md',
       'react.api.md',
-      'renderer.api.md',
       'shared.api.md',
       'testing.api.md'
     ])

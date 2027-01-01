@@ -23,7 +23,7 @@ import { packPluginApi } from './pack-plugin-api.mjs'
 const repository = fileURLToPath(new URL('..', import.meta.url))
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const source = readJson(join(repository, 'platform/package.json'))
-const entries = ['main', 'react', 'renderer', 'shared', 'testing']
+const entries = ['backend', 'frontend', 'react', 'shared', 'testing']
 
 // A consumer outside the repository, with the tarball unpacked in its node_modules and the package's
 // dependencies linked from the repository, so that nothing is downloaded.
@@ -156,21 +156,21 @@ describe('the packed platform', () => {
         files: ['consumer.ts']
       },
       'consumer.ts': `
-        import type { MainPlugin } from '@stoa/plugin-api/main'
+        import type { BackendPlugin } from '@stoa/plugin-api/backend'
         import { reactContent } from '@stoa/plugin-api/react'
-        import type { RendererPlugin } from '@stoa/plugin-api/renderer'
+        import type { FrontendPlugin } from '@stoa/plugin-api/frontend'
         import { PLUGIN_API_VERSION, type ClientId } from '@stoa/plugin-api/shared'
         import { Loopback } from '@stoa/plugin-api/testing'
 
         const clients: ClientId[] = []
-        const main: MainPlugin = {
+        const backend: BackendPlugin = {
           id: 'sample',
           activate: (host) => {
             host.on('hello', (client) => void clients.push(client))
             return {}
           }
         }
-        export const renderer: RendererPlugin = {
+        export const frontend: FrontendPlugin = {
           id: 'sample',
           activate: () => ({
             sectionTypes: [
@@ -178,7 +178,7 @@ describe('the packed platform', () => {
             ]
           })
         }
-        new Loopback(main).channelFor('window-1' as ClientId).send('hello')
+        new Loopback(backend).channelFor('window-1' as ClientId).send('hello')
         export const version: string = PLUGIN_API_VERSION
         // @ts-expect-error A client id is not any string.
         clients.push('window-1')`
@@ -200,10 +200,10 @@ describe('the packed platform', () => {
         id: 'sample',
         name: 'Sample',
         version: '1.0.0',
-        apiVersion: '1.0',
-        main: 'main.js'
+        apiVersion: '2.0',
+        backend: 'backend.js'
       },
-      'plugin/main.js': `
+      'plugin/backend.js': `
         import { PLUGIN_API_VERSION } from '@stoa/plugin-api/shared'
         export default PLUGIN_API_VERSION`
     })
@@ -211,7 +211,7 @@ describe('the packed platform', () => {
 
     expect(existsSync(join(consumer, 'built/stoa-plugin.json'))).toBe(true)
     const built = await import(
-      /* @vite-ignore */ pathToFileURL(join(consumer, 'built/main.js')).href
+      /* @vite-ignore */ pathToFileURL(join(consumer, 'built/backend.js')).href
     )
     expect(built.default).toMatch(/^\d+\.\d+$/)
   }, 30_000)

@@ -5,7 +5,7 @@ import type { TerminalSpawnOptions } from '../shared/terminal'
 import plugin from './index'
 import type { Pty, PtyExit, PtyOptions } from './terminals'
 
-// How the main half connects the sessions to its host. The rules of the sessions are in
+// How the backend connects the sessions to its host. The rules of the sessions are in
 // terminals.test.ts; a real pseudo-terminal is used in the system tier.
 const { createPty } = vi.hoisted(() => ({ createPty: vi.fn<(options: PtyOptions) => Pty>() }))
 vi.mock('./pty', () => ({ createPty }))

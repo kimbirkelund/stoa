@@ -74,7 +74,7 @@ const log = (): string[] => logged.mock.calls.map((call) => call.map(String).joi
 const all = [{ path: builtin }, { path: user, mayBeMissing: true }, { path: named }]
 
 describe('loadPlugins', () => {
-  it('loads the plugins of every directory, with their main halves (RPL-31, RPL-32)', async () => {
+  it('loads the plugins of every directory, with their backends (RPL-31, RPL-32)', async () => {
     const [one, two] = [half('one'), half('two')]
     const plugins = await loadPlugins(
       all,
@@ -195,7 +195,7 @@ describe('loadPlugins', () => {
     ['cannot be imported', new Error('broken'), 'broken'],
     ['has no default export', {}, 'default export'],
     ['has another id than its manifest (RPL-23)', { default: half('other') }, '"other"']
-  ])('skips and logs a plugin whose main half %s (RPL-44)', async (_what, module, reason) => {
+  ])('skips and logs a plugin whose backend %s (RPL-44)', async (_what, module, reason) => {
     const plugins = await loadPlugins(
       [{ path: named }],
       system(

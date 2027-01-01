@@ -2,8 +2,8 @@ import type { PluginMessageArgs, PluginMessageName } from '../shared'
 import type { SectionType } from './sections'
 
 /**
- * The renderer half of a plugin: the part that runs in each window and contributes what the user
- * sees. It has no Node access; what needs that belongs in the plugin's main half. It is the default
+ * The frontend of a plugin: the part that runs in each window and contributes what the user
+ * sees. It has no Node access; what needs that belongs in the plugin's backend. It is the default
  * export of the module the manifest names as `renderer`.
  *
  * @since 1.0
@@ -16,27 +16,27 @@ export interface RendererPlugin {
    * Returns what the plugin adds to the window.
    *
    * Synchronous: return the contribution itself, not a promise of it. The host refuses the plugin's
-   * renderer half when this throws or returns anything else, also when a single section type is
+   * frontend when this throws or returns anything else, also when a single section type is
    * malformed: the window then gets none of its section types, and its console shows the error.
    *
    * When the page is reloaded, this is called again in the same window, with nothing left of the
-   * earlier activation. The main half is not told: to it, the window is the same client as before.
+   * earlier activation. The backend is not told: to it, the window is the same client as before.
    */
   activate(host: RendererHost): RendererContribution
 }
 
 /**
- * What the host gives the renderer half of a plugin to work with.
+ * What the host gives the frontend of a plugin to work with.
  *
  * @since 1.0
  */
 export interface RendererHost {
-  /** Talks to the plugin's own main half. Of no use to a plugin without one. */
+  /** Talks to the plugin's own backend. Of no use to a plugin without one. */
   channel: PluginChannel
 }
 
 /**
- * What the renderer half of a plugin adds to a window.
+ * What the frontend of a plugin adds to a window.
  *
  * @since 1.0
  */
@@ -46,14 +46,14 @@ export interface RendererContribution {
 }
 
 /**
- * The connection from the renderer half of a plugin, in one window, to its main half. It reaches no
+ * The connection from the frontend of a plugin, in one window, to its backend. It reaches no
  * other plugin.
  *
  * @since 1.0
  */
 export interface PluginChannel {
   /**
-   * Calls the handler the main half registered under `name` with `MainHost.handle`, and resolves to
+   * Calls the handler the backend registered under `name` with `MainHost.handle`, and resolves to
    * its result. Rejects when the handler throws or rejects, when there is no such handler, and when
    * an argument or the result cannot be copied; see `PluginMessageArgs`.
    *
@@ -63,7 +63,7 @@ export interface PluginChannel {
    */
   invoke(name: PluginMessageName, ...args: PluginMessageArgs): Promise<unknown>
   /**
-   * Sends a message to the listener the main half registered under `name` with `MainHost.on`.
+   * Sends a message to the listener the backend registered under `name` with `MainHost.on`.
    * Nothing comes back, not even a failure: use `invoke` when the outcome matters. A message under
    * a name without a listener is dropped, and the host logs it. Throws when an argument cannot be
    * copied; see `PluginMessageArgs`.
@@ -72,9 +72,9 @@ export interface PluginChannel {
    */
   send(name: PluginMessageName, ...args: PluginMessageArgs): void
   /**
-   * Listens for the events the main half emits to this window under `name`. Returns a function that
+   * Listens for the events the backend emits to this window under `name`. Returns a function that
    * stops listening. An event nobody listens for is lost, so listen before making the call that
-   * causes it. Events arrive in the order the main half emitted them.
+   * causes it. Events arrive in the order the backend emitted them.
    */
   on(name: PluginMessageName, listener: (...args: PluginMessageArgs) => void): () => void
 }

@@ -163,7 +163,7 @@ describe('order', () => {
   })
 })
 
-describe('order in the main half', () => {
+describe('order in the backend', () => {
   it('finishes a callback before the next, also when its event causes a message or call', async () => {
     const seen: string[] = []
     const { loopback } = connect((host) => {

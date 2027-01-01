@@ -126,7 +126,7 @@ describe('parseManifest', () => {
     expect(() => parseManifest({ apiVersion: `${major + 1}.0` })).toThrow(/not supported/)
   })
 
-  it('rejects a manifest with neither half', () => {
+  it('rejects a manifest with neither a backend nor a frontend', () => {
     const { id, name, version, apiVersion } = valid
     expect(() => parseManifest({ id, name, version, apiVersion })).toThrow(
       /"main", "renderer" or both/

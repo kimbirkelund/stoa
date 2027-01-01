@@ -9,7 +9,7 @@ interface Subscription {
   listener: (...args: PluginMessageArgs) => void
 }
 
-/** The renderer side of one client. */
+/** The frontend side of one client. */
 interface Window {
   subscriptions: Set<Subscription>
   /** Events not delivered yet, so that one caused by a listener waits for the current one. */
@@ -18,15 +18,16 @@ interface Window {
 }
 
 /**
- * Runs the main half of a plugin in memory, for the plugin's own tests: no application and no second
+ * Runs the backend of a plugin in memory, for the plugin's own tests: no application and no second
  * process. Each `ClientId` stands for a window; choose any distinct strings, as in
  * `'window-1' as ClientId`.
  *
- * It keeps to the rules of the real host, including that what crosses between the halves is copied,
- * and that only the message of an error does. One difference: messages and events arrive at once,
- * before `send` or `emit` returns, where the real host delivers them a little later. Only what
- * arrives while its receiver is busy waits: an event, until its window has received the one before,
- * and a message or call, until the main half's callback under way has returned.
+ * It keeps to the rules of the real host, including that what crosses between the backend and the
+ * frontend is copied, and that only the message of an error does. One difference: messages and
+ * events arrive at once, before `send` or `emit` returns, where the real host delivers them a
+ * little later. Only what arrives while its receiver is busy waits: an event, until its window has
+ * received the one before, and a message or call, until the backend's callback under way has
+ * returned.
  *
  * What the real host would log, such as a message under a name the plugin did not register, goes to
  * `console.error`.
@@ -40,7 +41,7 @@ export class Loopback {
   private readonly goneCallbacks: ((client: ClientId) => unknown)[] = []
   private readonly windows = new Map<ClientId, Window>()
   private readonly goneClients = new Set<ClientId>()
-  /** Calls into the main half not made yet, so that one it causes itself waits for the current one. */
+  /** Calls into the backend not made yet, so one it causes itself waits for the current one. */
   private readonly mainCalls: (() => void)[] = []
   private inMain = false
   private shutdownResult: Promise<void> | undefined
@@ -62,8 +63,8 @@ export class Loopback {
   }
 
   /**
-   * The channel that the renderer half in the window `client` would be given. Pass it to the
-   * renderer half, or use it directly to test the main half. Throws when the client was dropped.
+   * The channel that the frontend in the window `client` would be given. Pass it to the
+   * frontend, or use it directly to test the backend. Throws when the client was dropped.
    */
   channelFor(client: ClientId): PluginChannel {
     this.assertPresent(client)
@@ -144,7 +145,7 @@ export class Loopback {
     })
   }
 
-  /** Runs `call`, which must not throw, as soon as no other call into the main half is running. */
+  /** Runs `call`, which must not throw, as soon as no other call into the backend is running. */
   private callMain(call: () => void): void {
     this.mainCalls.push(call)
     if (this.inMain) return

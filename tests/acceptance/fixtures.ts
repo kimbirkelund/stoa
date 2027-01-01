@@ -26,7 +26,7 @@ export type ShellWorld = {
   answer?: EndpointAnswer
   /** Every application launched, with its process, which the application forgets on quitting. */
   apps: Map<ElectronApplication, ChildProcess>
-  /** The id of each application's main process. */
+  /** The id of each application's backend process. */
   pids: Map<ElectronApplication, number>
   /** Every process of the app that was started. */
   processes: ChildProcess[]
@@ -34,7 +34,7 @@ export type ShellWorld = {
   sessionPid?: number
   /** Why a terminal session was not started. */
   rejection?: string
-  /** The pressed state of a pin toggle right after its click, before the main process could answer. */
+  /** The pressed state of a pin toggle right after its click, before the backend could answer. */
   pinnedAtOnce?: string | null
 }
 
@@ -50,7 +50,7 @@ export async function launchApp(
   return app
 }
 
-/** The id of the main process. On Windows, `processOf` is a shell around it. */
+/** The id of the backend process. On Windows, `processOf` is a shell around it. */
 export function pidOf(world: ShellWorld, app: ElectronApplication): number {
   return world.pids.get(app)!
 }

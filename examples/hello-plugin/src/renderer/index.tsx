@@ -5,7 +5,7 @@ import './hello.css'
 
 type HelloSectionProps = { channel: PluginChannel; onRemove: () => void }
 
-/** Sends a name to the main half, and shows its answer and the event it emits. */
+/** Sends a name to the backend, and shows its answer and the event it emits. */
 function HelloSection({ channel, onRemove }: HelloSectionProps) {
   const [name, setName] = useState('')
   const [answer, setAnswer] = useState('')

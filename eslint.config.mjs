@@ -6,7 +6,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import prettier from 'eslint-config-prettier'
 import globals from 'globals'
 
-// React code: the app's renderer, and the renderer and react directories of the
+// React code: the app's frontend, and the renderer and react directories of the
 // platform and plugin packages.
 const reactFiles = [
   'src/renderer/**/*.{ts,tsx}',
@@ -69,7 +69,7 @@ export default tseslint.config(
     }
   },
 
-  // Renderer: React (browser environment).
+  // Frontend: React (browser environment).
   {
     files: reactFiles,
     ...react.configs.flat.recommended,
@@ -92,7 +92,7 @@ export default tseslint.config(
     }
   },
 
-  // Main and preload run in Node.
+  // Backend and preload run in Node.
   {
     files: ['src/main/**/*.ts', 'src/preload/**/*.ts', '{platform,plugins/*}/src/main/**/*.ts'],
     languageOptions: { globals: globals.node }

@@ -22,7 +22,7 @@ const sectionType = (id: string): SectionType => ({
   create: () => ({ attach: () => {}, detach: () => {}, dispose: () => {} })
 })
 
-/** The module of a renderer half that contributes one section type, named after it. */
+/** The module of a plugin frontend that contributes one section type, named after it. */
 const half = (
   id: string,
   activate: RendererPlugin['activate'] = () => ({ sectionTypes: [sectionType(id)] })
@@ -98,7 +98,7 @@ describe('loadPlugins', () => {
     expect(logged).not.toHaveBeenCalled()
   })
 
-  it('passes over a plugin without a renderer half (RPL-3)', async () => {
+  it('passes over a plugin without a frontend (RPL-3)', async () => {
     const { page } = fakePage({})
     const mainOnly = manifest('main-only', { renderer: undefined, main: 'main.js' })
     expect(await loadPlugins(fakeBridge(mainOnly), page)).toEqual([])
@@ -142,7 +142,7 @@ describe('loadPlugins', () => {
     expect(linked).toEqual(['stoa-plugin://one/renderer.css'])
   })
 
-  /** A half that contributes a good section type, and then one with `fields` changed. */
+  /** A frontend that contributes a good section type, and then one with `fields` changed. */
   const contributing = (fields: object | null) =>
     half('bad', () => ({
       sectionTypes: [
@@ -202,7 +202,7 @@ describe('loadPlugins', () => {
       '"sections" is reserved'
     ]
   ])(
-    'skips and logs a plugin whose renderer half %s, and its styles (RPL-45)',
+    'skips and logs a plugin whose frontend %s, and its styles (RPL-45)',
     async (_what, module, reason) => {
       const { page, linked } = fakePage({
         ...(module && { 'stoa-plugin://bad/renderer.js': module }),
@@ -255,7 +255,7 @@ describe('loadPlugins', () => {
   })
 })
 
-describe('loadPlugins, when a renderer half does not load in time (RPL-48)', () => {
+describe('loadPlugins, when a frontend does not load in time (RPL-48)', () => {
   beforeEach(() => {
     vi.useFakeTimers()
   })

@@ -13,7 +13,7 @@ const remove = vi.fn()
 let container: HTMLElement
 let dispose: () => Promise<void>
 
-/** Shows a new section, connected to the plugin's own main half. */
+/** Shows a new section, connected to the plugin's own backend. */
 beforeEach(async () => {
   const channel = new Loopback(mainPlugin).channelFor('window-1' as ClientId)
   const [sectionType] = plugin.activate({ channel }).sectionTypes

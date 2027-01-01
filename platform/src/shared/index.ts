@@ -1,6 +1,7 @@
 /**
- * What belongs to neither half alone: the types of what passes between the halves, and the plugin
- * manifest with its check and the version of the plugin API. Needs neither Node nor a browser.
+ * What belongs to neither the backend nor the frontend alone: the types of what passes
+ * between them, and the plugin manifest with its check and the version of the plugin API. Needs
+ * neither Node nor a browser.
  *
  * @packageDocumentation
  */

@@ -33,8 +33,8 @@ const placeholderType: SectionType = {
 
 /**
  * An owner of a layout in memory, which carries out and reports an operation before `apply` returns, or
- * only when released if it holds them, as the main process answers later.
- * As from the main process, every state is a fresh copy.
+ * only when released if it holds them, as the backend answers later.
+ * As from the backend, every state is a fresh copy.
  */
 function memorySource() {
   let state = initialLayout()

@@ -21,7 +21,7 @@ param(
     [Parameter(ParameterSetName = 'Run')]
     [string[]]$PluginDir = @(),
 
-    # With -DoRun: open the inspector of the main process, on port 5858, with source maps
+    # With -DoRun: open the inspector of the backend, on port 5858, with source maps
     [Parameter(ParameterSetName = 'Run')]
     [switch]$Inspect,
 

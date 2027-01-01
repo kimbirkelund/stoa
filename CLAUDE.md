@@ -33,9 +33,12 @@ logic), **component** (Storybook + addon-vitest, stories-as-tests in a browser),
 **system** (playwright-bdd, real Electron). Test at the lowest tier that can
 prove the behavior; a rule lives in one pure module, unit-tested. Develop
 unit-tier logic **test-first (TDD)** whenever practical. Run with
-`./build.ps1 -DoTest` (`-Kinds Unit|Component|System|All|Packaged|Example`).
+`./build.ps1 -DoTest`
+(`-Kinds Unit|Component|System|SystemBackground|SystemForeground|All|Packaged|Example`).
 `All` is Unit, Component and System; it leaves out `Packaged` and `Example`.
-When to run these locally:
+`System` is both `SystemBackground` and `SystemForeground`: the latter is the
+scenarios tagged `@foreground`, which take the operating system's focus. When to
+run these locally:
 
 - `System` — run when unit and component tests do not sufficiently cover the
   change, when the change is likely to have broken a system scenario, or when it
@@ -44,7 +47,10 @@ When to run these locally:
   usually call for it include process startup and launch arguments, wiring
   between the two processes, the control endpoint, plugin loading and anything a
   scenario drives directly. When only some scenarios are at risk, running those
-  is enough (`-Kinds System` with `-TestFilter`).
+  is enough (`-TestFilter`, with the kind chosen as below). When the system tier
+  is needed, run `SystemBackground`; run `SystemForeground` only when the change
+  touches how the window is shown or focused, or one of the `@foreground`
+  scenarios.
 - `Packaged` — run when changing how the app is packaged or finds its built-in
   plugins.
 - `Example` — run when changing the plugin contract, the plugin build or the
@@ -58,8 +64,8 @@ second copy de-hoists it and breaks the system tier).
 
 - Before committing, run `./build.ps1 -DoLint` and
   `./build.ps1 -DoTest -Kinds Unit,Component` (runs those two tiers; does not
-  build the app), add the system tier under the conditions in
-  [Testing](#testing), and fix any failures. Never commit code that does not
+  build the app), add the system tier (the half or halves) under the conditions
+  in [Testing](#testing), and fix any failures. Never commit code that does not
   lint clean, that fails a tier you ran, or that is known not to build or to
   fail a tier.
 - When reporting finished work, name the tiers run and, when the system tier was

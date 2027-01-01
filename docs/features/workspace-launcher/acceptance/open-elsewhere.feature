@@ -13,6 +13,7 @@ Feature: Workspaces open in another process
     And the launcher does not mark the workspace "personal"
 
   # RWL-6, RWS-7
+  @foreground
   Scenario: Choosing a marked workspace switches to its window and closes the launcher
     Given an existing workspace named "work"
     And another Stoa process holds the workspace "work"

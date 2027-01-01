@@ -19,6 +19,7 @@ Feature: Control endpoint
     Then the endpoint answers with the error code "unknown-command"
 
   # RCE-16
+  @foreground
   Scenario: Bringing the window to the front
     Given the main window is hidden
     When "window.focus" is sent to the endpoint of the workspace "work"

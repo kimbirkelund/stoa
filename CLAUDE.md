@@ -34,8 +34,17 @@ logic), **component** (Storybook + addon-vitest, stories-as-tests in a browser),
 prove the behavior; a rule lives in one pure module, unit-tested. Develop
 unit-tier logic **test-first (TDD)** whenever practical. Run with
 `./build.ps1 -DoTest` (`-Kinds Unit|Component|System|All|Packaged|Example`).
-`All` leaves out the last two:
+`All` is Unit, Component and System; it leaves out `Packaged` and `Example`.
+When to run these locally:
 
+- `System` — run when unit and component tests do not sufficiently cover the
+  change, when the change is likely to have broken a system scenario, or when it
+  adds or edits a feature file, a step definition or the test support under
+  `tests/`. This is the judgement of whoever makes the change. Changes that
+  usually call for it include process startup and launch arguments, wiring
+  between the two processes, the control endpoint, plugin loading and anything a
+  scenario drives directly. When only some scenarios are at risk, running those
+  is enough (`-Kinds System` with `-TestFilter`).
 - `Packaged` — run when changing how the app is packaged or finds its built-in
   plugins.
 - `Example` — run when changing the plugin contract, the plugin build or the
@@ -47,9 +56,17 @@ second copy de-hoists it and breaks the system tier).
 
 ## Committing & Pushing
 
-- Before committing, run `./build.ps1 -DoLint` and `./build.ps1 -DoTest`
-  (builds, then runs all test tiers) and fix any failures. Never commit code
-  that does not build, lint clean, and pass tests.
+- Before committing, run `./build.ps1 -DoLint` and
+  `./build.ps1 -DoTest -Kinds Unit,Component` (runs those two tiers; does not
+  build the app), add the system tier under the conditions in
+  [Testing](#testing), and fix any failures. Never commit code that does not
+  lint clean, that fails a tier you ran, or that is known not to build or to
+  fail a tier.
+- When reporting finished work, name the tiers run and, when the system tier was
+  left to CI, say so.
+- CI runs all three tiers on Linux, Windows and macOS for each pull request and
+  is the gate for the system tier, so a change lands through a pull request, not
+  a direct push to `main`.
 - The Claude Code hooks format each edit but run neither the type check nor the
   API report check, so still run `-DoLint` before every commit.
 - Only commit if explicitly allowed by the human.

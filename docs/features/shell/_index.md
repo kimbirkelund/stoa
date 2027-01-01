@@ -9,8 +9,8 @@ bringing the app to a ready state in which the hosted features run. Workspace
 lifecycle, the launcher, and project navigation are separate features.
 
 - [Description](description.md) — how the Shell works (prose, mental model).
-- [Requirements](requirements.md) — behavioral requirements (RSH-1, RSH-2) and
-  open seeds.
+- [Requirements](requirements.md) — behavioral requirements (RSH-1, RSH-2,
+  RSH-3) and open seeds.
 - [Acceptance scenarios](acceptance/_index.md) — BDD scenarios specifying Shell
   behavior. The `.feature` files are executed directly via playwright-bdd; step
   definitions live under `tests/acceptance/steps/`.

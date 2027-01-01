@@ -46,6 +46,18 @@ Then('the main window is visible', async ({ shell }) => {
     .toBe(true)
 })
 
+// Recorded before the window is shown, by tests/support/record-position.cjs, as the operating system
+// may then move it (RSH-3).
+Then("the main window's position is {int}, {int}", async ({ shell }, x: number, y: number) => {
+  await expect
+    .poll(() =>
+      shell.app!.evaluate(
+        () => (globalThis as typeof globalThis & { placedAt?: number[] }).placedAt
+      )
+    )
+    .toEqual([x, y])
+})
+
 // Recorded from before the app started, by tests/support/record-focus.cjs.
 const focusAsked = (app: ElectronApplication): Promise<string[] | undefined> =>
   app.evaluate(() => (globalThis as typeof globalThis & { focusAsked?: string[] }).focusAsked)

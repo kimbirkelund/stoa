@@ -6,7 +6,12 @@ import type { ClientId } from '@stoa/plugin-api/shared'
 import { PLUGIN_CHANNELS, parsePluginCall, toReply } from '../shared/pluginIpc'
 import { PLUGIN_SCHEME } from '../shared/pluginUrl'
 import { configDir } from './workspaces'
-import { backgroundFromArgv, pluginDirsFromArgv, workspaceNameFromArgv } from './cli'
+import {
+  backgroundFromArgv,
+  pluginDirsFromArgv,
+  positionFromArgv,
+  workspaceNameFromArgv
+} from './cli'
 import { endpointAddress, resolveConfigDir } from './endpoint'
 import { LayoutStore } from './layout'
 import { servePluginFile } from './pluginFiles'
@@ -146,6 +151,8 @@ function createWindow(): void {
   const mainWindow = new BrowserWindow({
     width: 1024,
     height: 768,
+    // RSH-3: without a position, Electron centers the window.
+    ...positionFromArgv(process.argv),
     show: false,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

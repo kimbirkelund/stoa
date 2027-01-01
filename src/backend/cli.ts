@@ -26,3 +26,14 @@ export function pluginDirsFromArgv(argv: readonly string[]): string[] {
 export function backgroundFromArgv(argv: readonly string[]): boolean {
   return argv.includes('--background')
 }
+
+// RSH-3: `--position=x,y` places the window. Returns the first well-formed position, or null if
+// none is present.
+export function positionFromArgv(argv: readonly string[]): { x: number; y: number } | null {
+  for (const arg of argv) {
+    const match = /^--position=(-?\d+),(-?\d+)$/.exec(arg)
+    // Adding 0 turns the -0 that `-0` parses to into 0.
+    if (match) return { x: Number(match[1]) + 0, y: Number(match[2]) + 0 }
+  }
+  return null
+}

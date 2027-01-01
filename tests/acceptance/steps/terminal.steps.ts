@@ -11,7 +11,7 @@ import { When, Then, isRunning, processOf, type ShellWorld } from '../fixtures'
 
 // Step definitions for the Terminal acceptance features
 // (docs/features/terminal/acceptance/*.feature). Those for sessions drive the
-// plugin's main half through window.stoa.plugins in the page; those for the
+// plugin's backend through window.stoa.plugins in the page; those for the
 // terminal section, at the end, use the real keyboard and read the screen.
 
 const SESSION = 'session'

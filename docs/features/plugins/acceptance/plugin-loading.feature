@@ -14,9 +14,9 @@ Feature: Plugin loading
   Scenario: A plugin from a named directory offers its section type
     Then the user can add an echo section
 
-  # RPL-36, RPL-37, RPL-38 — the renderer half is served its own files and reaches its main half, which
-  # answers a request and emits an event.
-  Scenario: A plugin's section reaches its main half
+  # RPL-36, RPL-37, RPL-38 — the plugin's frontend is served its own files and reaches its backend,
+  # which answers a request and emits an event.
+  Scenario: A plugin's section reaches its backend
     When the user adds an echo section
     Then the echo section has the style of its stylesheet
     When the user sends "stoa-echo" from the echo section

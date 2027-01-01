@@ -8,7 +8,7 @@ Feature: The layout survives a reload
     And the Stoa application is launched with workspace "work"
     Then the workspace "work" is opened
 
-  # RWB-22 — the main process holds the layout; RWB-29 — it survives a reload, with its focused section;
+  # RWB-22 — the backend holds the layout; RWB-29 — it survives a reload, with its focused section;
   # RWB-12 — the shown tab has focus. An operation of the new page takes effect too.
   Scenario: The layout survives a reload of the window
     When the user adds a section
@@ -28,7 +28,7 @@ Feature: The layout survives a reload
     Then the workspace "work" is opened
     And the second row has two tabs and the added one is selected
 
-  # RWB-27 — the main process counts the operations of the new page from the start. If it did not, its
+  # RWB-27 — the backend counts the operations of the new page from the start. If it did not, its
   # report of the change from elsewhere would acknowledge the pinning before that was sent, and the
   # window would show it only after an answer.
   Scenario: Operations after a reload show at once
@@ -39,5 +39,5 @@ Feature: The layout survives a reload
     When the layout is changed from outside the window
     Then the window shows the change
     When the user pins the first section
-    Then it shows as pinned before the main process has answered
-    And it is still pinned once the main process has answered
+    Then it shows as pinned before the backend has answered
+    And it is still pinned once the backend has answered

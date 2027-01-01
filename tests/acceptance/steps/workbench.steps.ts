@@ -99,7 +99,7 @@ const firstPinOf = (page: Page) =>
   deckOf(page).getByRole('region').first().getByRole('button', { name: /^Pin / })
 
 When('the user pins the first section', async ({ shell }) => {
-  // An answer of the main process arrives in a task of its own; React renders a click in a microtask.
+  // An answer of the backend arrives in a task of its own; React renders a click in a microtask.
   shell.pinnedAtOnce = await firstPinOf(shell.window!).evaluate(async (button: HTMLElement) => {
     button.click()
     for (let i = 0; i < 20; i++) await Promise.resolve()
@@ -107,11 +107,11 @@ When('the user pins the first section', async ({ shell }) => {
   })
 })
 
-Then('it shows as pinned before the main process has answered', ({ shell }) => {
+Then('it shows as pinned before the backend has answered', ({ shell }) => {
   expect(shell.pinnedAtOnce).toBe('true')
 })
 
-Then('it is still pinned once the main process has answered', async ({ shell }) => {
+Then('it is still pinned once the backend has answered', async ({ shell }) => {
   const page = shell.window!
   await expect
     .poll(async () => {

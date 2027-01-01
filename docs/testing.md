@@ -32,8 +32,14 @@ cases at the system tier.
 ## System tier — background launch
 
 System tests start the app with `--background` (RSH-2) by default, so that a
-local run takes focus from the developer as little as it can. A scenario tagged
-`@foreground` opts out and starts the app as a user does without the argument.
+local run takes focus from the developer as little as it can. Tag a scenario
+`@foreground` when it takes the operating system's focus. Its apps start without
+the argument, as when a user starts the app.
+
+The tag splits the tier into two kinds: `SystemBackground`, the scenarios
+without it, and `SystemForeground`, the scenarios with it. `System` is both and
+runs the background scenarios first, so that focus is taken only at the end of a
+run.
 
 ## Component tier — motion
 
@@ -68,19 +74,22 @@ first executable scenario while the real behavior is still `@wip`.
 
 ## Running
 
-| Command                                     | Runs                                            |
-| ------------------------------------------- | ----------------------------------------------- |
-| `./build.ps1 -DoTest`                       | all three tiers (`-Kinds All`, the default)     |
-| `./build.ps1 -DoTest -Kinds Unit`           | unit only                                       |
-| `./build.ps1 -DoTest -Kinds Component`      | component (story) tests only                    |
-| `./build.ps1 -DoTest -Kinds System`         | Electron BDD acceptance only                    |
-| `./build.ps1 -DoTest -Kinds Unit,Component` | a subset (comma-separated)                      |
-| `./build.ps1 -DoTest -Kinds Packaged`       | the packaged app, not part of `All` (see below) |
-| `./build.ps1 -DoTest -Kinds Example`        | the example plugin, not part of `All`           |
+| Command                                       | Runs                                            |
+| --------------------------------------------- | ----------------------------------------------- |
+| `./build.ps1 -DoTest`                         | all three tiers (`-Kinds All`, the default)     |
+| `./build.ps1 -DoTest -Kinds Unit`             | unit only                                       |
+| `./build.ps1 -DoTest -Kinds Component`        | component (story) tests only                    |
+| `./build.ps1 -DoTest -Kinds System`           | Electron BDD acceptance only                    |
+| `./build.ps1 -DoTest -Kinds SystemBackground` | the scenarios that do not take focus            |
+| `./build.ps1 -DoTest -Kinds SystemForeground` | the scenarios tagged `@foreground`              |
+| `./build.ps1 -DoTest -Kinds Unit,Component`   | a subset (comma-separated)                      |
+| `./build.ps1 -DoTest -Kinds Packaged`         | the packaged app, not part of `All` (see below) |
+| `./build.ps1 -DoTest -Kinds Example`          | the example plugin, not part of `All`           |
 
-`-Kinds` accepts `All` (default), `Unit`, `Component`, `System`, `Packaged`,
-`Example`. The underlying npm scripts are `test:unit`, `test:component`, and
-`test:acceptance`. The component tier needs the Chromium browser binary
+`-Kinds` accepts `All` (default), `Unit`, `Component`, `System`,
+`SystemBackground`, `SystemForeground`, `Packaged`, `Example`. The underlying
+npm scripts are `test:unit`, `test:component`, and `test:acceptance`. The
+component tier needs the Chromium browser binary
 (`npx playwright install chromium`); `build.ps1` ensures it before running that
 tier.
 
@@ -104,7 +113,12 @@ This is the judgement of whoever makes the change, person or agent. Changes that
 usually call for it include process startup and launch arguments, wiring between
 the two processes, the control endpoint, plugin loading and anything a scenario
 drives directly. When only some scenarios are at risk, running those is enough
-(`-Kinds System` with `-TestFilter`).
+(`-TestFilter`, with the kind chosen as below).
+
+When the system tier is needed locally, run `SystemBackground`, which does not
+take focus. Run `SystemForeground` only when the change touches how the window
+is shown or focused, or one of the `@foreground` scenarios. CI runs both on
+every pull request.
 
 Do not commit code that fails a tier that was run, or that is known to fail one.
 A report of finished work names the tiers run and, when the system tier was left

@@ -47,12 +47,14 @@ Three tiers (full strategy: [`docs/testing.md`](docs/testing.md)):
   under `docs/features/**/acceptance/`).
 
 `./build.ps1 -DoTest` runs all three; `-Kinds Unit|Component|System|All` selects
-a subset. `-Kinds Packaged`, which is not part of `All`, packages the app
-unsigned and runs a smoke test against the packaged executable; CI runs it too.
-`-Kinds Example`, also not part of `All`, builds a copy of the
-[example plugin](examples/hello-plugin/) outside the repository against the
-packed `@stoa/plugin-api` and loads it in the app. It proves that a third
-party's plugin project needs nothing else of this repository. It needs the
+a subset. `System` has two halves: `-Kinds SystemForeground` runs the scenarios
+tagged `@foreground`, which take the operating system's focus, and
+`-Kinds SystemBackground` runs the rest. `-Kinds Packaged`, which is not part of
+`All`, packages the app unsigned and runs a smoke test against the packaged
+executable; CI runs it too. `-Kinds Example`, also not part of `All`, builds a
+copy of the [example plugin](examples/hello-plugin/) outside the repository
+against the packed `@stoa/plugin-api` and loads it in the app. It proves that a
+third party's plugin project needs nothing else of this repository. It needs the
 network; CI runs it on Linux.
 
 ## Development

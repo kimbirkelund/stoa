@@ -11,6 +11,7 @@ no hand-written copy to drift from.
 | ---------------------------------------- | -------------------------------- | ------------------------------------------------------------------------ |
 | [startup.feature](startup.feature)       | RSH-1 — Cross-platform startup   | ✅ Executable & passing (steps: `tests/acceptance/steps/shell.steps.ts`) |
 | [background.feature](background.feature) | RSH-2 — Launch in the background | ✅ Executable & passing (steps: `tests/acceptance/steps/shell.steps.ts`) |
+| [position.feature](position.feature)     | RSH-3 — Place the window         | ✅ Executable & passing (steps: `tests/acceptance/steps/shell.steps.ts`) |
 
 ## Definition of "ready state" (RSH-1)
 

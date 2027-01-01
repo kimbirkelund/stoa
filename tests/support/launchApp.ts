@@ -17,13 +17,15 @@ export async function launchApp(
   const entry = join(process.cwd(), 'out/backend/index.js')
   const keepLog = join(process.cwd(), 'tests/support/keep-log.cjs')
   const recordFocus = join(process.cwd(), 'tests/support/record-focus.cjs')
+  const recordPosition = join(process.cwd(), 'tests/support/record-position.cjs')
   const maxAttempts = 3
   let lastError: unknown
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       return await electron.launch({
         args: [
-          ...['-r', keepLog, '-r', recordFocus, entry, `--user-data-dir=${userDataDir}`],
+          ...['-r', keepLog, '-r', recordFocus, '-r', recordPosition],
+          ...[entry, `--user-data-dir=${userDataDir}`],
           ...(background ? ['--background'] : []),
           ...args
         ],

@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { backgroundFromArgv, pluginDirsFromArgv, workspaceNameFromArgv } from './cli'
+import {
+  backgroundFromArgv,
+  pluginDirsFromArgv,
+  positionFromArgv,
+  workspaceNameFromArgv
+} from './cli'
 
 // RWS-1: the workspace name comes from a `--workspace=<name>` argument. Parsing
 // is pure so it can be unit-tested without launching Electron.
@@ -65,5 +70,57 @@ describe('backgroundFromArgv', () => {
 
   it('only matches the whole argument', () => {
     expect(backgroundFromArgv(['--background-color=red', '--workspace=--background'])).toBe(false)
+  })
+})
+
+// RSH-3
+describe('positionFromArgv', () => {
+  it('extracts x and y from --position=x,y', () => {
+    expect(positionFromArgv(['electron', 'entry.js', '--position=200,150'])).toEqual({
+      x: 200,
+      y: 150
+    })
+  })
+
+  it('accepts negative values', () => {
+    expect(positionFromArgv(['--position=-20000,100'])).toEqual({ x: -20000, y: 100 })
+    expect(positionFromArgv(['--position=200,-150'])).toEqual({ x: 200, y: -150 })
+    expect(positionFromArgv(['--position=-1,-2'])).toEqual({ x: -1, y: -2 })
+  })
+
+  it('returns the first when given more than one', () => {
+    expect(positionFromArgv(['--position=1,2', '--position=3,4'])).toEqual({ x: 1, y: 2 })
+  })
+
+  it('skips a malformed argument before a valid one', () => {
+    expect(positionFromArgv(['--position=left,top', '--position=3,4'])).toEqual({ x: 3, y: 4 })
+  })
+
+  it('reads -0 as 0', () => {
+    expect(positionFromArgv(['--position=-0,100'])).toStrictEqual({ x: 0, y: 100 })
+    expect(positionFromArgv(['--position=100,-0'])).toStrictEqual({ x: 100, y: 0 })
+  })
+
+  it('returns null when no position argument is present', () => {
+    expect(positionFromArgv(['electron', 'entry.js'])).toBeNull()
+  })
+
+  it.each([
+    '--position',
+    '--position=',
+    '--position=200',
+    '--position=200,',
+    '--position=,150',
+    '--position=200,150,10',
+    '--position=200.5,150',
+    '--position=200,1e3',
+    '--position=+200,150',
+    '--position=--200,150',
+    '--position=200, 150',
+    '--position=0x10,150',
+    '--position=left,top',
+    '--position=200x150'
+  ])('ignores the malformed %j', (argument) => {
+    expect(positionFromArgv(['electron', 'entry.js', argument])).toBeNull()
   })
 })

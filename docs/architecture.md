@@ -318,8 +318,8 @@ the statements that no released app loads plugins in
 The source of the platform and of each plugin is under the package's own `src/`,
 split by the process it runs in. A package has only the directories it needs:
 
-- `src/main/` — the Electron main process.
-- `src/renderer/` — the renderer.
+- `src/main/` — the backend.
+- `src/renderer/` — the frontend.
 - `src/shared/` — code used by both.
 
 The platform also has `src/react/`, the React helper, and `src/testing/`, the

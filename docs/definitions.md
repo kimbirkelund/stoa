@@ -21,17 +21,21 @@ Shared domain vocabulary used across all features.
 - **Project.** A folder, with associated settings stored in the workspace, plus
   associated agent conversations and other dev-workflow data (TBD). A project is
   **active** when open as a tab and **inactive** otherwise.
+- **Backend.** The app's process that runs outside the window, also called the
+  backend process. Electron calls it the main process.
+- **Frontend.** The process of a window and the code that runs in it, also
+  called the frontend process. Electron calls it the renderer process.
 - **Platform.** What plugins are built against: the package `@stoa/plugin-api`
   (see [Architecture](architecture.md)).
-- **Plugin.** A manifest and up to two halves, one for the renderer and one for
-  the main process, built against the platform. It adds functionality to the
-  app, such as a section type (see [Plugins](features/plugins/description.md)).
+- **Plugin.** A manifest with an optional backend and an optional frontend,
+  built against the platform. It adds functionality to the app, such as a
+  section type (see [Plugins](features/plugins/description.md)).
   - **Built-in plugin.** A plugin that is shipped with the app.
   - **Third-party plugin.** A plugin that is not shipped with the app and that
     the user adds. It is normally developed outside this repository (see the
     [Plugin guide](plugin-guide/_index.md)).
-- **Layout.** What a workspace shows: a tree of nodes, held by the main process
-  (see [Workbench](features/workbench/description.md#the-layout)).
+- **Layout.** What a workspace shows: a tree of nodes, held by the backend (see
+  [Workbench](features/workbench/description.md#the-layout)).
   - **Node.** One element of the layout, with a type and an id.
   - **Layout type.** What defines a kind of container node, `tabs` or
     `sections`: what the node holds and its operations.

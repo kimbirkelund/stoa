@@ -54,13 +54,17 @@ param(
     [switch]$SkipBuild,
 
     # Which test tiers to run (see docs/testing.md). Defaults to all three. Not part of
-    # All: Packaged, the smoke test of the packaged app, and Example, which builds the
-    # example plugin outside the repository and needs the network.
+    # All: SystemBackground and SystemForeground, the two halves of System: the scenarios
+    # that never take focus, and those tagged @foreground, which do; Packaged, the smoke
+    # test of the packaged app; and Example, which builds the example plugin outside the
+    # repository and needs the network.
     [Parameter(ParameterSetName = 'Test')]
-    [ValidateSet('All', 'Unit', 'Component', 'System', 'Packaged', 'Example')]
+    [ValidateSet('All', 'Unit', 'Component', 'System', 'SystemBackground', 'SystemForeground', 'Packaged', 'Example')]
     [string[]]$Kinds = @('All'),
 
-    # Only run tests whose title matches this regex (Playwright -g; System, Packaged and Example)
+    # Only run tests whose title matches this regex (Playwright -g; System, Packaged and
+    # Example). It also matches the Playwright project names, so `background` or `foreground`
+    # selects that whole half of the system tier.
     [Parameter(ParameterSetName = 'Test')]
     [string]$TestFilter,
 
@@ -284,8 +288,25 @@ try
     function ShouldRunKind([string]$Kind)
     {
         # These run only when asked for by name, which keeps the default run fast.
-        $onlyByName = @('Packaged', 'Example');
+        $onlyByName = @('SystemBackground', 'SystemForeground', 'Packaged', 'Example');
         return (($Kinds -contains 'All') -and ($Kind -notin $onlyByName)) -or ($Kinds -contains $Kind);
+    }
+
+    # The Playwright projects of the system tier that the kinds ask for. System is both.
+    function GetSystemProject()
+    {
+        if (ShouldRunKind 'System')
+        {
+            return 'background', 'foreground';
+        }
+        if (ShouldRunKind 'SystemBackground')
+        {
+            'background';
+        }
+        if (ShouldRunKind 'SystemForeground')
+        {
+            'foreground';
+        }
     }
 
     function RunPlaywright([string[]]$Arguments = @())
@@ -474,7 +495,8 @@ try
         }
 
         # System tier: Playwright-bdd acceptance against the real Electron app.
-        if (ShouldRunKind 'System')
+        $systemProjects = @(GetSystemProject);
+        if ($systemProjects)
         {
             WriteHeader 'Testing — System (Playwright acceptance)' -ForegroundColor Cyan;
 
@@ -482,7 +504,8 @@ try
             # before running, so the Gherkin is the executable source of truth.
             RunCommand 'npx' @('bddgen') -QuietOnSuccess:$Quiet;
 
-            RunPlaywright;
+            # One run for all of them, so that no scenario runs twice.
+            RunPlaywright @($systemProjects | ForEach-Object { "--project=$_" });
         }
 
         # Not a tier: a smoke test of the packaged app, unsigned.
@@ -594,7 +617,7 @@ try
         {
             RunInstall -OnlyIfNotAlreadyInstalled
             # Only the System tier, the packaged app and the example need the built Electron app.
-            if ((ShouldRunKind 'System') -or (ShouldRunKind 'Packaged') -or (ShouldRunKind 'Example'))
+            if (@(GetSystemProject) -or (ShouldRunKind 'Packaged') -or (ShouldRunKind 'Example'))
             {
                 RunBuild
             }

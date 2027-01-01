@@ -37,7 +37,7 @@ when the frontend uses Node, which it does not have.
 | Tell one window something           | `channel.on`     | `host.emit`   |
 
 A call that answers and emits, from
-[`examples/hello-plugin/src/main/index.ts`](../../examples/hello-plugin/src/main/index.ts):
+[`examples/hello-plugin/src/backend/index.ts`](../../examples/hello-plugin/src/backend/index.ts):
 
 ```ts
 host.handle('greet', (client, name) => {
@@ -49,7 +49,7 @@ host.handle('greet', (client, name) => {
 ```
 
 And the other end, from
-[`examples/hello-plugin/src/renderer/index.tsx`](../../examples/hello-plugin/src/renderer/index.tsx):
+[`examples/hello-plugin/src/frontend/index.tsx`](../../examples/hello-plugin/src/frontend/index.tsx):
 
 ```tsx
 // `on` returns the function that stops listening, which is what an effect returns to clean up.
@@ -89,14 +89,14 @@ What to look out for:
 
 A larger plugin is easier to read when one module turns the channel into an API
 of its own. The terminal does that in
-[`terminalApi.ts`](../../plugins/terminal/src/renderer/terminalApi.ts).
+[`terminalApi.ts`](../../plugins/terminal/src/frontend/terminalApi.ts).
 
 ## When a window goes away
 
 `host.onClientGone` tells the backend that a window is gone (RPL-18). It is the
 place to free what you hold for that window, since its content is not disposed
 then. From
-[`plugins/terminal/src/main/index.ts`](../../plugins/terminal/src/main/index.ts):
+[`plugins/terminal/src/backend/index.ts`](../../plugins/terminal/src/backend/index.ts):
 
 ```ts
 host.onClientGone((client) => sessions.killOwner(client))
@@ -128,7 +128,7 @@ The sections themselves are still there after the reload, with the same ids
 If that matters to you, let the frontend send a message when it is activated,
 and have the backend free what it holds for that client when it arrives. What
 one window sends, messages and calls alike, arrives in the order sent, as the
-doc comment of `send` in [`plugin.ts`](../../platform/src/renderer/plugin.ts)
+doc comment of `send` in [`plugin.ts`](../../platform/src/frontend/plugin.ts)
 promises. So that message comes before the calls of the new page.
 
 The terminal does not do this yet: after a reload, its earlier processes run on
@@ -141,7 +141,7 @@ of the terminal, and a client id per page load is one of
 
 Return a `shutdown` function from `activate` if something would outlive the app,
 such as a child process. From
-[`plugins/terminal/src/main/index.ts`](../../plugins/terminal/src/main/index.ts):
+[`plugins/terminal/src/backend/index.ts`](../../plugins/terminal/src/backend/index.ts):
 
 ```ts
 return {
@@ -157,7 +157,7 @@ return {
   (RPL-19).
 - **There is no time limit.** The app waits until the promise settles, and never
   quits if it does not. Set a limit of your own, as `killAll` in
-  [`terminals.ts`](../../plugins/terminal/src/main/terminals.ts) does.
+  [`terminals.ts`](../../plugins/terminal/src/backend/terminals.ts) does.
 - **Reject only if something could not be stopped.** The host then ends the
   app's process by force once the other plugins have shut down (RPL-20).
 - `shutdown` is not called when the app crashes or is killed.

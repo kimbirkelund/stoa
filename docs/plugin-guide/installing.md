@@ -26,7 +26,7 @@ directory of its own in it, with `stoa-plugin.json` directly inside:
 plugins/
   hello-plugin/
     stoa-plugin.json
-    main.js
+    backend.js
     …
 ```
 

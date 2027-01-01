@@ -19,7 +19,7 @@ works with any test runner.
 
 Give the plugin to a `Loopback`, take the channel of a window, and call it as
 the frontend would. From
-[`examples/hello-plugin/src/main/index.test.ts`](../../examples/hello-plugin/src/main/index.test.ts):
+[`examples/hello-plugin/src/backend/index.test.ts`](../../examples/hello-plugin/src/backend/index.test.ts):
 
 ```ts
 const window1 = 'window-1' as ClientId
@@ -49,7 +49,7 @@ plugin, and throws when `activate` returns no contribution, as the app would
 refuse it.
 
 To test what happens when a window is closed, call `dropClient`. From
-[`plugins/terminal/src/main/index.test.ts`](../../plugins/terminal/src/main/index.test.ts),
+[`plugins/terminal/src/backend/index.test.ts`](../../plugins/terminal/src/backend/index.test.ts),
 where `start` starts a terminal from a window, with a fake process:
 
 ```ts
@@ -71,12 +71,12 @@ same file tests that too.
 Activate the frontend with a channel of a `Loopback`, create the content of a
 section, and attach it to an element. The test then has the backend and the
 frontend of the plugin, connected. From
-[`examples/hello-plugin/src/renderer/index.test.tsx`](../../examples/hello-plugin/src/renderer/index.test.tsx):
+[`examples/hello-plugin/src/frontend/index.test.tsx`](../../examples/hello-plugin/src/frontend/index.test.tsx):
 
 ```tsx
 /** Shows a new section, connected to the plugin's own backend. */
 beforeEach(async () => {
-  const channel = new Loopback(mainPlugin).channelFor('window-1' as ClientId)
+  const channel = new Loopback(backendPlugin).channelFor('window-1' as ClientId)
   const [sectionType] = plugin.activate({ channel }).sectionTypes
   const content = sectionType.create('section-1', { remove })
   container = document.createElement('div')

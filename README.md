@@ -24,7 +24,7 @@ in isolation. It runs in a **browser** (Chromium engine, to match the app's
 frontend), not in Electron — so components must keep the Electron boundary
 (preload/IPC) injectable (props/callbacks) and be free of direct IPC access, so
 the showcase can render and mock them. Stories live next to their components
-(`*.stories.tsx` under `src/renderer/src/`, `platform/src/` and
+(`*.stories.tsx` under `src/frontend/src/`, `platform/src/` and
 `plugins/*/src/`). A theme toolbar switches between the default theme tokens
 (the shared ones are in `platform/src/theme.css`) and a sample dark theme that
 only Storybook uses.

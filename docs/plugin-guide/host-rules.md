@@ -42,7 +42,7 @@ Do not put the attribute `data-normal-mode` on an element. It is the host's mark
 for elements on which keys are commands for the tabs, so the tab control would
 take keys that are pressed on yours (RTC-5). This matters most for an element
 that takes text. The terminal's
-[`TerminalSection.tsx`](../../plugins/terminal/src/renderer/TerminalSection.tsx)
+[`TerminalSection.tsx`](../../plugins/terminal/src/frontend/TerminalSection.tsx)
 has a comment where it would hurt.
 
 ## Draw your own Remove action

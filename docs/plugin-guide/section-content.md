@@ -9,7 +9,7 @@ work with them.
 ## A section type
 
 From
-[`examples/hello-plugin/src/renderer/index.tsx`](../../examples/hello-plugin/src/renderer/index.tsx):
+[`examples/hello-plugin/src/frontend/index.tsx`](../../examples/hello-plugin/src/frontend/index.tsx):
 
 ```tsx
 {
@@ -31,7 +31,7 @@ From
 
 Content cannot set or change the width of its section, and is not told when the
 user does. To follow the size, use a `ResizeObserver`, as
-[`TerminalSection.tsx`](../../plugins/terminal/src/renderer/TerminalSection.tsx)
+[`TerminalSection.tsx`](../../plugins/terminal/src/frontend/TerminalSection.tsx)
 does.
 
 ## The life of content
@@ -80,7 +80,7 @@ elements then have no size. The terminal checks `isConnected` before it
 measures.
 
 To free something that lives outside the tree, extend the content. From
-[`plugins/terminal/src/renderer/terminalSectionType.tsx`](../../plugins/terminal/src/renderer/terminalSectionType.tsx):
+[`plugins/terminal/src/frontend/terminalSectionType.tsx`](../../plugins/terminal/src/frontend/terminalSectionType.tsx):
 
 ```tsx
 create: (_sectionId, { remove }) => {
@@ -103,7 +103,7 @@ belongs to the section, whether or not that is shown.
 
 The three functions work on plain DOM, so any framework will do, or none. Return
 an object of the type `SectionContent`, whose doc comments in
-[`sections.ts`](../../platform/src/renderer/sections.ts) say what each function
+[`sections.ts`](../../platform/src/frontend/sections.ts) say what each function
 must leave behind.
 
 ## Let the user remove the section
@@ -112,7 +112,7 @@ A section has no close button of its own. Unless your content offers one, the
 user can only get rid of the section by closing the whole tab. So draw a button
 that calls the `remove` that `create` was given (RPL-6). In the example,
 `create` passes it to the component as `onRemove`, and
-[`examples/hello-plugin/src/renderer/index.tsx`](../../examples/hello-plugin/src/renderer/index.tsx)
+[`examples/hello-plugin/src/frontend/index.tsx`](../../examples/hello-plugin/src/frontend/index.tsx)
 has the button:
 
 ```tsx

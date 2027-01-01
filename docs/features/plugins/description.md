@@ -18,8 +18,8 @@ that the modules are ES modules (`"type": "module"`).
 | `name`       | Yes               | The plugin's name as shown to the user; not empty.                                                                        |
 | `version`    | Yes               | The plugin's own version: a semantic version such as `1.2.3`.                                                             |
 | `apiVersion` | Yes               | The lowest API version the plugin needs: a string `major.minor`, such as `"1.2"`.                                         |
-| `main`       | One of these two, | Path of the backend's entry module.                                                                                       |
-| `renderer`   | or both           | Path of the frontend's entry module.                                                                                      |
+| `backend`    | One of these two, | Path of the backend's entry module.                                                                                       |
+| `frontend`   | or both           | Path of the frontend's entry module.                                                                                      |
 | `stylesheet` | No                | Path of the stylesheet the host applies for the frontend.                                                                 |
 
 Entry paths and the stylesheet path are relative to the plugin's root and use
@@ -46,10 +46,10 @@ Each has the plugin's id and an `activate` function, which is given a host
 object and returns what it contributes. Activation is synchronous: `activate`
 returns the contribution itself, not a promise of it.
 
-- The **frontend** (`RendererPlugin`) runs in the app's frontend process, which
+- The **frontend** (`FrontendPlugin`) runs in the app's frontend process, which
   is sandboxed. Its host object holds the plugin's channel, and it contributes
   section types.
-- The **backend** (`MainPlugin`) runs in the app's backend process and is not
+- The **backend** (`BackendPlugin`) runs in the app's backend process and is not
   sandboxed: it has full Node access. Its host object registers handlers, emits
   events and reports windows that go away. It can contribute a `shutdown`
   function.
@@ -90,8 +90,8 @@ their output directories have the same name and the same grandparent, such as
 directory. An output of `dist/<plugin id>` inside each plugin avoids that.
 
 A plugin is distributed built: the manifest, the entry modules it names
-(`main.js` and `renderer.js`), the stylesheet it names if it has one
-(`renderer.css`), source maps and any files the backend needs at runtime. The
+(`backend.js` and `frontend.js`), the stylesheet it names if it has one
+(`frontend.css`), source maps and any files the backend needs at runtime. The
 backend's bundle carries its own dependencies; only `electron`, the Node
 built-ins and native packages, which are copied beside it, stay outside.
 

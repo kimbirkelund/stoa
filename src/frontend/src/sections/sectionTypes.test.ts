@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { SectionContent, SectionType } from '@stoa/plugin-api/renderer'
+import type { SectionContent, SectionType } from '@stoa/plugin-api/frontend'
 import { SectionContents } from './sectionTypes'
 
 const context = { remove: () => {} }

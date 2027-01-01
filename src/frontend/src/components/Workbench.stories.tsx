@@ -2,7 +2,7 @@ import { StrictMode, useState, type JSX } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, waitFor, within, type UserEventObject } from 'storybook/test'
 import { reactContent } from '@stoa/plugin-api/react'
-import type { SectionType } from '@stoa/plugin-api/renderer'
+import type { SectionType } from '@stoa/plugin-api/frontend'
 import type { LayoutApi } from '../../../shared/api'
 import {
   apply,

@@ -1,4 +1,4 @@
-import type { MainContribution, MainHost, MainPlugin } from '@stoa/plugin-api/main'
+import type { BackendContribution, BackendHost, BackendPlugin } from '@stoa/plugin-api/backend'
 import type { ClientId, PluginMessageArgs, PluginMessageName } from '@stoa/plugin-api/shared'
 
 /**
@@ -18,7 +18,7 @@ interface ActivePlugin {
   handlers: Map<PluginMessageName, Callback>
   listeners: Map<PluginMessageName, Callback>
   goneCallbacks: ((client: ClientId) => unknown)[]
-  contribution: MainContribution
+  contribution: BackendContribution
 }
 
 // The backend rules of the plugin contract (RPL-*). The IPC primitives are
@@ -34,14 +34,14 @@ export class PluginRouter {
 
   // Throws when the plugin cannot be activated, such as when its id is in use
   // (RPL-23). It then gets no calls, and the other plugins are not affected.
-  activate(plugin: MainPlugin): void {
+  activate(plugin: BackendPlugin): void {
     const { id } = plugin
     if (this.plugins.has(id)) throw new Error(`The plugin id "${id}" is already in use.`)
 
     const handlers: ActivePlugin['handlers'] = new Map()
     const listeners: ActivePlugin['listeners'] = new Map()
     const goneCallbacks: ActivePlugin['goneCallbacks'] = []
-    const host: MainHost = {
+    const host: BackendHost = {
       handle: (name, fn) => register(handlers, `Plugin "${id}" already has a handler`, name, fn),
       on: (name, fn) => register(listeners, `Plugin "${id}" already has a listener`, name, fn),
       emit: (client, name, ...args) => {
@@ -158,7 +158,7 @@ function logFailure(message: string, action: () => unknown): void {
 }
 
 // A plugin may have been written without type checking.
-function isContribution(value: unknown): value is MainContribution {
+function isContribution(value: unknown): value is BackendContribution {
   if (typeof value !== 'object' || value === null || 'then' in value) return false
   const { shutdown } = value as { shutdown?: unknown }
   return shutdown === undefined || typeof shutdown === 'function'

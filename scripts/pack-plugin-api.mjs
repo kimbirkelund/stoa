@@ -32,7 +32,7 @@ const DEFAULT_VERSION = '0.0.0-dev'
 const VERSION_PATTERN = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/
 const STYLESHEET = './theme.css'
 
-/** The names of the entries that hold code, such as `main` for `@stoa/plugin-api/main`. */
+/** The names of the entries that hold code, such as `backend` for `@stoa/plugin-api/backend`. */
 export const CODE_ENTRIES = Object.keys(sourcePackage.exports)
   .filter((path) => path !== STYLESHEET)
   .map((path) => path.slice('./'.length))

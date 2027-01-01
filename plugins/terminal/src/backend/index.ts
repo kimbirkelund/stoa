@@ -1,11 +1,11 @@
-import type { MainPlugin } from '@stoa/plugin-api/main'
+import type { BackendPlugin } from '@stoa/plugin-api/backend'
 import type { TerminalSpawnOptions } from '../shared/terminal'
 import { createPty } from './pty'
 import { TerminalSessions } from './terminals'
 
 // A session is owned by the window that created it: that is where its output and
 // exit go (RTM-6, RTM-11), unless it is gone. The sessions drop unusable values.
-const plugin: MainPlugin = {
+const plugin: BackendPlugin = {
   id: 'terminal',
   activate: (host) => {
     const sessions = new TerminalSessions(createPty, {

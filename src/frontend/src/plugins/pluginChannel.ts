@@ -1,4 +1,4 @@
-import type { PluginChannel } from '@stoa/plugin-api/renderer'
+import type { PluginChannel } from '@stoa/plugin-api/frontend'
 import { unwrapReply, type PluginBridge } from '../../../shared/pluginIpc'
 
 /** The channel for the frontend of one plugin: the bridge, bound to the plugin's id (RPL-11). */

@@ -1,8 +1,8 @@
-import type { RendererPlugin } from '@stoa/plugin-api/renderer'
+import type { FrontendPlugin } from '@stoa/plugin-api/frontend'
 import { terminalApi } from './terminalApi'
 import { terminalSectionType } from './terminalSectionType'
 
-const plugin: RendererPlugin = {
+const plugin: FrontendPlugin = {
   id: 'terminal',
   activate: ({ channel }) => ({ sectionTypes: [terminalSectionType(terminalApi(channel))] })
 }

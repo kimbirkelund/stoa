@@ -4,13 +4,13 @@
 
 ```ts
 
+import type { BackendPlugin } from '@stoa/plugin-api/backend';
 import type { ClientId } from '@stoa/plugin-api/shared';
-import type { MainPlugin } from '@stoa/plugin-api/main';
-import type { PluginChannel } from '@stoa/plugin-api/renderer';
+import type { PluginChannel } from '@stoa/plugin-api/frontend';
 
 // @public
 export class Loopback {
-    constructor(plugin: MainPlugin);
+    constructor(plugin: BackendPlugin);
     channelFor(client: ClientId): PluginChannel;
     dropClient(client: ClientId): void;
     shutdown(): Promise<void>;

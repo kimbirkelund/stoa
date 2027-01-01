@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
-import type { MainContribution, MainHost, MainPlugin } from '@stoa/plugin-api/main'
+import type { BackendContribution, BackendHost, BackendPlugin } from '@stoa/plugin-api/backend'
 import type { ClientId } from '@stoa/plugin-api/shared'
 import { PluginRouter, type SendEvent } from './pluginRouter'
 
@@ -9,12 +9,12 @@ const b = 'b' as ClientId
 /** A plugin that only runs `activate`. */
 function plugin(
   id: string,
-  activate: (host: MainHost) => MainContribution | void = () => {}
-): MainPlugin {
+  activate: (host: BackendHost) => BackendContribution | void = () => {}
+): BackendPlugin {
   return { id, activate: (host) => activate(host) ?? {} }
 }
 
-function route(...plugins: MainPlugin[]) {
+function route(...plugins: BackendPlugin[]) {
   const sendEvent = vi.fn<SendEvent>()
   const router = new PluginRouter(sendEvent)
   for (const plugin of plugins) router.activate(plugin)
@@ -81,7 +81,7 @@ describe('activate', () => {
     ['a promise', Promise.resolve({})],
     ['a shutdown that is not a function', { shutdown: true }]
   ])('refuses a plugin whose activate returns %s (RPL-28)', (_what, contribution) => {
-    const bad: MainPlugin = { id: 'bad', activate: () => contribution as MainContribution }
+    const bad: BackendPlugin = { id: 'bad', activate: () => contribution as BackendContribution }
     expect(() => route(bad)).toThrow('"bad"')
   })
 })
@@ -188,7 +188,7 @@ describe('emit', () => {
   })
 
   it('throws to the plugin when the event cannot be sent (RPL-26)', () => {
-    let host!: MainHost
+    let host!: BackendHost
     const { sendEvent } = route(plugin('one', (given) => void (host = given)))
     sendEvent.mockImplementation(() => {
       throw new Error('could not be cloned')
@@ -197,7 +197,7 @@ describe('emit', () => {
   })
 
   it('does nothing for a client that is gone, from its notification on (RPL-22)', () => {
-    let host!: MainHost
+    let host!: BackendHost
     const { router, sendEvent } = route(
       plugin('one', (given) => {
         host = given

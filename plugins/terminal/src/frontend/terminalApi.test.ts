@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { MainHost } from '@stoa/plugin-api/main'
+import type { BackendHost } from '@stoa/plugin-api/backend'
 import type { ClientId } from '@stoa/plugin-api/shared'
 import { Loopback } from '@stoa/plugin-api/testing'
 import { terminalApi } from './terminalApi'
@@ -10,7 +10,7 @@ const window2 = 'window-2' as ClientId
 /** The API in a window, over a backend that only records what reaches it. */
 function connect(create: () => unknown = () => {}) {
   const calls: unknown[][] = []
-  let host!: MainHost
+  let host!: BackendHost
   const loopback = new Loopback({
     id: 'terminal',
     activate: (given) => {

@@ -18,10 +18,10 @@ export const PLUGIN_API_VERSION: string;
 // @public
 export interface PluginManifest {
     apiVersion: string;
+    backend?: string;
+    frontend?: string;
     id: string;
-    main?: string;
     name: string;
-    renderer?: string;
     stylesheet?: string;
     version: string;
 }

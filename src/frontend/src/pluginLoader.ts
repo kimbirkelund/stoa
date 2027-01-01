@@ -1,4 +1,4 @@
-import type { RendererPlugin, SectionType } from '@stoa/plugin-api/renderer'
+import type { FrontendPlugin, SectionType } from '@stoa/plugin-api/frontend'
 import type { PluginManifest } from '@stoa/plugin-api/shared'
 import { isContainerType } from '../../shared/layout'
 import type { PluginBridge } from '../../shared/pluginIpc'
@@ -26,7 +26,7 @@ export interface PluginPage {
 export async function loadPlugins(bridge: PluginBridge, page: PluginPage): Promise<SectionType[]> {
   // All at once, so that several that hang do not add up. Activation is in order, whichever is first.
   const loading = (await bridge.list()).flatMap((manifest) =>
-    manifest.renderer === undefined ? [] : [startLoading(manifest, manifest.renderer, page)]
+    manifest.frontend === undefined ? [] : [startLoading(manifest, manifest.frontend, page)]
   )
   await Promise.allSettled(loading.map(({ half }) => half))
 
@@ -50,14 +50,14 @@ function startLoading({ id, stylesheet: path }: PluginManifest, entry: string, p
   const half = withinLoadTimeout(
     Promise.all([page.importModule(pluginFileUrl(id, entry)), stylesheet?.loaded]),
     `The frontend of plugin "${id}"`
-  ).then(([module]) => (module as { default?: RendererPlugin | null }).default)
+  ).then(([module]) => (module as { default?: FrontendPlugin | null }).default)
   return { id, stylesheet, half }
 }
 
 // A plugin may have been written without type checking.
 function activate(
   id: string,
-  half: RendererPlugin | null | undefined,
+  half: FrontendPlugin | null | undefined,
   bridge: PluginBridge
 ): SectionType[] {
   if (typeof half !== 'object' || half === null) {

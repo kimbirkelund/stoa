@@ -1,5 +1,5 @@
 import { reactContent } from '@stoa/plugin-api/react'
-import type { SectionType } from '@stoa/plugin-api/renderer'
+import type { SectionType } from '@stoa/plugin-api/frontend'
 import './placeholderSection.css'
 
 /** A section with a line of text and nothing behind it. The initial sections have this type (RWB-11). */

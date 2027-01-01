@@ -8,26 +8,26 @@ import type { PluginMessageArgs } from '@stoa/plugin-api/shared';
 import type { PluginMessageName } from '@stoa/plugin-api/shared';
 
 // @public
-export interface PluginChannel {
-    invoke(name: PluginMessageName, ...args: PluginMessageArgs): Promise<unknown>;
-    on(name: PluginMessageName, listener: (...args: PluginMessageArgs) => void): () => void;
-    send(name: PluginMessageName, ...args: PluginMessageArgs): void;
-}
-
-// @public
-export interface RendererContribution {
+export interface FrontendContribution {
     sectionTypes: SectionType[];
 }
 
 // @public
-export interface RendererHost {
+export interface FrontendHost {
     channel: PluginChannel;
 }
 
 // @public
-export interface RendererPlugin {
-    activate(host: RendererHost): RendererContribution;
+export interface FrontendPlugin {
+    activate(host: FrontendHost): FrontendContribution;
     id: string;
+}
+
+// @public
+export interface PluginChannel {
+    invoke(name: PluginMessageName, ...args: PluginMessageArgs): Promise<unknown>;
+    on(name: PluginMessageName, listener: (...args: PluginMessageArgs) => void): () => void;
+    send(name: PluginMessageName, ...args: PluginMessageArgs): void;
 }
 
 // @public

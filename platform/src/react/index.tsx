@@ -7,7 +7,7 @@
 
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { SectionContent } from '../renderer'
+import type { SectionContent } from '../frontend'
 import { ContentTree } from './ContentTree'
 
 /**

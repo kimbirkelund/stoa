@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
-import type { MainContribution, MainHost, MainPlugin } from '../main'
+import type { BackendContribution, BackendHost, BackendPlugin } from '../backend'
 import type { ClientId } from '../shared'
 import { Loopback } from './loopback'
 
@@ -7,8 +7,8 @@ const a = 'a' as ClientId
 const b = 'b' as ClientId
 
 /** A loopback around a plugin that only runs `activate`, and the host the plugin was given. */
-function connect(activate: (host: MainHost) => MainContribution | void = () => {}) {
-  let host!: MainHost
+function connect(activate: (host: BackendHost) => BackendContribution | void = () => {}) {
+  let host!: BackendHost
   const loopback = new Loopback({
     id: 'test',
     activate(given) {
@@ -218,7 +218,7 @@ describe('activating', () => {
     ['a promise', Promise.resolve({})],
     ['a shutdown that is not a function', { shutdown: true }]
   ])('refuses a plugin whose activate returns %s (RPL-28)', (_what, contribution) => {
-    const bad: MainPlugin = { id: 'bad', activate: () => contribution as MainContribution }
+    const bad: BackendPlugin = { id: 'bad', activate: () => contribution as BackendContribution }
     expect(() => new Loopback(bad)).toThrow('"bad"')
   })
 })

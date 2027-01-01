@@ -1,6 +1,6 @@
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import type { MainPlugin } from '@stoa/plugin-api/main'
+import type { BackendPlugin } from '@stoa/plugin-api/backend'
 import { PLUGIN_API_VERSION } from '@stoa/plugin-api/shared'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { PLUGIN_LOAD_TIMEOUT_MS } from '../shared/pluginTimeout'
@@ -14,12 +14,12 @@ const manifest = (id: string, fields: object = {}): Record<string, unknown> => (
   id,
   name: id,
   version: '1.0.0',
-  apiVersion: '1.0',
-  renderer: 'renderer.js',
+  apiVersion: '2.0',
+  frontend: 'frontend.js',
   ...fields
 })
-const withBackend = (id: string) => manifest(id, { main: 'main.js' })
-const half = (id: string): MainPlugin => ({ id, activate: () => ({}) })
+const withBackend = (id: string) => manifest(id, { backend: 'backend.js' })
+const half = (id: string): BackendPlugin => ({ id, activate: () => ({}) })
 
 function failure(code: string): Error {
   return Object.assign(new Error(code), { code })
@@ -85,8 +85,8 @@ describe('loadPlugins', () => {
           [named]: { c: manifest('three') }
         },
         {
-          [join(builtin, 'a', 'main.js')]: { default: one },
-          [join(user, 'b', 'main.js')]: { default: two }
+          [join(builtin, 'a', 'backend.js')]: { default: one },
+          [join(user, 'b', 'backend.js')]: { default: two }
         }
       )
     )
@@ -184,7 +184,7 @@ describe('loadPlugins', () => {
   it('does not import a duplicate, nor load it in place of a plugin that fails (RPL-42)', async () => {
     const files = system(
       { [builtin]: { a: withBackend('one') }, [user]: { a: withBackend('one') } },
-      { [join(user, 'a', 'main.js')]: { default: half('one') } }
+      { [join(user, 'a', 'backend.js')]: { default: half('one') } }
     )
     const importModule = vi.fn((url: string) => files.importModule(url))
     expect(await loadPlugins(all.slice(0, 2), { ...files, importModule })).toEqual([])
@@ -201,8 +201,8 @@ describe('loadPlugins', () => {
       system(
         { [named]: { bad: withBackend('bad'), good: withBackend('good') } },
         {
-          [join(named, 'bad', 'main.js')]: module,
-          [join(named, 'good', 'main.js')]: { default: half('good') }
+          [join(named, 'bad', 'backend.js')]: module,
+          [join(named, 'good', 'backend.js')]: { default: half('good') }
         }
       )
     )
@@ -224,7 +224,7 @@ describe('loadPlugins, when an import does not settle in time (RPL-44)', () => {
   function loadAfter(pending: Promise<unknown>) {
     const files = system(
       { [named]: { bad: withBackend('bad'), good: withBackend('good') } },
-      { [join(named, 'good', 'main.js')]: { default: half('good') } }
+      { [join(named, 'good', 'backend.js')]: { default: half('good') } }
     )
     return loadPlugins([{ path: named }], {
       ...files,
@@ -271,15 +271,15 @@ describe('loadPlugins, when an import does not settle in time (RPL-44)', () => {
 
 describe('activateBackends', () => {
   it('returns the plugins without those whose activation failed, which it logs (RPL-44)', async () => {
-    const halves = { [join(named, 'a', 'main.js')]: { default: half('one') } }
+    const halves = { [join(named, 'a', 'backend.js')]: { default: half('one') } }
     const plugins = await loadPlugins(
       [{ path: named }],
       system(
         { [named]: { a: withBackend('one'), b: withBackend('two'), c: manifest('three') } },
-        { ...halves, [join(named, 'b', 'main.js')]: { default: half('two') } }
+        { ...halves, [join(named, 'b', 'backend.js')]: { default: half('two') } }
       )
     )
-    const activate = vi.fn((backend: MainPlugin) => {
+    const activate = vi.fn((backend: BackendPlugin) => {
       if (backend.id === 'one') throw new Error('broken')
     })
 

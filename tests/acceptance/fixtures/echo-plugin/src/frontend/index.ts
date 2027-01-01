@@ -1,7 +1,7 @@
-import type { RendererPlugin } from '@stoa/plugin-api/renderer'
+import type { FrontendPlugin } from '@stoa/plugin-api/frontend'
 import { echoContent } from './echoContent'
 
-const plugin: RendererPlugin = {
+const plugin: FrontendPlugin = {
   id: 'echo',
   activate: ({ channel }) => ({
     sectionTypes: [

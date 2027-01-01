@@ -7,9 +7,9 @@ const valid = {
   name: 'Word count',
   version: '1.2.3',
   apiVersion: PLUGIN_API_VERSION,
-  main: 'dist/main.js',
-  renderer: './dist/renderer.js',
-  stylesheet: 'dist/renderer.css'
+  backend: 'dist/backend.js',
+  frontend: './dist/frontend.js',
+  stylesheet: 'dist/frontend.css'
 }
 
 const [major, minor] = PLUGIN_API_VERSION.split('.').map(Number)
@@ -45,11 +45,14 @@ describe('parseManifest', () => {
     expect(parseManifest(valid)).toEqual(valid)
   })
 
-  it.each(['main', 'renderer', 'stylesheet'] as const)('accepts a manifest without %s', (field) => {
-    const manifest = parseManifest(without(field))
-    expect(manifest).toEqual(without(field))
-    expect(manifest).not.toHaveProperty(field)
-  })
+  it.each(['backend', 'frontend', 'stylesheet'] as const)(
+    'accepts a manifest without %s',
+    (field) => {
+      const manifest = parseManifest(without(field))
+      expect(manifest).toEqual(without(field))
+      expect(manifest).not.toHaveProperty(field)
+    }
+  )
 
   it('leaves out fields it does not know', () => {
     expect(parseManifest({ ...valid, homepage: 'https://example.com' })).toEqual(valid)
@@ -92,22 +95,22 @@ describe('parseManifest', () => {
     ['apiVersion', '01.0'],
     ['apiVersion', '1.00'],
     ['apiVersion', '1.0\n'],
-    ['main', ''],
-    ['main', 5],
-    ['main', null],
-    ['main', '/etc/main.js'],
-    ['main', '../main.js'],
-    ['main', 'dist/../../main.js'],
-    ['main', 'C:/main.js'],
-    ['main', 'dist\\main.js'],
-    ['main', 'dist/../main.js'],
-    ['main', '.'],
-    ['main', 'dist/'],
-    ['main', 'dist/.'],
-    ['renderer', ''],
-    ['renderer', '../renderer.js'],
+    ['backend', ''],
+    ['backend', 5],
+    ['backend', null],
+    ['backend', '/etc/backend.js'],
+    ['backend', '../backend.js'],
+    ['backend', 'dist/../../backend.js'],
+    ['backend', 'C:/backend.js'],
+    ['backend', 'dist\\backend.js'],
+    ['backend', 'dist/../backend.js'],
+    ['backend', '.'],
+    ['backend', 'dist/'],
+    ['backend', 'dist/.'],
+    ['frontend', ''],
+    ['frontend', '../frontend.js'],
     ['stylesheet', ''],
-    ['stylesheet', '../renderer.css']
+    ['stylesheet', '../frontend.css']
   ])('rejects a malformed %s: %j', (field, value) => {
     expect(() => parseManifest({ ...valid, [field]: value })).toThrow(`"${field}"`)
   })
@@ -129,7 +132,7 @@ describe('parseManifest', () => {
   it('rejects a manifest with neither a backend nor a frontend', () => {
     const { id, name, version, apiVersion } = valid
     expect(() => parseManifest({ id, name, version, apiVersion })).toThrow(
-      /"main", "renderer" or both/
+      /"backend", "frontend" or both/
     )
   })
 })

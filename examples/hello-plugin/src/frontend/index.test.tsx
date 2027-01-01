@@ -3,7 +3,7 @@ import type { ClientId } from '@stoa/plugin-api/shared'
 import { Loopback } from '@stoa/plugin-api/testing'
 import { act } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import mainPlugin from '../main'
+import backendPlugin from '../backend'
 import plugin from './index'
 
 // Tells React that the tests wrap what changes the content in `act`.
@@ -15,7 +15,7 @@ let dispose: () => Promise<void>
 
 /** Shows a new section, connected to the plugin's own backend. */
 beforeEach(async () => {
-  const channel = new Loopback(mainPlugin).channelFor('window-1' as ClientId)
+  const channel = new Loopback(backendPlugin).channelFor('window-1' as ClientId)
   const [sectionType] = plugin.activate({ channel }).sectionTypes
   const content = sectionType.create('section-1', { remove })
   container = document.createElement('div')

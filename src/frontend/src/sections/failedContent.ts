@@ -1,4 +1,4 @@
-import type { SectionContent, SectionContext } from '@stoa/plugin-api/renderer'
+import type { SectionContent, SectionContext } from '@stoa/plugin-api/frontend'
 
 /** Stands in for content that its section type failed to create: says why, and can be removed. */
 export function failedContent(error: unknown, { remove }: SectionContext): SectionContent {

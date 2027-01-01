@@ -4,7 +4,7 @@ import { WorkspaceLauncher } from './components/WorkspaceLauncher'
 import { WorkspaceView } from './components/WorkspaceView'
 import { loadPlugins } from './pluginLoader'
 import { pluginPage } from './plugins/pluginPage'
-import type { SectionType } from '@stoa/plugin-api/renderer'
+import type { SectionType } from '@stoa/plugin-api/frontend'
 import type { WorkspaceEntry } from '../../shared/api'
 import type { Workspace } from '../../shared/workspace'
 

@@ -8,8 +8,8 @@
 // of the last one that succeeded.
 //
 // The output directory must be new, empty or an earlier build, which is replaced. It then holds the
-// manifest, `main.js` and `renderer.js` for the backend and the frontend the plugin has,
-// `renderer.css` when the frontend imports styles, source maps, and the packages listed under
+// manifest, `backend.js` and `frontend.js` for the backend and the frontend the plugin has,
+// `frontend.css` when the frontend imports styles, source maps, and the packages listed under
 // `stoa.nativeDependencies` in the plugin's `package.json`. Those are copied whole, because a
 // native module cannot be bundled; a package they need at runtime must be listed too. Everything
 // else the plugin imports is bundled, except `electron` and Node's own modules.
@@ -40,7 +40,7 @@ import { PLUGIN_API_VERSION, parseManifest } from '@stoa/plugin-api/shared'
 
 export const MANIFEST_FILE = 'stoa-plugin.json'
 
-// Makes Node load main.js as an ES module wherever the output directory is copied to.
+// Makes Node load backend.js as an ES module wherever the output directory is copied to.
 const BUILT_PACKAGE = { type: 'module' }
 
 /** How often a watch looks for changes, in ms. */
@@ -224,23 +224,24 @@ function checkReplaceable(root, out) {
 }
 
 /**
- * Whether `directory` holds what this script writes, whichever version of the plugin API it was built
- * for. A plugin's source has a manifest as well.
+ * Whether `directory` holds what this script writes, whatever `apiVersion` its manifest states. A
+ * build for plugin API 1.x does not count, because its manifest fields and files have other names; it
+ * must be deleted by hand. A plugin's source has a manifest as well.
  */
 function isEarlierBuild(directory) {
   try {
     const builtManifest = readJson(join(directory, MANIFEST_FILE))
     if (builtManifest.apiVersion === undefined) return false
-    const { main, renderer } = parseManifest({
+    const { backend, frontend } = parseManifest({
       ...builtManifest,
       apiVersion: PLUGIN_API_VERSION
     })
     const packageJson = readJson(join(directory, 'package.json'))
     return (
-      (main === undefined || main === 'main.js') &&
-      (renderer === undefined || renderer === 'renderer.js') &&
+      (backend === undefined || backend === 'backend.js') &&
+      (frontend === undefined || frontend === 'frontend.js') &&
       // A plugin written by hand can have the same names, but hardly source maps.
-      [main, renderer].every((entry) => !entry || existsSync(join(directory, `${entry}.map`))) &&
+      [backend, frontend].every((entry) => !entry || existsSync(join(directory, `${entry}.map`))) &&
       JSON.stringify(packageJson) === JSON.stringify(BUILT_PACKAGE)
     )
   } catch {
@@ -253,8 +254,8 @@ async function writePlugin(root, out, manifest, nativePackages) {
   const nodeEnv = process.env.NODE_ENV
   process.env.NODE_ENV = 'production'
   try {
-    if (manifest.renderer) await build(rendererConfig(root, out, manifest.renderer))
-    if (manifest.main) await build(mainConfig(root, out, manifest.main, nativePackages))
+    if (manifest.frontend) await build(frontendConfig(root, out, manifest.frontend))
+    if (manifest.backend) await build(backendConfig(root, out, manifest.backend, nativePackages))
   } finally {
     if (nodeEnv === undefined) delete process.env.NODE_ENV
     else process.env.NODE_ENV = nodeEnv
@@ -263,10 +264,10 @@ async function writePlugin(root, out, manifest, nativePackages) {
   for (const name of nativePackages) copyPackage(name, root, out)
   writeJson(join(out, MANIFEST_FILE), {
     ...manifest,
-    main: manifest.main && 'main.js',
-    renderer: manifest.renderer && 'renderer.js',
+    backend: manifest.backend && 'backend.js',
+    frontend: manifest.frontend && 'frontend.js',
     // Styles are found by the frontend importing them, whatever the source manifest says.
-    stylesheet: existsSync(join(out, 'renderer.css')) ? 'renderer.css' : undefined
+    stylesheet: existsSync(join(out, 'frontend.css')) ? 'frontend.css' : undefined
   })
   writeJson(join(out, 'package.json'), BUILT_PACKAGE)
 }
@@ -282,7 +283,7 @@ function commonConfig(root) {
   }
 }
 
-function rendererConfig(root, outDir, entry) {
+function frontendConfig(root, outDir, entry) {
   return {
     ...commonConfig(root),
     plugins: [react()],
@@ -297,14 +298,14 @@ function rendererConfig(root, outDir, entry) {
       lib: {
         entry: join(root, entry),
         formats: ['es'],
-        fileName: () => 'renderer.js',
-        cssFileName: 'renderer'
+        fileName: () => 'frontend.js',
+        cssFileName: 'frontend'
       }
     }
   }
 }
 
-function mainConfig(root, outDir, entry, nativePackages) {
+function backendConfig(root, outDir, entry, nativePackages) {
   const external = ['electron', ...nativePackages]
   return {
     ...commonConfig(root),
@@ -317,7 +318,7 @@ function mainConfig(root, outDir, entry, nativePackages) {
       ssr: join(root, entry),
       rolldownOptions: {
         external: (id) => external.some((name) => id === name || id.startsWith(`${name}/`)),
-        output: { format: 'es', entryFileNames: 'main.js', chunkFileNames: 'main-[hash].js' }
+        output: { format: 'es', entryFileNames: 'backend.js', chunkFileNames: 'backend-[hash].js' }
       }
     }
   }

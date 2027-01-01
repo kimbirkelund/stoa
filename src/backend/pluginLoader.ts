@@ -1,6 +1,6 @@
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import type { MainPlugin } from '@stoa/plugin-api/main'
+import type { BackendPlugin } from '@stoa/plugin-api/backend'
 import { parseManifest, type PluginManifest } from '@stoa/plugin-api/shared'
 import { withinLoadTimeout } from '../shared/pluginTimeout'
 
@@ -18,7 +18,7 @@ export interface LoadedPlugin {
   /** The absolute path of the directory that holds the plugin. */
   directory: string
   /** Absent when the plugin has only a frontend. */
-  backend?: MainPlugin
+  backend?: BackendPlugin
 }
 
 /** What the loader needs of the system, injected so that its rules can be tested without files. */
@@ -64,7 +64,7 @@ export async function loadPlugins(
  */
 export function activateBackends(
   plugins: readonly LoadedPlugin[],
-  activate: (backend: MainPlugin) => void
+  activate: (backend: BackendPlugin) => void
 ): LoadedPlugin[] {
   return plugins.filter(({ directory, backend }) => {
     try {
@@ -115,15 +115,15 @@ async function readManifest(
 
 async function importBackend(
   directory: string,
-  { id, main: entry }: PluginManifest,
+  { id, backend: entry }: PluginManifest,
   system: LoaderSystem
-): Promise<MainPlugin | undefined> {
+): Promise<BackendPlugin | undefined> {
   if (entry === undefined) return undefined
   const module = await withinLoadTimeout(
     system.importModule(pathToFileURL(join(directory, entry)).href),
     `The backend of plugin "${id}"`
   )
-  const backend = (module as { default?: MainPlugin | null }).default
+  const backend = (module as { default?: BackendPlugin | null }).default
   if (typeof backend !== 'object' || backend === null) {
     throw new Error(`The backend of plugin "${id}" is not the default export of ${entry}.`)
   }

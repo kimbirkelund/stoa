@@ -3,11 +3,11 @@ import type { ClientId, PluginMessageArgs, PluginMessageName } from '../shared'
 /**
  * The backend of a plugin: the part that runs in the app's backend process, with full Node access.
  * There is one for all windows. It is the default export of the module the manifest names as
- * `main`.
+ * `backend`.
  *
- * @since 1.0
+ * @since 2.0
  */
-export interface MainPlugin {
+export interface BackendPlugin {
   /** The same id as in the plugin's manifest. */
   id: string
   /**
@@ -15,16 +15,16 @@ export interface MainPlugin {
    * so none is missing when the first message arrives. Synchronous: return the contribution itself,
    * not a promise of it, even when it is empty: the host refuses the plugin otherwise.
    */
-  activate(host: MainHost): MainContribution
+  activate(host: BackendHost): BackendContribution
 }
 
 /**
  * What the host gives the backend of a plugin to talk to its frontend, which runs once in
  * each window. It reaches no other plugin.
  *
- * @since 1.0
+ * @since 2.0
  */
-export interface MainHost {
+export interface BackendHost {
   /**
    * Answers the calls the frontend makes with `PluginChannel.invoke` under `name`. `client` is
    * the window that calls. What `fn` returns, or the promise it returns resolves to, is the result
@@ -69,12 +69,12 @@ export interface MainHost {
 /**
  * What the backend of a plugin gives back to the host.
  *
- * @since 1.0
+ * @since 2.0
  */
-export interface MainContribution {
+export interface BackendContribution {
   /**
    * Called once when the application quits, which waits until the promise settles. By then every
-   * window is gone, and the callbacks given to `MainHost.onClientGone` have been called for each.
+   * window is gone, and the callbacks given to `BackendHost.onClientGone` have been called for each.
    * Stop what would otherwise outlive the application, such as child processes. Leave it out when
    * there is nothing to stop.
    *

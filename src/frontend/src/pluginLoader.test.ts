@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
-import type { RendererHost, RendererPlugin, SectionType } from '@stoa/plugin-api/renderer'
+import type { FrontendHost, FrontendPlugin, SectionType } from '@stoa/plugin-api/frontend'
 import type { PluginManifest } from '@stoa/plugin-api/shared'
 import type { PluginBridge } from '../../shared/pluginIpc'
 import { PLUGIN_LOAD_TIMEOUT_MS } from '../../shared/pluginTimeout'
@@ -9,11 +9,11 @@ const manifest = (id: string, fields: Partial<PluginManifest> = {}): PluginManif
   id,
   name: id,
   version: '1.0.0',
-  apiVersion: '1.0',
-  renderer: 'renderer.js',
+  apiVersion: '2.0',
+  frontend: 'frontend.js',
   ...fields
 })
-const styled = (id: string) => manifest(id, { stylesheet: 'renderer.css' })
+const styled = (id: string) => manifest(id, { stylesheet: 'frontend.css' })
 
 const sectionType = (id: string): SectionType => ({
   id,
@@ -25,7 +25,7 @@ const sectionType = (id: string): SectionType => ({
 /** The module of a plugin frontend that contributes one section type, named after it. */
 const half = (
   id: string,
-  activate: RendererPlugin['activate'] = () => ({ sectionTypes: [sectionType(id)] })
+  activate: FrontendPlugin['activate'] = () => ({ sectionTypes: [sectionType(id)] })
 ) => ({ default: { id, activate } })
 
 function fakeBridge(...manifests: PluginManifest[]) {
@@ -82,12 +82,12 @@ describe('loadPlugins', () => {
       })
     let finish!: (module: unknown) => void
     const { page } = fakePage({
-      'stoa-plugin://one/renderer.js': new Promise((resolve) => (finish = resolve)),
-      'stoa-plugin://none/renderer.js': contributing('none', []),
+      'stoa-plugin://one/frontend.js': new Promise((resolve) => (finish = resolve)),
+      'stoa-plugin://none/frontend.js': contributing('none', []),
       'stoa-plugin://two/dist/r.js': contributing('two', [c])
     })
     const loading = loadPlugins(
-      fakeBridge(manifest('one'), manifest('none'), manifest('two', { renderer: 'dist/r.js' })),
+      fakeBridge(manifest('one'), manifest('none'), manifest('two', { frontend: 'dist/r.js' })),
       page
     )
     // The others are loaded by now.
@@ -100,21 +100,21 @@ describe('loadPlugins', () => {
 
   it('passes over a plugin without a frontend (RPL-3)', async () => {
     const { page } = fakePage({})
-    const backendOnly = manifest('backend-only', { renderer: undefined, main: 'main.js' })
+    const backendOnly = manifest('backend-only', { frontend: undefined, backend: 'backend.js' })
     expect(await loadPlugins(fakeBridge(backendOnly), page)).toEqual([])
     expect(logged).not.toHaveBeenCalled()
   })
 
   it('gives each plugin a channel bound to its own id (RPL-5, RPL-11)', async () => {
-    const hosts: RendererHost[] = []
-    const keepHost = (host: RendererHost) => {
+    const hosts: FrontendHost[] = []
+    const keepHost = (host: FrontendHost) => {
       hosts.push(host)
       return { sectionTypes: [] }
     }
     const bridge = fakeBridge(manifest('one'), manifest('two'))
     const { page } = fakePage({
-      'stoa-plugin://one/renderer.js': half('one', keepHost),
-      'stoa-plugin://two/renderer.js': half('two', keepHost)
+      'stoa-plugin://one/frontend.js': half('one', keepHost),
+      'stoa-plugin://two/frontend.js': half('two', keepHost)
     })
     await loadPlugins(bridge, page)
     const listener = vi.fn()
@@ -130,8 +130,8 @@ describe('loadPlugins', () => {
     const activate = vi.fn(() => ({ sectionTypes: [] }))
     let apply!: () => void
     const { page, linked } = fakePage(
-      { 'stoa-plugin://one/renderer.js': half('one', activate) },
-      { 'stoa-plugin://one/renderer.css': new Promise((resolve) => (apply = resolve)) }
+      { 'stoa-plugin://one/frontend.js': half('one', activate) },
+      { 'stoa-plugin://one/frontend.css': new Promise((resolve) => (apply = resolve)) }
     )
     const loading = loadPlugins(fakeBridge(styled('one')), page)
     await new Promise((resolve) => setTimeout(resolve))
@@ -139,7 +139,7 @@ describe('loadPlugins', () => {
     apply()
     await loading
     expect(activate).toHaveBeenCalledOnce()
-    expect(linked).toEqual(['stoa-plugin://one/renderer.css'])
+    expect(linked).toEqual(['stoa-plugin://one/frontend.css'])
   })
 
   /** A frontend that contributes a good section type, and then one with `fields` changed. */
@@ -205,12 +205,12 @@ describe('loadPlugins', () => {
     'skips and logs a plugin whose frontend %s, and its styles (RPL-45)',
     async (_what, module, reason) => {
       const { page, linked } = fakePage({
-        ...(module && { 'stoa-plugin://bad/renderer.js': module }),
-        'stoa-plugin://good/renderer.js': half('good')
+        ...(module && { 'stoa-plugin://bad/frontend.js': module }),
+        'stoa-plugin://good/frontend.js': half('good')
       })
       const types = await loadPlugins(fakeBridge(styled('bad'), styled('good')), page)
       expect(ids(types)).toEqual(['good'])
-      expect(linked).toEqual(['stoa-plugin://good/renderer.css'])
+      expect(linked).toEqual(['stoa-plugin://good/frontend.css'])
       expect(log()).toEqual([expect.stringContaining('"bad"')])
       expect(log()[0]).toContain(reason)
     }
@@ -219,12 +219,12 @@ describe('loadPlugins', () => {
   it('skips and logs a plugin that contributes the section type of an earlier one (RPL-50)', async () => {
     const first = sectionType('shared')
     const { page, linked } = fakePage({
-      'stoa-plugin://one/renderer.js': half('one', () => ({ sectionTypes: [first] })),
-      'stoa-plugin://two/renderer.js': half('two', () => ({
+      'stoa-plugin://one/frontend.js': half('one', () => ({ sectionTypes: [first] })),
+      'stoa-plugin://two/frontend.js': half('two', () => ({
         sectionTypes: [sectionType('other'), sectionType('shared')]
       })),
       // Its id is free, because the plugin that also has it was skipped.
-      'stoa-plugin://four/renderer.js': half('four', () => ({
+      'stoa-plugin://four/frontend.js': half('four', () => ({
         sectionTypes: [sectionType('other')]
       }))
     })
@@ -242,10 +242,10 @@ describe('loadPlugins', () => {
     const activate = vi.fn(() => ({ sectionTypes: [] }))
     const { page, linked } = fakePage(
       {
-        'stoa-plugin://bad/renderer.js': half('bad', activate),
-        'stoa-plugin://good/renderer.js': half('good')
+        'stoa-plugin://bad/frontend.js': half('bad', activate),
+        'stoa-plugin://good/frontend.js': half('good')
       },
-      { 'stoa-plugin://bad/renderer.css': Promise.reject(new Error('no styles')) }
+      { 'stoa-plugin://bad/frontend.css': Promise.reject(new Error('no styles')) }
     )
     const types = await loadPlugins(fakeBridge(styled('bad'), manifest('good')), page)
     expect(ids(types)).toEqual(['good'])
@@ -267,11 +267,11 @@ describe('loadPlugins, when a frontend does not load in time (RPL-48)', () => {
     const never = new Promise<never>(() => {})
     const { page, linked } = fakePage(
       {
-        'stoa-plugin://import/renderer.js': never,
-        'stoa-plugin://style/renderer.js': half('style'),
-        'stoa-plugin://good/renderer.js': half('good')
+        'stoa-plugin://import/frontend.js': never,
+        'stoa-plugin://style/frontend.js': half('style'),
+        'stoa-plugin://good/frontend.js': half('good')
       },
-      { 'stoa-plugin://style/renderer.css': never }
+      { 'stoa-plugin://style/frontend.css': never }
     )
     const loading = loadPlugins(
       fakeBridge(manifest('import'), styled('style'), manifest('good')),

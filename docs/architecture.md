@@ -85,9 +85,9 @@ ends.
   node that an operation names and hands it to the node's type.
 - `src/shared/params.ts` declares an operation's parameters and checks arguments
   against them.
-- `src/main/layout.ts` is the owner. It holds the state and is the only one to
-  give out ids.
-- `src/renderer/src/layout/useLayout.ts` keeps the mirror in the frontend. The
+- `src/backend/layout.ts` is the owner. It holds the state and is the only one
+  to give out ids.
+- `src/frontend/src/layout/useLayout.ts` keeps the mirror in the frontend. The
   workbench receives its layout source as a prop, so stories run it on one in
   memory.
 
@@ -155,7 +155,7 @@ loader reads every plugin at runtime from the directory that holds it (see
 ## The plugin contract
 
 A plugin is a manifest, `stoa-plugin.json`, with an optional frontend, a
-`RendererPlugin`, and an optional backend, a `MainPlugin`.
+`FrontendPlugin`, and an optional backend, a `BackendPlugin`.
 [Plugins](features/plugins/_index.md) specifies the behavior; this section says
 which part holds what.
 
@@ -165,27 +165,28 @@ React helper:
 | Export                      | Holds                                                                                                                        |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `@stoa/plugin-api/shared`   | `PluginManifest`, its validator and `PLUGIN_API_VERSION`; `ClientId`, names and arguments                                    |
-| `@stoa/plugin-api/renderer` | `RendererPlugin`, `RendererHost`, `RendererContribution`, `PluginChannel`, `SectionType`, `SectionContext`, `SectionContent` |
-| `@stoa/plugin-api/main`     | `MainPlugin`, `MainHost`, `MainContribution`                                                                                 |
+| `@stoa/plugin-api/frontend` | `FrontendPlugin`, `FrontendHost`, `FrontendContribution`, `PluginChannel`, `SectionType`, `SectionContext`, `SectionContent` |
+| `@stoa/plugin-api/backend`  | `BackendPlugin`, `BackendHost`, `BackendContribution`                                                                        |
 | `@stoa/plugin-api/react`    | Optional helper that makes section content from a React render function                                                      |
-| `@stoa/plugin-api/testing`  | Loopback that connects a `MainPlugin` to a `PluginChannel` in memory, for a plugin's tests                                   |
+| `@stoa/plugin-api/testing`  | Loopback that connects a `BackendPlugin` to a `PluginChannel` in memory, for a plugin's tests                                |
 
 The app serves it:
 
-- `src/main/pluginRouter.ts` activates the backends, gives each its `MainHost`,
-  and routes calls by plugin id and name. It is a pure module: the IPC
-  primitives are injected, and it imports no Electron.
-- `src/main/quitHold.ts` holds the quit until the plugins have shut down. It is
-  pure in the same way; `src/main/index.ts` connects both to Electron.
+- `src/backend/pluginRouter.ts` activates the backends, gives each its
+  `BackendHost`, and routes calls by plugin id and name. It is a pure module:
+  the IPC primitives are injected, and it imports no Electron.
+- `src/backend/quitHold.ts` holds the quit until the plugins have shut down. It
+  is pure in the same way; `src/backend/index.ts` connects both to Electron.
 - `src/preload/index.ts` exposes one generic bridge, `window.stoa.plugins`. It
   knows no plugin.
 - `src/shared/pluginIpc.ts` holds what both ends of the bridge agree on; over it
   the window also asks for the manifests of the loaded plugins.
-- `src/main/pluginLoader.ts` finds the plugins, checks their manifests and ids
-  and imports the backends. It is pure: file access and `import` are injected.
-- `src/renderer/src/pluginLoader.ts` imports and activates the frontends, each
+- `src/backend/pluginLoader.ts` finds the plugins, checks their manifests and
+  ids and imports the backends. It is pure: file access and `import` are
+  injected.
+- `src/frontend/src/pluginLoader.ts` imports and activates the frontends, each
   with a `PluginChannel` bound to its id by
-  `src/renderer/src/plugins/pluginChannel.ts`, and collects their section types.
+  `src/frontend/src/plugins/pluginChannel.ts`, and collects their section types.
 - The workbench gives each section's content an element of its own, attaches the
   content when the section is shown and detaches it when it is not.
 
@@ -225,21 +226,21 @@ handlers throw.
 
 ```mermaid
 sequenceDiagram
-  participant RP as RendererPlugin
+  participant FP as FrontendPlugin
   participant CH as PluginChannel (bound to id)
   participant PB as Preload bridge
   participant PR as PluginRouter
-  participant MP as MainPlugin
-  RP->>CH: invoke("create", options)
+  participant BP as BackendPlugin
+  FP->>CH: invoke("create", options)
   CH->>PB: plugins.invoke(id, "create", options)
   PB->>PR: plugin:invoke (id, "create", [options])
-  PR->>MP: handler(client, options)
-  MP-->>PR: result or rejection
+  PR->>BP: handler(client, options)
+  BP-->>PR: result or rejection
   PR-->>CH: success-or-error envelope
-  CH-->>RP: promise settles
-  MP->>PR: emit(client, "data", payload)
+  CH-->>FP: promise settles
+  BP->>PR: emit(client, "data", payload)
   PR->>PB: plugin:event (id, "data", [payload]), to that window only
-  PB->>RP: listener(payload)
+  PB->>FP: listener(payload)
 ```
 
 ### Isolation
@@ -261,10 +262,10 @@ declares its own dependencies, among them `@xterm/xterm` and `node-pty`.
 
 - `stoa-plugin.json` gives the id `terminal` and the entries of the backend and
   the frontend.
-- `src/main/index.ts` default-exports the `MainPlugin`. It runs the sessions on
-  pseudo-terminals, and remembers for each the client id of the window that
-  created it, which gets its output and exit.
-- `src/renderer/index.ts` default-exports the `RendererPlugin`. It builds the
+- `src/backend/index.ts` default-exports the `BackendPlugin`. It runs the
+  sessions on pseudo-terminals, and remembers for each the client id of the
+  window that created it, which gets its output and exit.
+- `src/frontend/index.ts` default-exports the `FrontendPlugin`. It builds the
   plugin's own terminal API from the `PluginChannel` and contributes the
   terminal section type, whose content it makes with the React helper. Its
   stylesheet defines the defaults of the terminal's own theme tokens under
@@ -318,8 +319,8 @@ the statements that no released app loads plugins in
 The source of the platform and of each plugin is under the package's own `src/`,
 split by the process it runs in. A package has only the directories it needs:
 
-- `src/main/` — the backend.
-- `src/renderer/` — the frontend.
+- `src/backend/` — the backend.
+- `src/frontend/` — the frontend.
 - `src/shared/` — code used by both.
 
 The platform also has `src/react/`, the React helper, and `src/testing/`, the

@@ -11,7 +11,7 @@ default values only. Use the tokens all the same.
 ## Use the tokens
 
 From
-[`examples/hello-plugin/src/renderer/hello.css`](../../examples/hello-plugin/src/renderer/hello.css):
+[`examples/hello-plugin/src/frontend/hello.css`](../../examples/hello-plugin/src/frontend/hello.css):
 
 ```css
 /* Every plugin's styles apply to the whole window, so prefix the class names. */
@@ -53,7 +53,7 @@ sections is shown.
 
 When the shared tokens are not enough, add your own, with their defaults under
 `:root`. A theme can then set them too. From
-[`plugins/terminal/src/renderer/terminal-theme.css`](../../plugins/terminal/src/renderer/terminal-theme.css),
+[`plugins/terminal/src/frontend/terminal-theme.css`](../../plugins/terminal/src/frontend/terminal-theme.css),
 which has more of them:
 
 ```css
@@ -72,7 +72,7 @@ rest.
 
 A canvas, or a library that draws by itself, needs the values in script. Read
 them from an element of your content that is in the page. From
-[`plugins/terminal/src/renderer/theme.ts`](../../plugins/terminal/src/renderer/theme.ts),
+[`plugins/terminal/src/frontend/theme.ts`](../../plugins/terminal/src/frontend/theme.ts),
 which goes on with the other colours:
 
 ```ts
@@ -97,4 +97,4 @@ export function readTerminalTheme(element: HTMLElement): ITheme {
 With React, being shown is not something a component is told. The terminal finds
 out with a `ResizeObserver` on its view, which also reports when an element
 leaves the page and comes back; see
-[`TerminalSection.tsx`](../../plugins/terminal/src/renderer/TerminalSection.tsx).
+[`TerminalSection.tsx`](../../plugins/terminal/src/frontend/TerminalSection.tsx).

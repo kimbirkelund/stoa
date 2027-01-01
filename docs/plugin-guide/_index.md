@@ -24,8 +24,8 @@ from:
 - [Getting started](getting-started.md) — from an empty directory to a plugin
   that runs in the app.
 - [The manifest and versioning](manifest-and-versioning.md) —
-  `stoa-plugin.json`, which API version to ask for, and what happens when the
-  app does not have it.
+  `stoa-plugin.json`, which API version to ask for, what happens when the app
+  does not have it, and what changed in 2.0.
 
 ## Writing a plugin
 

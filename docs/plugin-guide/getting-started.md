@@ -23,11 +23,11 @@ and the build command. In `<stoa>`, install the dependencies and pack it:
 
 ```pwsh
 ./build.ps1 -DoInstall
-npm run pack:plugin-api -- --version 1.0.0
+npm run pack:plugin-api -- --version 2.0.0
 ```
 
 The last line of the output is the path of the tarball,
-`<stoa>/out/plugin-api/stoa-plugin-api-1.0.0.tgz`.
+`<stoa>/out/plugin-api/stoa-plugin-api-2.0.0.tgz`.
 
 Without `--version` the package would be called 0.0.0-dev. The major and minor
 you give should be those in
@@ -44,12 +44,12 @@ Create the directory `<my-plugin>`, and copy these files into it from
 | `tsconfig.json`         | The settings for the type check                                         |
 | `.npmrc`                | Turns the lockfile off while the plugin API is installed from a tarball |
 | `.gitignore`            | Leaves out the dependencies and what the build writes                   |
-| `src/renderer/css.d.ts` | Lets TypeScript accept the import of a stylesheet                       |
+| `src/frontend/css.d.ts` | Lets TypeScript accept the import of a stylesheet                       |
 
 Then install the dependencies, with the tarball from step 1:
 
 ```sh
-npm install <stoa>/out/plugin-api/stoa-plugin-api-1.0.0.tgz
+npm install <stoa>/out/plugin-api/stoa-plugin-api-2.0.0.tgz
 ```
 
 A plain `npm install` fails at this point, because it looks for
@@ -67,29 +67,29 @@ the plugin is. From
   "id": "hello",
   "name": "Hello",
   "version": "1.0.0",
-  "apiVersion": "1.0",
-  "main": "src/main/index.ts",
-  "renderer": "src/renderer/index.tsx"
+  "apiVersion": "2.0",
+  "backend": "src/backend/index.ts",
+  "frontend": "src/frontend/index.tsx"
 }
 ```
 
-`main` and `renderer` name the plugin's backend and frontend, which the next two
-steps write. A plugin can also have only one of them.
+`backend` and `frontend` name the entry modules of the plugin's two parts, which
+the next two steps write. A plugin can also have only one of them.
 [The manifest and versioning](manifest-and-versioning.md) explains the fields.
 
 ## 4. Write the backend
 
 The plugin's backend runs in the app's backend process, with full Node access.
 This one answers the call `greet`, and emits the event `greeted` to the window
-that called. Save it as `src/main/index.ts`, the path that the manifest names as
-`main`. From
-[`examples/hello-plugin/src/main/index.ts`](../../examples/hello-plugin/src/main/index.ts):
+that called. Save it as `src/backend/index.ts`, the path that the manifest names
+as `backend`. From
+[`examples/hello-plugin/src/backend/index.ts`](../../examples/hello-plugin/src/backend/index.ts):
 
 ```ts
-import type { MainPlugin } from '@stoa/plugin-api/main'
+import type { BackendPlugin } from '@stoa/plugin-api/backend'
 
 /** Answers the call `greet` with a greeting, and emits the event `greeted` to the calling window. */
-const plugin: MainPlugin = {
+const plugin: BackendPlugin = {
   id: 'hello',
   activate: (host) => {
     host.handle('greet', (client, name) => {
@@ -113,13 +113,13 @@ calls, events and closed windows.
 ## 5. Write the frontend
 
 The frontend runs in each window and contributes section types. Copy `index.tsx`
-and `hello.css` from `<stoa>/examples/hello-plugin/src/renderer/` to
-`src/renderer/`. The first part of `index.tsx` is `HelloSection`, an ordinary
+and `hello.css` from `<stoa>/examples/hello-plugin/src/frontend/` to
+`src/frontend/`. The first part of `index.tsx` is `HelloSection`, an ordinary
 React component. The part that makes it a plugin is at the end of
-[`examples/hello-plugin/src/renderer/index.tsx`](../../examples/hello-plugin/src/renderer/index.tsx):
+[`examples/hello-plugin/src/frontend/index.tsx`](../../examples/hello-plugin/src/frontend/index.tsx):
 
 ```tsx
-const plugin: RendererPlugin = {
+const plugin: FrontendPlugin = {
   id: 'hello',
   activate: ({ channel }) => ({
     sectionTypes: [
@@ -160,11 +160,11 @@ dist/
   hello-plugin/
     stoa-plugin.json
     package.json
-    main.js
-    main.js.map
-    renderer.js
-    renderer.js.map
-    renderer.css
+    backend.js
+    backend.js.map
+    frontend.js
+    frontend.js.map
+    frontend.css
 ```
 
 The manifest in there names the built files, and has a `stylesheet` because the

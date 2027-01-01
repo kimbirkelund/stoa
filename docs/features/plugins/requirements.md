@@ -11,12 +11,12 @@ manifest, content, channel, client id) are defined in
 
 - **RPL-1 (ubiquitous) — A plugin has a manifest.** The host shall take from a
   plugin's manifest its `id`, `name`, `version` and `apiVersion`, the entry path
-  of its backend, its frontend or both (`main`, `renderer`), and the path of its
-  `stylesheet` if it has one.
+  of its backend, its frontend or both (`backend`, `frontend`), and the path of
+  its `stylesheet` if it has one.
 - **RPL-2 (unwanted) — Invalid manifest.** If a manifest lacks a required field,
   has a field that is not of the form given in
   [the manifest](description.md#the-manifest), asks for an API version that the
-  host does not serve (RPL-52), or names neither a `main` nor a `renderer`
+  host does not serve (RPL-52), or names neither a `backend` nor a `frontend`
   entry, then the host shall reject the manifest with an error that says what is
   wrong.
 - **RPL-51 (ubiquitous) — API version of a manifest.** The host shall take a

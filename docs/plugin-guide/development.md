@@ -31,7 +31,7 @@ restart the app to see it. The commands run in two places:
    repeat step 2.
 
 Restart also when you changed only the frontend. Reloading the window does load
-the new `renderer.js`, but leaves the backend and the manifest as they were, and
+the new `frontend.js`, but leaves the backend and the manifest as they were, and
 your backend then has to cope with
 [a page that started over](backend-and-channel.md#when-the-page-is-reloaded).
 
@@ -64,7 +64,7 @@ debugger to `localhost:5858`:
 - **VS Code**: use a launch configuration of type `node` with the request
   `attach` and that port.
 
-The build writes source maps, so you set breakpoints in your own `src/main/`.
+The build writes source maps, so you set breakpoints in your own `src/backend/`.
 The app does not wait for a debugger: `activate` has run by the time you attach.
 Set breakpoints in what runs later, such as a handler.
 
@@ -74,7 +74,7 @@ started the app.
 ## Debug the frontend
 
 Open the DevTools of the app's window with "Toggle Developer Tools" in the View
-menu. This needs no option. Your `src/renderer/` is under Sources, and what the
+menu. This needs no option. Your `src/frontend/` is under Sources, and what the
 frontend prints is in the Console.
 
 If the plugin does not appear at all, go to

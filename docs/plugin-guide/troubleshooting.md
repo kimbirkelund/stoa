@@ -34,10 +34,10 @@ If there is **no message in either**, the app did not find the plugin:
 | `Could not read the plugins directory <path>.`                        | A directory given with `--plugin-dir` does not exist, or cannot be read (RPL-46)                                                                    |
 | `Plugin manifest "<field>" …`                                         | The manifest is not valid (RPL-40). For `apiVersion`, see [When the version does not fit](manifest-and-versioning.md#when-the-version-does-not-fit) |
 | `Plugin manifest must be a JSON object.`                              | `stoa-plugin.json` is JSON, but holds something else, such as a list                                                                                |
-| `Plugin manifest must have "main", "renderer" or both.`               | The manifest names neither a backend nor a frontend                                                                                                 |
+| `Plugin manifest must have "backend", "frontend" or both.`            | The manifest names neither a backend nor a frontend                                                                                                 |
 | A `SyntaxError` about JSON                                            | `stoa-plugin.json` is not JSON                                                                                                                      |
 | `The plugin id "<id>" is already in use.`                             | Another plugin with this id came first; see [Two plugins with one id](#two-plugins-with-one-id)                                                     |
-| `Cannot find module …`                                                | The file that `main` names is not there, or the backend imports something that is not (RPL-44)                                                      |
+| `Cannot find module …`                                                | The file that `backend` names is not there, or the backend imports something that is not (RPL-44)                                                   |
 | `Cannot find package '<name>'` …                                      | The backend needs a package that is not in the built plugin. For what a native package needs, see [Native packages](packaging.md#native-packages)   |
 | `… was compiled against a different Node.js version …`                | A native package was built for another runtime than Electron; see [Native packages](packaging.md#native-packages)                                   |
 | `The backend of plugin "<id>" is not the default export of <file>.`   | Export the plugin with `export default`                                                                                                             |
@@ -68,7 +68,7 @@ A failed `invoke` is not logged: its promise rejects in the frontend.
 
 | Message                                                                | Meaning                                                                                                          |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `Failed to fetch dynamically imported module: …`                       | The file that `renderer` names is not there (RPL-45)                                                             |
+| `Failed to fetch dynamically imported module: …`                       | The file that `frontend` names is not there (RPL-45)                                                             |
 | `The stylesheet … could not be loaded.`                                | The file that `stylesheet` names is not there (RPL-45)                                                           |
 | `The frontend of plugin "<id>" is not a default export.`               | Export the plugin with `export default`                                                                          |
 | `The frontend with id "<other>" belongs to a manifest with id "<id>".` | The two must state the same id (RPL-23)                                                                          |

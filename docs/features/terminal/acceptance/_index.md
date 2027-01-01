@@ -7,14 +7,14 @@ owned by the **component** tier, tested against a fake terminal API.
 
 The tests are under `plugins/terminal/src/`, except the system tier.
 
-- **Unit** — the session rules in `main/terminals.test.ts`; finding the command
-  (RTM-3) in `main/command-lookup.test.ts`; requests before the first output on
-  Windows in `main/held-pty.test.ts`; the backend on its host in
-  `main/index.test.ts`; the frontend's side of the channel in
-  `renderer/terminalApi.test.ts`; and the terminal section's session without a
-  view in `renderer/session.test.ts`.
-- **Component** — the view in `renderer/TerminalSection.stories.tsx`, and the
-  content of the section type in `renderer/terminalSectionType.stories.tsx`
+- **Unit** — the session rules in `backend/terminals.test.ts`; finding the
+  command (RTM-3) in `backend/command-lookup.test.ts`; requests before the first
+  output on Windows in `backend/held-pty.test.ts`; the backend on its host in
+  `backend/index.test.ts`; the frontend's side of the channel in
+  `frontend/terminalApi.test.ts`; and the terminal section's session without a
+  view in `frontend/session.test.ts`.
+- **Component** — the view in `frontend/TerminalSection.stories.tsx`, and the
+  content of the section type in `frontend/terminalSectionType.stories.tsx`
   (RTM-16, RTM-22).
 - **System** — `pty-session.feature` for sessions and `terminal-section.feature`
   for the terminal section.

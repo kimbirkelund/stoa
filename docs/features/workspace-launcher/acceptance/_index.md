@@ -23,7 +23,7 @@ down: RWL-4 (invalid) and RWL-3 (duplicate) are owned by the **component** tier
 
 The text of the mark (RWL-5) is owned by the **component** tier. That an
 unmarked workspace that became held is handled alike (RWL-6) has no scenario of
-its own; the unit tier covers it (`src/main/workspaceHolder.test.ts`). RWL-8
+its own; the unit tier covers it (`src/backend/workspaceHolder.test.ts`). RWL-8
 (creating claims the endpoint first) is owned by the **unit** tier.
 
 ## Notes

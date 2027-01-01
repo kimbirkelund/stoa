@@ -21,7 +21,7 @@ RWS-10 (casing), RWS-12 (a holder that cannot be switched to), RWS-13 (release
 after a failed open) and RWS-14 (names that differ only in casing share one
 endpoint) are owned by the **unit** tier, and so are RWS-5 (one workspace per
 process) and RWS-11 (the window gets the workspace held), in
-`src/main/workspaceHolder.test.ts`. Of RWS-15 (one window), the system tier
+`src/backend/workspaceHolder.test.ts`. Of RWS-15 (one window), the system tier
 shows that the page cannot open a second one.
 
 ## Notes

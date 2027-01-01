@@ -12,10 +12,10 @@ given on the command line, as in `npm run build -- --version 1.2.3`.
 | File               | What it is                                                                     |
 | ------------------ | ------------------------------------------------------------------------------ |
 | `stoa-plugin.json` | The manifest, which names the files below                                      |
-| `package.json`     | Only `"type": "module"`, so that Node reads `main.js` as an ES module          |
-| `main.js`          | The backend with the packages it imports                                       |
-| `renderer.js`      | The frontend with the packages it imports, React included                      |
-| `renderer.css`     | The styles that the frontend imports, if any                                   |
+| `package.json`     | Only `"type": "module"`, so that Node reads `backend.js` as an ES module       |
+| `backend.js`       | The backend with the packages it imports                                       |
+| `frontend.js`      | The frontend with the packages it imports, React included                      |
+| `frontend.css`     | The styles that the frontend imports, if any                                   |
 | Other `.js` files  | Code that the backend or frontend imports dynamically, with `import()`, if any |
 | `*.js.map`         | A source map for each of the `.js` files. They contain your source code        |
 | `node_modules/`    | The native packages you list, if any                                           |
@@ -29,7 +29,7 @@ backend's bundle.
 **A file that your backend reads at runtime is not copied.** Do one of these:
 
 - Import the data, as in `import data from './data.json'`. It is then part of
-  `main.js`.
+  `backend.js`.
 - Copy the file into the output directory in the `build` script of your
   `package.json`, after `stoa-build-plugin`, and read it from
   `new URL('./<file>', import.meta.url)`. The watch build does not do this, and
@@ -43,7 +43,7 @@ other than an earlier build.
 
 A package with a native module (a `.node` file) cannot be bundled. List it under
 `stoa.nativeDependencies` in your `package.json`, beside the ordinary
-dependency. The build then leaves it out of `main.js` and copies the whole
+dependency. The build then leaves it out of `backend.js` and copies the whole
 package into `node_modules/` of the built plugin. Only the backend can use one.
 
 The terminal does this for `node-pty`. From
@@ -58,7 +58,7 @@ The terminal does this for `node-pty`. From
 ```
 
 The backend imports it as usual, as in
-[`plugins/terminal/src/main/pty.ts`](../../plugins/terminal/src/main/pty.ts):
+[`plugins/terminal/src/backend/pty.ts`](../../plugins/terminal/src/backend/pty.ts):
 
 ```ts
 import { spawn } from 'node-pty'

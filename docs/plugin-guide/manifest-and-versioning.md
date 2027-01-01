@@ -10,9 +10,9 @@ Every plugin has a `stoa-plugin.json` in its root. From
   "id": "hello",
   "name": "Hello",
   "version": "1.0.0",
-  "apiVersion": "1.0",
-  "main": "src/main/index.ts",
-  "renderer": "src/renderer/index.tsx"
+  "apiVersion": "2.0",
+  "backend": "src/backend/index.ts",
+  "frontend": "src/frontend/index.tsx"
 }
 ```
 
@@ -22,7 +22,7 @@ practice:
 
 - **You write the source manifest; the build writes the one the app reads.**
   Yours names source files. `stoa-build-plugin` writes a copy to the output
-  directory that names `main.js`, `renderer.js` and `renderer.css` instead.
+  directory that names `backend.js`, `frontend.js` and `frontend.css` instead.
 - **Leave `stylesheet` out** when the frontend imports its styles, as the
   example does. The build bundles them and adds the field.
 - **`version` is your plugin's own** and has nothing to do with `apiVersion`. To
@@ -46,7 +46,7 @@ yet.
 To find the lowest version, look at what you use of the API. The doc comment of
 each exported type, function and constant ends with a line such as `@since 1.0`,
 the version it arrived in, and a member added to a type later has its own. See
-[`platform/src/renderer/sections.ts`](../../platform/src/renderer/sections.ts)
+[`platform/src/frontend/sections.ts`](../../platform/src/frontend/sections.ts)
 for an example. The [theme tokens](../../platform/src/theme.css) are part of the
 API too: they are all since 1.0, unless the comment on a token says otherwise.
 
@@ -60,11 +60,30 @@ and raise `apiVersion` in the same change. A new major means that the API
 changed in a way that can break plugins. A plugin built for the earlier major is
 no longer loaded, until you have adapted it and changed its `apiVersion`.
 
+## Changed in 2.0
+
+API 2.0 renames what said main or renderer, and changes nothing else. A 1.x
+plugin is refused by the version rule (RPL-52); there is no shim. Rename these:
+
+| What               | 1.x                                                        | 2.0                                                              |
+| ------------------ | ---------------------------------------------------------- | ---------------------------------------------------------------- |
+| Entries            | `@stoa/plugin-api/main`, `@stoa/plugin-api/renderer`       | `@stoa/plugin-api/backend`, `@stoa/plugin-api/frontend`          |
+| Backend types      | `MainPlugin`, `MainHost`, `MainContribution`               | `BackendPlugin`, `BackendHost`, `BackendContribution`            |
+| Frontend types     | `RendererPlugin`, `RendererHost`, `RendererContribution`   | `FrontendPlugin`, `FrontendHost`, `FrontendContribution`         |
+| Manifest fields    | `main`, `renderer`                                         | `backend`, `frontend`                                            |
+| Source directories | `src/main/`, `src/renderer/`                               | `src/backend/`, `src/frontend/`                                  |
+| Built files        | `main.js`, `renderer.js`, `renderer.css`, `main-[hash].js` | `backend.js`, `frontend.js`, `frontend.css`, `backend-[hash].js` |
+| `apiVersion`       | `"1.0"`                                                    | `"2.0"`                                                          |
+| Package range      | `^1.0.0`                                                   | `^2.0.0`                                                         |
+
+The build does not recognise output built for 1.x as an earlier build, and
+refuses to replace it. Delete that output directory by hand before you build.
+
 ## App releases
 
 | App release                     | API version |
 | ------------------------------- | ----------- |
-| None yet; built from a checkout | 1.0         |
+| None yet; built from a checkout | 2.0         |
 
 No release of the app loads plugins yet. The latest, 1.0.10-alpha, is older than
 the plugin API. Until there is one, run your plugin in the app from a checkout
@@ -74,7 +93,7 @@ that a checkout provides is in its
 
 ## When the version does not fit
 
-Suppose that the example asked for API 1.1 while only 1.0 is there.
+Suppose that the example asked for API 2.1 while only 2.0 is there.
 
 **At build time**, `stoa-build-plugin` checks the manifest against the
 `@stoa/plugin-api` that is installed in your project. It fails and writes
@@ -82,7 +101,7 @@ nothing (RPL-55); an earlier build in the output directory stays as it was. The
 error is followed by a stack trace:
 
 ```text
-Error: Plugin manifest "apiVersion" 1.1 is not supported; the plugin API here is 1.0.
+Error: Plugin manifest "apiVersion" 2.1 is not supported; the plugin API here is 2.0.
 ```
 
 Install a newer `@stoa/plugin-api`, or lower `apiVersion`.
@@ -94,7 +113,7 @@ app's backend process, which is the terminal when you start the app from one,
 has the plugin's directory and the same message:
 
 ```text
-Skipped the plugin in /home/ada/my-plugin/dist/hello-plugin. Error: Plugin manifest "apiVersion" 1.1 is not supported; the plugin API here is 1.0.
+Skipped the plugin in /home/ada/my-plugin/dist/hello-plugin. Error: Plugin manifest "apiVersion" 2.1 is not supported; the plugin API here is 2.0.
 ```
 
 The window shows nothing. All the user sees is that the plugin's section types
@@ -104,8 +123,8 @@ are missing. Telling the user is an
 is skipped.
 
 An `apiVersion` that is not a string of the form `major.minor` is refused in the
-same two places (RPL-54). The number `1.0` is a common mistake; it needs quotes:
+same two places (RPL-54). The number `2.0` is a common mistake; it needs quotes:
 
 ```text
-Plugin manifest "apiVersion" must be a string of the form "major.minor", such as "1.0".
+Plugin manifest "apiVersion" must be a string of the form "major.minor", such as "2.0".
 ```

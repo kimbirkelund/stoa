@@ -36,7 +36,7 @@ export interface LayoutApi {
 // contract. Type-only — no runtime import crosses the boundary here.
 export interface StoaApi {
   /**
-   * The workspace that this process holds, which every window shows (RWS-11): at
+   * The workspace that this process holds, which the window shows (RWS-11): at
    * startup the one named on the command line (RWS-1). Null if there is none.
    */
   initialWorkspace(): Promise<Workspace | null>

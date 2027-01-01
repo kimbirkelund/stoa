@@ -17,9 +17,9 @@ export interface WorkspaceHost {
   endpointOf(name: string): Promise<string>
   /** Resolves once windows can be opened. */
   readonly windowsReady: Promise<void>
-  /** Brings the window to the front, and opens one first if there is none. */
+  /** Brings the window to the front. */
   showWindow(): void
-  /** Whether the app is on its way out, and must open no window. */
+  /** Whether the app is on its way out. */
   isQuitting(): boolean
   quit(): void
 }
@@ -50,7 +50,7 @@ export class WorkspaceHolder implements QuitTask {
     }
   }
 
-  /** The workspace that every window shows (RWS-11), also while it is still being opened. */
+  /** The workspace that the window shows (RWS-11), also while it is still being opened. */
   async current(): Promise<Workspace | null> {
     await this.last
     return this.workspace ?? null

@@ -142,7 +142,7 @@ ipcMain.on(PLUGIN_CHANNELS.send, (event, ...payload: unknown[]) => {
   }
 })
 
-function createWindow(): BrowserWindow {
+function createWindow(): void {
   const mainWindow = new BrowserWindow({
     width: 1024,
     height: 768,
@@ -153,6 +153,9 @@ function createWindow(): BrowserWindow {
       contextIsolation: true
     }
   })
+
+  // RWS-15: or window.open and links with a target would make a second window.
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
   addPluginClient(mainWindow.webContents)
   addLayoutWindow(mainWindow.webContents)
@@ -172,12 +175,11 @@ function createWindow(): BrowserWindow {
   } else {
     void mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
-  return mainWindow
 }
 
 // RCE-16, RCE-20
 function showWindow(): void {
-  const window = BrowserWindow.getAllWindows().at(0) ?? createWindow()
+  const [window] = BrowserWindow.getAllWindows()
   if (window.isMinimized()) window.restore()
   window.show()
   app.focus({ steal: true })
@@ -195,10 +197,6 @@ void app.whenReady().then(async () => {
   if (quitting) return
   createWindow()
   windowsAreReady()
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0 && !quitting) createWindow()
-  })
 })
 
 // RPL-19, RPL-20: a normal quit can hang on what a plugin could not stop, such as
@@ -220,6 +218,5 @@ const quitHold = new QuitHold([inOrder(plugins, workspaceHolder)], {
 })
 app.on('will-quit', (event) => quitHold.onWillQuit(event))
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
-})
+// RWS-16: on macOS too, or a process that nothing shows would go on holding its workspace.
+app.on('window-all-closed', () => app.quit())

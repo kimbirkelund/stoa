@@ -64,6 +64,10 @@ Keep in mind that:
 Content that is larger scrolls. To fill the area, give your outermost element
 `height: 100%`.
 
+The app denies `window.open` and `target="_blank"` links from a renderer half,
+because a process has at most one window
+([RWS-15](../features/workspaces/requirements.md#one-window-per-process)).
+
 ## With React
 
 `reactContent` from `@stoa/plugin-api/react` makes content from a render

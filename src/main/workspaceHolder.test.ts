@@ -86,7 +86,7 @@ describe('opening', () => {
     expect(holder.isDone).toBe(true)
   })
 
-  it('gives every window the workspace that is held or being opened (RWS-11)', async () => {
+  it('gives the window the workspace that is held or being opened (RWS-11)', async () => {
     await createWorkspace('work')
     const { holder, host } = startProcess()
     const opening = holder.open('work')

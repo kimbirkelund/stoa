@@ -16,16 +16,16 @@ section, section type, content) are defined in [description](description.md).
   shall keep the title of each child and which child is selected. A `sections`
   node shall keep the title, width and pinned state of each child and which
   child is focused.
-- **RWB-22 (ubiquitous) — Owned by the main process.** The main process shall
-  hold the one layout of its workspace, for as long as the process runs, and the
-  window of the process shall show that layout.
-- **RWB-23 (ubiquitous) — Ids.** The main process shall give every node an id
-  that is unique in the layout and that the node keeps for as long as it exists,
-  and shall not give out an id that any node has or had, whether that id was
-  given out or given (RWB-24). The initial layout shall have the same ids on
-  every start.
+- **RWB-22 (ubiquitous) — Owned by the backend.** The backend shall hold the one
+  layout of its workspace, for as long as the process runs, and the window of
+  the process shall show that layout.
+- **RWB-23 (ubiquitous) — Ids.** The backend shall give every node an id that is
+  unique in the layout and that the node keeps for as long as it exists, and
+  shall not give out an id that any node has or had, whether that id was given
+  out or given (RWB-24). The initial layout shall have the same ids on every
+  start.
 - **RWB-24 (optional) — Given id.** Where an operation that adds a node gives an
-  id for it, the main process shall use that id for the node.
+  id for it, the backend shall use that id for the node.
 - **RWB-25 (event) — Operation on a node.** When an operation is requested, the
   application shall apply it to the node with the id that the operation names,
   whether or not that node is selected or shown.
@@ -37,8 +37,8 @@ section, section type, content) are defined in [description](description.md).
   gone, then the application shall refuse it and leave the layout unchanged.
 - **RWB-27 (event) — Own operations show at once.** When the user performs an
   operation that needs no new id, the window shall show its result without
-  waiting for the main process, and shall not go back to an earlier state when
-  the main process reports one from before it handled the operation.
+  waiting for the backend, and shall not go back to an earlier state when the
+  backend reports one from before it handled the operation.
 - **RWB-28 (event) — Changes from elsewhere.** When the layout changes by an
   operation that did not come from a window, that window shall show the changed
   layout.

@@ -1,12 +1,12 @@
-# The main half and the channel
+# The backend and the channel
 
-The renderer half runs in a sandboxed window without Node. What needs files,
-processes or [native modules](packaging.md#native-packages) goes in the main
-half, which has full Node access (RPL-39) and with it
+The frontend runs in a sandboxed window without Node. What needs files,
+processes or [native modules](packaging.md#native-packages) goes in the backend,
+which has full Node access (RPL-39) and with it
 [the user's full privileges](installing.md#what-you-trust). The two talk over
 the plugin's **channel**, whose rules are in
-[The channel](../features/plugins/description.md#the-channel). There is one main
-half for all windows, and one renderer half in each.
+[The channel](../features/plugins/description.md#the-channel). There is one
+backend for all windows, and one frontend in each.
 
 ## Use Node in TypeScript
 
@@ -26,14 +26,14 @@ The 24 is the major version of Node in the Electron that the app uses, which can
 differ from the Node.js on your machine.
 
 The setting applies to the whole project, so the type check no longer notices
-when the renderer half uses Node, which it does not have.
+when the frontend uses Node, which it does not have.
 
 ## Calls and events
 
-| To                                  | Renderer half    | Main half     |
+| To                                  | Frontend         | Backend       |
 | ----------------------------------- | ---------------- | ------------- |
 | Ask for something and get an answer | `channel.invoke` | `host.handle` |
-| Tell the main half something        | `channel.send`   | `host.on`     |
+| Tell the backend something          | `channel.send`   | `host.on`     |
 | Tell one window something           | `channel.on`     | `host.emit`   |
 
 A call that answers and emits, from
@@ -74,11 +74,11 @@ What to look out for:
 - **Send plain data.** Functions and DOM nodes make the call fail (RPL-26), and
   an instance of a class loses its methods without a warning.
 - **Only the message of an error arrives** at `invoke` (RPL-14). To let the
-  renderer half tell failures apart, return a value that says what happened.
+  frontend tell failures apart, return a value that says what happened.
 - **`invoke` has no time limit.** Its promise stays pending for as long as the
   handler's does.
-- **A `send` that fails is only logged**, by the main process (RPL-13, RPL-25).
-  Use it for what is frequent and needs no answer, as the terminal does for key
+- **A `send` that fails is only logged**, by the backend (RPL-13, RPL-25). Use
+  it for what is frequent and needs no answer, as the terminal does for key
   presses.
 - **An event nobody listens for is lost.** Start listening before you make the
   call that causes it.
@@ -93,9 +93,9 @@ of its own. The terminal does that in
 
 ## When a window goes away
 
-`host.onClientGone` tells the main half that a window is gone (RPL-18). It is
-the place to free what you hold for that window, since its content is not
-disposed then. From
+`host.onClientGone` tells the backend that a window is gone (RPL-18). It is the
+place to free what you hold for that window, since its content is not disposed
+then. From
 [`plugins/terminal/src/main/index.ts`](../../plugins/terminal/src/main/index.ts):
 
 ```ts
@@ -108,30 +108,28 @@ go on emitting to a window that is gone; nothing happens (RPL-22).
 A process of the app opens at most one window, and closing it quits the app, on
 every platform
 ([RWS-16](../features/workspaces/requirements.md#one-window-per-process)), so
-your main half is shut down then.
+your backend is shut down then.
 
 ## When the page is reloaded
 
-Reloading a window's page starts the renderer half anew: it is imported and
-activated again, and what it had in memory is gone. For the main half, nothing
-has happened:
+Reloading a window's page starts the frontend anew: it is imported and activated
+again, and what it had in memory is gone. For the backend, nothing has happened:
 
-- `activate` is not called again, and the main half keeps its state.
+- `activate` is not called again, and the backend keeps its state.
 - `onClientGone` is not called, because the window is still there.
 - The `client` is the same as before, so an event meant for the earlier page
   reaches the new one.
-- No content was disposed, so nothing told the main half to stop what it was
-  doing for that content.
+- No content was disposed, so nothing told the backend to stop what it was doing
+  for that content.
 
 The sections themselves are still there after the reload, with the same ids
 (RWB-29). The new page calls `create` for each of them when it is first shown.
 
-If that matters to you, let the renderer half send a message when it is
-activated, and have the main half free what it holds for that client when it
-arrives. What one window sends, messages and calls alike, arrives in the order
-sent, as the doc comment of `send` in
-[`plugin.ts`](../../platform/src/renderer/plugin.ts) promises. So that message
-comes before the calls of the new page.
+If that matters to you, let the frontend send a message when it is activated,
+and have the backend free what it holds for that client when it arrives. What
+one window sends, messages and calls alike, arrives in the order sent, as the
+doc comment of `send` in [`plugin.ts`](../../platform/src/renderer/plugin.ts)
+promises. So that message comes before the calls of the new page.
 
 The terminal does not do this yet: after a reload, its earlier processes run on
 until the window is closed. That is an
@@ -165,4 +163,4 @@ return {
 - `shutdown` is not called when the app crashes or is killed.
 
 To test all of this without the app, see
-[Testing a plugin](testing.md#the-main-half).
+[Testing a plugin](testing.md#the-backend).

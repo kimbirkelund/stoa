@@ -20,8 +20,8 @@ rendering arbitrary file types. Core components:
 ## Component showcase
 
 **Storybook** is used for designing, documenting, and reviewing React components
-in isolation. It runs in a **browser** (Chromium engine, to match Electron's
-renderer), not in Electron — so components must keep the Electron boundary
+in isolation. It runs in a **browser** (Chromium engine, to match the app's
+frontend), not in Electron — so components must keep the Electron boundary
 (preload/IPC) injectable (props/callbacks) and be free of direct IPC access, so
 the showcase can render and mock them. Stories live next to their components
 (`*.stories.tsx` under `src/renderer/src/`, `platform/src/` and
@@ -72,7 +72,7 @@ gated.
 ./build.ps1 -DoBuild                # app → out/, each plugin → out/plugins/<id>/
 ./build.ps1 -DoRun                  # run the app in development
 ./build.ps1 -DoRun -PluginDir ...   # also load the plugins in these directories
-./build.ps1 -DoRun -Inspect         # open the main-process inspector on port 5858
+./build.ps1 -DoRun -Inspect         # open the backend inspector on port 5858
 ./build.ps1 -DoLint                 # lint, format, type and API report checks
 ./build.ps1 -DoLint -Fix            # auto-fix lint, format and API reports
 ./build.ps1 -DoTest                 # build + Playwright acceptance tests
@@ -90,7 +90,7 @@ child directory, such as the `dist/` of a copy of the
 [example plugin](examples/hello-plugin/). It refuses a directory that does not
 exist, or that is itself a plugin. A change to a plugin takes effect when the
 app is restarted. `-Inspect` also turns on source maps; its inspector shows the
-main process, with the main halves of plugins. Debug renderer halves in the
+app's backend process, with the plugins' backends. Debug frontends in the
 window's DevTools. The two can be combined.
 
 Add `-Quiet` to suppress output on success, `-Verbose` for diagnostics.

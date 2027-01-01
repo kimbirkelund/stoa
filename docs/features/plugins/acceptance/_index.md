@@ -4,11 +4,11 @@ The rules live in pure modules, owned by the **unit** tier. What needs a page to
 observe, attaching content to an element, is owned by the **component** tier.
 The **system** tier proves loading a plugin with `plugin-loading.feature`, and
 the plugin bridge also through the
-[terminal](../../terminal/acceptance/_index.md), the built-in plugin with both
-halves (see [testing](../../../testing.md)). The `Example` test kind, outside
-the tiers, proves that the [example project](../../../../examples/hello-plugin/)
-builds against the packed package alone and loads (see
-[the example plugin](#the-example-plugin)).
+[terminal](../../terminal/acceptance/_index.md), the built-in plugin with a
+backend and a frontend (see [testing](../../../testing.md)). The `Example` test
+kind, outside the tiers, proves that the
+[example project](../../../../examples/hello-plugin/) builds against the packed
+package alone and loads (see [the example plugin](#the-example-plugin)).
 
 | Requirement | Owning tier    | Where                                                                                                                                                                    |
 | ----------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -33,7 +33,7 @@ builds against the packed package alone and loads (see
 | RPL-20      | Unit           | `src/main/pluginRouter.test.ts` (`shutdown` rejects), `src/main/quitHold.test.ts` (forced end)                                                                           |
 | RPL-21      | Unit           | `platform/src/shared/manifest.test.ts`                                                                                                                                   |
 | RPL-22      | Unit           | `src/main/pluginRouter.test.ts`                                                                                                                                          |
-| RPL-23      | Unit           | `src/main/pluginRouter.test.ts` (id in use), `src/main/pluginLoader.test.ts` (main half), `src/renderer/src/pluginLoader.test.ts`                                        |
+| RPL-23      | Unit           | `src/main/pluginRouter.test.ts` (id in use), `src/main/pluginLoader.test.ts` (backend), `src/renderer/src/pluginLoader.test.ts`                                          |
 | RPL-24      | Unit           | `src/main/pluginRouter.test.ts`                                                                                                                                          |
 | RPL-25      | Unit           | `src/main/pluginRouter.test.ts`                                                                                                                                          |
 | RPL-26      | Unit           | `platform/src/testing/loopback.test.ts`; a failing transport in `src/main/pluginRouter.test.ts` (`emit`) and `src/renderer/src/plugins/pluginChannel.test.ts` (`invoke`) |
@@ -48,7 +48,7 @@ builds against the packed package alone and loads (see
 | RPL-36      | Unit, System   | `src/renderer/src/pluginLoader.test.ts`, `plugin-loading.feature`                                                                                                        |
 | RPL-37      | System         | `plugin-loading.feature` exercises it; the order in `src/main/index.ts` has no test of its own                                                                           |
 | RPL-38      | Unit, System   | `src/main/pluginFiles.test.ts`, `plugin-loading.feature`                                                                                                                 |
-| RPL-39      | None           | follows from main halves running in the main process                                                                                                                     |
+| RPL-39      | None           | follows from plugins' backends running in the app's backend process                                                                                                      |
 | RPL-40      | Unit, System   | `src/main/pluginLoader.test.ts`; `plugin-loading.feature`                                                                                                                |
 | RPL-42      | Unit           | `src/main/pluginLoader.test.ts`                                                                                                                                          |
 | RPL-43      | Unit           | `src/main/pluginLoader.test.ts`                                                                                                                                          |
@@ -76,7 +76,7 @@ These scenarios run the real app, preload and IPC.
 | `plugin-loading.feature`   | A third party's plugin, built by the build command and loaded from a named directory: its section, stylesheet, request and event; an invalid one is skipped (RPL-32, RPL-35 to RPL-38, RPL-40) |
 | `terminal-section.feature` | A built-in plugin's section type and channel (RPL-5, RPL-11)                                                                                                                                   |
 | `pty-session.feature`      | Requests, messages and events through `window.stoa.plugins` (RPL-14 to RPL-16)                                                                                                                 |
-| `pty-session.feature`      | A closed window reported to the main half, and quit after shutdown (RPL-18, RPL-19)                                                                                                            |
+| `pty-session.feature`      | A closed window reported to the backend, and quit after shutdown (RPL-18, RPL-19)                                                                                                              |
 
 The unit tier proves the rules, including how the quit is held and forced. Of
 the wiring to Electron in `src/main/index.ts` and `src/preload/index.ts`, these

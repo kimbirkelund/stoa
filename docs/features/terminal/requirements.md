@@ -110,7 +110,7 @@ RWB-18), and how the app applies that to a plugin's content by the
 
 - **Flow control** — slowing down a process that produces output faster than it
   can be shown.
-- **Page reload and renderer crash** — whether either ends the window's
+- **Page reload and frontend crash** — whether either ends the window's
   sessions. Until decided, they keep running until the window is closed, and
   their ids stay in use.
 - **Children that outlive their shell** — a process started from a session that

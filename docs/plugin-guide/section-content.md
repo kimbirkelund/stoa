@@ -1,8 +1,8 @@
 # Section content
 
-A renderer half contributes **section types**. For each section the user adds,
-the type creates the **content**: what the section shows, and anything behind
-it, such as a process. The rules are in
+A frontend contributes **section types**. For each section the user adds, the
+type creates the **content**: what the section shows, and anything behind it,
+such as a process. The rules are in
 [Content](../features/plugins/description.md#content). This page shows how to
 work with them.
 
@@ -38,11 +38,11 @@ does.
 
 `create` returns an object with three functions:
 
-| Function            | Called                                                            | What to do                                                   |
-| ------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------ |
-| `attach(container)` | Each time the section is shown (RPL-7)                            | Put your element in `container`                              |
-| `detach()`          | Each time it is no longer shown, such as on a tab switch (RPL-8)  | Take your element out again, and keep it                     |
-| `dispose()`         | Once, when the section is gone; content is detached first (RPL-9) | Free everything: timers, listeners, what the main half holds |
+| Function            | Called                                                            | What to do                                                 |
+| ------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------- |
+| `attach(container)` | Each time the section is shown (RPL-7)                            | Put your element in `container`                            |
+| `detach()`          | Each time it is no longer shown, such as on a tab switch (RPL-8)  | Take your element out again, and keep it                   |
+| `dispose()`         | Once, when the section is gone; content is detached first (RPL-9) | Free everything: timers, listeners, what the backend holds |
 
 Keep in mind that:
 
@@ -54,8 +54,8 @@ Keep in mind that:
 - **A collapsed section is still shown.** Content is not told that its section
   is collapsed or scrolled out of view.
 - **`dispose` is not called when the window is closed or its page is reloaded.**
-  What the main half holds for the window needs its own clean-up; see
-  [When a window goes away](main-half-and-channel.md#when-a-window-goes-away).
+  What the backend holds for the window needs its own clean-up; see
+  [When a window goes away](backend-and-channel.md#when-a-window-goes-away).
 - **The section id is not yours to keep.** The same id can come back while
   earlier content for it is still ending. The terminal gives each process a
   random id instead.
@@ -64,7 +64,7 @@ Keep in mind that:
 Content that is larger scrolls. To fill the area, give your outermost element
 `height: 100%`.
 
-The app denies `window.open` and `target="_blank"` links from a renderer half,
+The app denies `window.open` and `target="_blank"` links from a frontend,
 because a process has at most one window
 ([RWS-15](../features/workspaces/requirements.md#one-window-per-process)).
 

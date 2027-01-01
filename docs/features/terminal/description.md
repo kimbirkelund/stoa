@@ -5,9 +5,9 @@ sees a real terminal, so interactive shells and full-screen programs behave as
 they do in any terminal emulator.
 
 The terminal is a [built-in plugin](../plugins/description.md),
-`plugins/terminal/`, and uses only the plugin contract. Its main half runs the
-sessions; its renderer half contributes the terminal section type. The two talk
-over the plugin's channel.
+`plugins/terminal/`, and uses only the plugin contract. Its backend runs the
+sessions; its frontend contributes the terminal section type. The two talk over
+the plugin's channel.
 
 ## Terms
 

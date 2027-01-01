@@ -1,8 +1,8 @@
 # Testing a plugin
 
 Test a plugin without the app. `Loopback`, from `@stoa/plugin-api/testing`, runs
-the main half in memory and gives you channels to it. Content is an object with
-an `attach` function, so a test can show it in an element of its own.
+the backend in memory and gives you channels to it. Content is an object with an
+`attach` function, so a test can show it in an element of its own.
 
 This page follows the tests of the example. In your project, once you have
 copied the test files as well, this runs them:
@@ -15,10 +15,10 @@ They need neither the app nor a checkout of Stoa. The example uses vitest, with
 jsdom for the content. Nothing depends on that: `Loopback` is a plain class, and
 works with any test runner.
 
-## The main half
+## The backend
 
 Give the plugin to a `Loopback`, take the channel of a window, and call it as
-the renderer half would. From
+the frontend would. From
 [`examples/hello-plugin/src/main/index.test.ts`](../../examples/hello-plugin/src/main/index.test.ts):
 
 ```ts
@@ -68,13 +68,13 @@ same file tests that too.
 
 ## The content
 
-Activate the renderer half with a channel of a `Loopback`, create the content of
-a section, and attach it to an element. The test then has both halves of the
-plugin, connected. From
+Activate the frontend with a channel of a `Loopback`, create the content of a
+section, and attach it to an element. The test then has the backend and the
+frontend of the plugin, connected. From
 [`examples/hello-plugin/src/renderer/index.test.tsx`](../../examples/hello-plugin/src/renderer/index.test.tsx):
 
 ```tsx
-/** Shows a new section, connected to the plugin's own main half. */
+/** Shows a new section, connected to the plugin's own backend. */
 beforeEach(async () => {
   const channel = new Loopback(mainPlugin).channelFor('window-1' as ClientId)
   const [sectionType] = plugin.activate({ channel }).sectionTypes

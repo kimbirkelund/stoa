@@ -23,7 +23,7 @@ practice:
 - **You write the source manifest; the build writes the one the app reads.**
   Yours names source files. `stoa-build-plugin` writes a copy to the output
   directory that names `main.js`, `renderer.js` and `renderer.css` instead.
-- **Leave `stylesheet` out** when the renderer half imports its styles, as the
+- **Leave `stylesheet` out** when the frontend imports its styles, as the
   example does. The build bundles them and adds the field.
 - **`version` is your plugin's own** and has nothing to do with `apiVersion`. To
   set it when you build a release, instead of in the file, use
@@ -89,9 +89,9 @@ Install a newer `@stoa/plugin-api`, or lower `apiVersion`.
 
 **When the app starts**, it checks the built manifest against its own API
 version, which can be older than the one you built with. It skips the plugin,
-both halves, and carries on with the others (RPL-53). The log of the app's main
-process, which is the terminal when you start the app from one, has the plugin's
-directory and the same message:
+backend and frontend, and carries on with the others (RPL-53). The log of the
+app's backend process, which is the terminal when you start the app from one,
+has the plugin's directory and the same message:
 
 ```text
 Skipped the plugin in /home/ada/my-plugin/dist/hello-plugin. Error: Plugin manifest "apiVersion" 1.1 is not supported; the plugin API here is 1.0.

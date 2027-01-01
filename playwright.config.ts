@@ -12,6 +12,9 @@ const testDir = defineBddConfig({
   tags: 'not @wip'
 })
 
+// A scenario tagged @foreground takes focus. The lookahead keeps a longer tag from matching.
+const foreground = /@foreground(?!\S)/
+
 export default defineConfig({
   testDir,
   timeout: 30_000,
@@ -25,5 +28,10 @@ export default defineConfig({
   // sharing one native binary, so real-Electron e2e must launch serially.
   // (fullyParallel:false alone only serializes within a file, not across files.)
   fullyParallel: false,
-  workers: 1
+  workers: 1,
+  // With one worker the projects run in this order, so that a run takes focus at its end only.
+  projects: [
+    { name: 'background', grepInvert: foreground },
+    { name: 'foreground', grep: foreground }
+  ]
 })

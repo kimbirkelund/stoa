@@ -17,6 +17,16 @@ state.
   can still be brought to the front on request, with
   [`window.focus`](../control-endpoint/_index.md). If another process already
   has the workspace open, its window is still brought to the front (RWS-7).
+- **Placing the window** — started with `--position=x,y`, the app opens its
+  window with the top-left corner at those screen coordinates (RSH-3). Both
+  numbers are integers and may be negative. A malformed value is ignored. The
+  operating system may adjust the position: macOS keeps the window's top edge on
+  a screen, and may also move horizontally a window that would lie wholly
+  outside the screen. The app itself never moves the window back on screen, not
+  even for [`window.focus`](../control-endpoint/_index.md), so a window that
+  stays off screen can have keyboard focus while it is invisible. Under a native
+  Wayland session the argument has no effect. If another process already has the
+  workspace open, its window is brought to the front where it is (RWS-7).
 
 ## What the Shell is _not_ responsible for
 

@@ -21,6 +21,18 @@ See the foundations for [constraints](../../constraints.md) (C-\*),
   comes to the front of the other windows, and Wayland does not support it. If
   another process already has the workspace open, its window is still brought to
   the front (RWS-7).
+- **RSH-3 (event) — Place the window.** When the system is started with the
+  command-line argument `--position=x,y`, where `x` and `y` are integers that
+  may each be negative, the system shall open its window with the top-left
+  corner at those screen coordinates. The operating system may adjust the
+  position: macOS keeps the window's top edge on a screen, and may also move
+  horizontally a window that would lie wholly outside the screen. A malformed
+  value is ignored, and the window opens where it would without the argument.
+  The system shall not move the window back on screen, not even when asked to
+  focus it (`window.focus`). Under a native Wayland session the argument has no
+  effect, because an application cannot place its own window there. If another
+  process already has the workspace open, its window is brought to the front
+  where it is (RWS-7).
 
 ## Hosted features
 

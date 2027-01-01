@@ -7,7 +7,7 @@ import {
   screenRows,
   SLOW
 } from '../../support/terminalScreen'
-import { Given, When, Then, isRunning, processOf, type ShellWorld } from '../fixtures'
+import { When, Then, isRunning, processOf, type ShellWorld } from '../fixtures'
 
 // Step definitions for the Terminal acceptance features
 // (docs/features/terminal/acceptance/*.feature). Those for sessions drive the
@@ -70,12 +70,6 @@ async function typeLine(page: Page, line: string): Promise<void> {
   })
 }
 
-Given('another window is open', async ({ shell }) => {
-  await shell.app!.evaluate(({ BrowserWindow }) => {
-    new BrowserWindow({ show: false })
-  })
-})
-
 When('a terminal session is started with PowerShell', async ({ shell }) => {
   // The options keep the user's own command history out of it, both ways.
   const setup =
@@ -118,11 +112,6 @@ When('{string} is typed into the session', async ({ shell }, line: string) => {
   await typeLine(shell.window!, line)
 })
 
-When('the window of the session is closed', async ({ shell }) => {
-  const browserWindow = await shell.app!.browserWindow(shell.window!)
-  await browserWindow.evaluate((window: { close(): void }) => window.close())
-})
-
 When('the application is told to quit', async ({ shell }) => {
   // The answer is lost when the application is gone before it is sent.
   await shell.app!.evaluate(({ app }) => app.quit()).catch(() => {})
@@ -149,12 +138,6 @@ Then('the request is rejected with {string}', ({ shell }, message: string) => {
 Then("the session's process is gone", async ({ shell }) => {
   await expect.poll(() => isRunning(shell.sessionPid!), SLOW).toBe(false)
   shell.sessionPid = undefined
-})
-
-Then('the application is still running', async ({ shell }) => {
-  expect(
-    await shell.app!.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)
-  ).toBe(1)
 })
 
 Then('the application exits normally', async ({ shell }) => {

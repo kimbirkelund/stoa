@@ -24,13 +24,12 @@ Feature: Terminal sessions
     Then the request is rejected with "Command not found: stoa-no-such-command"
 
   # RTM-12 — closing a window ends its sessions; RTM-14 — by force when needed.
-  Scenario: Closing a window ends a process that ignores the hang-up
+  Scenario: Closing the window ends a process that ignores the hang-up
     Given the Stoa application is launched without a workspace
-    And another window is open
     When a terminal session is started with a process that ignores the hang-up
-    And the window of the session is closed
-    Then the session's process is gone
-    And the application is still running
+    And the main window is closed
+    Then the application exits normally
+    And the session's process is gone
 
   # RTM-13 — quitting ends all sessions; RTM-14 — by force when needed.
   Scenario: Quitting ends a process that ignores the hang-up

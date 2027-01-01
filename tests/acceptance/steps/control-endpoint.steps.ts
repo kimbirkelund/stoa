@@ -104,7 +104,7 @@ When(
     // Like Playwright, without the sandbox on Linux, which CI does not allow.
     const args = [
       ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
-      join(process.cwd(), 'out/main/index.js'),
+      join(process.cwd(), 'out/backend/index.js'),
       `--user-data-dir=${shell.userDataDir}`,
       `--workspace=${name}`,
       '--background'

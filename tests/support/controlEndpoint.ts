@@ -1,7 +1,7 @@
 import { rmSync } from 'fs'
 import { dirname } from 'path'
-import { ControlClient } from '../../src/main/controlClient'
-import { endpointAddress, resolveConfigDir } from '../../src/main/endpoint'
+import { ControlClient } from '../../src/backend/controlClient'
+import { endpointAddress, resolveConfigDir } from '../../src/backend/endpoint'
 import { ControlError } from '../../src/shared/controlProtocol'
 
 /** What an endpoint answered: the result, or the code of the error. */

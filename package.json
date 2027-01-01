@@ -4,7 +4,7 @@
   "description": "Stoa — Agentic Development Environment",
   "license": "MIT",
   "author": "Kim Birkelund <stoa@birkelund.me>",
-  "main": "./out/main/index.js",
+  "main": "./out/backend/index.js",
   "workspaces": [
     "platform",
     "plugins/*"

@@ -6,11 +6,11 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import prettier from 'eslint-config-prettier'
 import globals from 'globals'
 
-// React code: the app's frontend, and the renderer and react directories of the
-// platform and plugin packages.
+// React code: the app's frontend, and the frontend, renderer and react
+// directories of the platform and plugin packages.
 const reactFiles = [
-  'src/renderer/**/*.{ts,tsx}',
-  '{platform,plugins/*}/src/{renderer,react}/**/*.{ts,tsx}'
+  'src/frontend/**/*.{ts,tsx}',
+  '{platform,plugins/*}/src/{frontend,renderer,react}/**/*.{ts,tsx}'
 ]
 
 // Import boundaries between the app, the platform and the plugins; see docs/architecture.md. When
@@ -94,7 +94,11 @@ export default tseslint.config(
 
   // Backend and preload run in Node.
   {
-    files: ['src/main/**/*.ts', 'src/preload/**/*.ts', '{platform,plugins/*}/src/main/**/*.ts'],
+    files: [
+      'src/backend/**/*.ts',
+      'src/preload/**/*.ts',
+      '{platform,plugins/*}/src/{backend,main}/**/*.ts'
+    ],
     languageOptions: { globals: globals.node }
   },
 

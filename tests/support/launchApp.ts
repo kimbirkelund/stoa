@@ -14,7 +14,7 @@ export async function launchApp(
   args: string[] = [],
   { background = true } = {}
 ): Promise<ElectronApplication> {
-  const entry = join(process.cwd(), 'out/main/index.js')
+  const entry = join(process.cwd(), 'out/backend/index.js')
   const keepLog = join(process.cwd(), 'tests/support/keep-log.cjs')
   const recordFocus = join(process.cwd(), 'tests/support/record-focus.cjs')
   const maxAttempts = 3

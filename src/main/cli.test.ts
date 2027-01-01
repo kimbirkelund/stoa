@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { pluginDirsFromArgv, workspaceNameFromArgv } from './cli'
+import { backgroundFromArgv, pluginDirsFromArgv, workspaceNameFromArgv } from './cli'
 
 // RWS-1: the workspace name comes from a `--workspace=<name>` argument. Parsing
 // is pure so it can be unit-tested without launching Electron.
@@ -43,5 +43,27 @@ describe('pluginDirsFromArgv', () => {
     expect(
       pluginDirsFromArgv(['--plugin-dir=', '--plugin-dir', '--workspace=work', '--plugin-dir'])
     ).toEqual([])
+  })
+})
+
+// RSH-2
+describe('backgroundFromArgv', () => {
+  it('is true when --background is present', () => {
+    expect(backgroundFromArgv(['electron', 'entry.js', '--background'])).toBe(true)
+  })
+
+  it('is false when --background is absent', () => {
+    expect(backgroundFromArgv(['electron', 'entry.js'])).toBe(false)
+  })
+
+  it('finds it among other arguments', () => {
+    const argv = ['electron', 'entry.js', '--workspace=work', '--background', '--plugin-dir', '/b']
+    expect(backgroundFromArgv(argv)).toBe(true)
+    expect(workspaceNameFromArgv(argv)).toBe('work')
+    expect(pluginDirsFromArgv(argv)).toEqual(['/b'])
+  })
+
+  it('only matches the whole argument', () => {
+    expect(backgroundFromArgv(['--background-color=red', '--workspace=--background'])).toBe(false)
   })
 })

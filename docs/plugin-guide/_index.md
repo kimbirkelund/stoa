@@ -33,15 +33,16 @@ from:
   created, shown, hidden and disposed, and what happens when it fails.
 - [Host rules for content](host-rules.md) — what content must do, and leave
   alone, so that the keyboard, the tabs and the theme keep working.
-- [The main half and the channel](main-half-and-channel.md) — code with Node
-  access, calls and events between the halves, closed windows, reloads and
+- [The backend and the channel](backend-and-channel.md) — code with Node access,
+  calls and events between backend and frontend, closed windows, reloads and
   quitting.
 - [Theming and styles](theming.md) — the theme tokens, tokens of your own, and
   colours in script.
 
 ## Working on a plugin
 
-- [Testing a plugin](testing.md) — both halves in memory, without the app.
+- [Testing a plugin](testing.md) — backend and frontend in memory, without the
+  app.
 - [The development loop and debugging](development.md) — the watch build,
   running the app with your plugin, and attaching a debugger.
 - [Troubleshooting](troubleshooting.md) — where the app says why it refused a

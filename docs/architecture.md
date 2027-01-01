@@ -18,9 +18,9 @@ contents, belongs to the app.
 
 ## Processes
 
-Each workspace runs in an app process of its own, an Electron main process with
-its window, so a crash takes down one workspace. A process opens at most one
-window, and quits when that window closes, on every platform
+Each workspace runs in an app process of its own, a backend with its window, so
+a crash takes down one workspace. A process opens at most one window, and quits
+when that window closes, on every platform
 ([RWS-15, RWS-16](features/workspaces/requirements.md#one-window-per-process)),
 so a held workspace is never without a window for longer than it takes to start
 or quit. A process holds at most one workspace and at most one process holds a
@@ -31,7 +31,7 @@ side, and so does a process that shows the launcher, which holds none. All of
 them share Electron's user-data directory; only the workspace is exclusive to a
 process.
 
-The main process knows which workspace it holds, and listens on that workspace's
+The backend knows which workspace it holds, and listens on that workspace's
 [control endpoint](features/control-endpoint/_index.md), a Unix domain socket or
 a Windows named pipe. Binding the endpoint is what makes the process the holder.
 Its address follows from the configuration directory, the workspace name and the
@@ -39,9 +39,9 @@ platform, so any other process can find it without a registry.
 
 ```mermaid
 sequenceDiagram
-  participant B as Main process B
+  participant B as Backend B
   participant E as Endpoint of "work"
-  participant A as Main process A (holds "work")
+  participant A as Backend A (holds "work")
   B->>E: connect
   E-->>B: accepted
   B->>A: ping
@@ -70,7 +70,7 @@ does not, B stays and treats the workspace as one that cannot be opened
 ## The layout
 
 The [layout](features/workbench/description.md#the-layout) of a workspace, its
-tree of tabs and sections, is owned by the main process. A window renders it and
+tree of tabs and sections, is owned by the backend. A window renders it and
 sends operations; it holds only a mirror. The layout lives in the memory of the
 process, so it survives a reload of the window and is gone when the process
 ends.
@@ -87,7 +87,7 @@ ends.
   against them.
 - `src/main/layout.ts` is the owner. It holds the state and is the only one to
   give out ids.
-- `src/renderer/src/layout/useLayout.ts` keeps the mirror in the window. The
+- `src/renderer/src/layout/useLayout.ts` keeps the mirror in the frontend. The
   workbench receives its layout source as a prop, so stories run it on one in
   memory.
 
@@ -95,42 +95,41 @@ The layout types are internal to the app and not part of the plugin contract.
 
 Three IPC channels connect the two:
 
-| Channel          | Direction       | Carries                                                                                 |
-| ---------------- | --------------- | --------------------------------------------------------------------------------------- |
-| `layout:get`     | Window to main  | Nothing; answers with the layout                                                        |
-| `layout:apply`   | Window to main  | An operation, `{ node, op, args }`, and the window's sequence number for it             |
-| `layout:changed` | Main to windows | The layout, and the last sequence number that the main process handled from that window |
+| Channel          | Direction            | Carries                                                                            |
+| ---------------- | -------------------- | ---------------------------------------------------------------------------------- |
+| `layout:get`     | Frontend to backend  | Nothing; answers with the layout                                                   |
+| `layout:apply`   | Frontend to backend  | An operation, `{ node, op, args }`, and the window's sequence number for it        |
+| `layout:changed` | Backend to frontends | The layout, and the last sequence number that the backend handled from that window |
 
 The window **predicts** its own operations: it applies each to its mirror at
 once, because the keyboard and the focus step from what is rendered and cannot
-wait for an answer. When `layout:changed` arrives, `reconcile` takes the main
-process's layout and applies again the operations that it does not yet
+wait for an answer. When `layout:changed` arrives, `reconcile` takes the
+backend's layout and applies again the operations that it does not yet
 acknowledge. One that no longer applies, because its node is gone, is dropped.
 So a late report of the window's own change does not undo a newer one.
 
-The main process acknowledges every operation it has **handled**, including one
-that it refused and one that changed nothing. Each time it sends
-`layout:changed`, at least to the window that sent the operation. Without that,
-the operation would stay pending in the window and be applied again on top of
-later layouts.
+The backend acknowledges every operation it has **handled**, including one that
+it refused and one that changed nothing. Each time it sends `layout:changed`, at
+least to the window that sent the operation. Without that, the operation would
+stay pending in the window and be applied again on top of later layouts.
 
 Sequence numbers count the operations of one page, from 1. The preload gives
 them, because it lives exactly as long as the page: `apply` returns the number
-it sent. The main process resets its number for a window to 0 on `did-navigate`,
-so that a reloaded page's new operations are not acknowledged too early.
+it sent. The backend resets its number for a window to 0 on `did-navigate`, so
+that a reloaded page's new operations are not acknowledged too early.
 
 A window subscribes to `layout:changed` before it asks for `layout:get`, and
 ignores the answer once a change has come, which is at least as new. So it
 misses no change in between.
 
-An operation that needs a new id is not predicted, because only the main process
+An operation that needs a new id is not predicted, because only the backend
 gives out ids. Its result shows with the next `layout:changed`, as does a change
 that did not come from the window.
 
 ```mermaid
 sequenceDiagram
   participant W as Window (mirror)
-  participant M as Main process (owner)
+  participant M as Backend (owner)
   W->>M: layout:get
   M-->>W: layout
   W->>W: apply resize to the mirror
@@ -155,8 +154,8 @@ loader reads every plugin at runtime from the directory that holds it (see
 
 ## The plugin contract
 
-A plugin is a manifest, `stoa-plugin.json`, and up to two halves: a
-`RendererPlugin` in the window and a `MainPlugin` in the main process.
+A plugin is a manifest, `stoa-plugin.json`, with an optional frontend, a
+`RendererPlugin`, and an optional backend, a `MainPlugin`.
 [Plugins](features/plugins/_index.md) specifies the behavior; this section says
 which part holds what.
 
@@ -173,9 +172,9 @@ React helper:
 
 The app serves it:
 
-- `src/main/pluginRouter.ts` activates the main halves, gives each its
-  `MainHost`, and routes calls by plugin id and name. It is a pure module: the
-  IPC primitives are injected, and it imports no Electron.
+- `src/main/pluginRouter.ts` activates the backends, gives each its `MainHost`,
+  and routes calls by plugin id and name. It is a pure module: the IPC
+  primitives are injected, and it imports no Electron.
 - `src/main/quitHold.ts` holds the quit until the plugins have shut down. It is
   pure in the same way; `src/main/index.ts` connects both to Electron.
 - `src/preload/index.ts` exposes one generic bridge, `window.stoa.plugins`. It
@@ -183,10 +182,9 @@ The app serves it:
 - `src/shared/pluginIpc.ts` holds what both ends of the bridge agree on; over it
   the window also asks for the manifests of the loaded plugins.
 - `src/main/pluginLoader.ts` finds the plugins, checks their manifests and ids
-  and imports the main halves. It is pure: file access and `import` are
-  injected.
-- `src/renderer/src/pluginLoader.ts` imports and activates the renderer halves,
-  each with a `PluginChannel` bound to its id by
+  and imports the backends. It is pure: file access and `import` are injected.
+- `src/renderer/src/pluginLoader.ts` imports and activates the frontends, each
+  with a `PluginChannel` bound to its id by
   `src/renderer/src/plugins/pluginChannel.ts`, and collects their section types.
 - The workbench gives each section's content an element of its own, attaches the
   content when the section is shown and detaches it when it is not.
@@ -196,33 +194,34 @@ The app serves it:
 A plugin is loaded from its built files. The build command,
 `platform/tools/build-plugin.mjs`, which the packed platform ships as
 `stoa-build-plugin`, builds one from a plugin's source, for the built-in plugins
-as for a third party's: one bundle per half, the stylesheet, a manifest that
-names them and the native packages the main half needs. The built-in plugins are
-built into `out/plugins/<id>/` and shipped outside the app's archive.
+as for a third party's: one bundle each for the backend and the frontend, the
+stylesheet, a manifest that names them and the native packages the backend
+needs. The built-in plugins are built into `out/plugins/<id>/` and shipped
+outside the app's archive.
 
-At startup, after Electron is ready and before the first window opens, the main
-process reads the built-in directory, `plugins/` in the user data directory and
-each `--plugin-dir`, and activates the main halves. The window then asks for the
-loaded manifests and imports each renderer half from
+At startup, after Electron is ready and before the first window opens, the
+backend reads the built-in directory, `plugins/` in the user data directory and
+each `--plugin-dir`, and activates the plugins' backends. The frontend then asks
+for the loaded manifests and imports each plugin's frontend from
 `stoa-plugin://<id>/<path>`, and links the stylesheet that the manifest names,
-if it names one. The main process registers that scheme before Electron is
-ready, and serves from it only files inside the plugin's directory. The window
-shows the workbench once the renderer halves are activated.
+if it names one. The backend registers that scheme before Electron is ready, and
+serves from it only files inside the plugin's directory. The window shows the
+workbench once the frontends are activated.
 
 A plugin that fails at any of these steps is logged and skipped (see
 [rejected plugins](features/plugins/requirements.md#rejected-plugins)).
 
-### Calls between the halves
+### Calls between backend and frontend
 
 The bridge uses four fixed IPC channels. `plugin:invoke`, `plugin:send` and
-`plugin:event` each carry the plugin id, a name and the arguments. A renderer
-half never passes the id itself, because its channel is already bound to it.
+`plugin:event` each carry the plugin id, a name and the arguments. A frontend
+never passes the id itself, because its channel is already bound to it.
 `plugin:list` takes nothing and returns the manifests of the activated plugins.
 
 `plugin:invoke` always answers with an envelope that holds either the result or
-the error's message, and the renderer side unwraps it into a result or a
-rejection. The handler does not throw, because Electron rewrites the errors that
-invoke handlers throw.
+the error's message, and the frontend unwraps it into a result or a rejection.
+The handler does not throw, because Electron rewrites the errors that invoke
+handlers throw.
 
 ```mermaid
 sequenceDiagram
@@ -250,17 +249,18 @@ plugin does not have to share any module instance with the app. The cost is that
 each React plugin may bring its own copy of React, and that React context and
 error boundaries do not cross the boundary.
 
-Renderer halves run in the sandboxed window. Main halves are not sandboxed and
-have full Node access.
+Frontends run in the sandboxed window. Backends are not sandboxed and have full
+Node access.
 
 ### Worked example: the terminal
 
 The [terminal](features/terminal/_index.md), in `plugins/terminal/`, is a
-built-in plugin with both halves. It is written as a third party would write it:
-it imports the platform only as `@stoa/plugin-api/...` and declares its own
-dependencies, among them `@xterm/xterm` and `node-pty`.
+built-in plugin with a backend and a frontend. It is written as a third party
+would write it: it imports the platform only as `@stoa/plugin-api/...` and
+declares its own dependencies, among them `@xterm/xterm` and `node-pty`.
 
-- `stoa-plugin.json` gives the id `terminal` and the entry of each half.
+- `stoa-plugin.json` gives the id `terminal` and the entries of the backend and
+  the frontend.
 - `src/main/index.ts` default-exports the `MainPlugin`. It runs the sessions on
   pseudo-terminals, and remembers for each the client id of the window that
   created it, which gets its output and exit.
@@ -269,10 +269,10 @@ dependencies, among them `@xterm/xterm` and `node-pty`.
   terminal section type, whose content it makes with the React helper. Its
   stylesheet defines the defaults of the terminal's own theme tokens under
   `:root`.
-- `src/shared/` holds the types of that API and its payloads, which both halves
-  use.
+- `src/shared/` holds the types of that API and its payloads, which the backend
+  and the frontend both use.
 
-The calls between the halves are:
+The calls between the two are:
 
 | Name     | Kind    | Purpose                                 |
 | -------- | ------- | --------------------------------------- |
@@ -283,7 +283,7 @@ The calls between the halves are:
 | `data`   | Event   | Output of a session, to its creator.    |
 | `exit`   | Event   | Exit code of a session, to its creator. |
 
-The main half ends a window's sessions when the host reports the window gone
+The backend ends a window's sessions when the host reports the window gone
 (`onClientGone`). Its `shutdown` resolves once every process has ended and
 rejects if one survives, which makes the host end the app by force.
 

@@ -9,24 +9,24 @@ given on the command line, as in `npm run build -- --version 1.2.3`.
 
 ## What is in a built plugin
 
-| File               | What it is                                                              |
-| ------------------ | ----------------------------------------------------------------------- |
-| `stoa-plugin.json` | The manifest, which names the files below                               |
-| `package.json`     | Only `"type": "module"`, so that Node reads `main.js` as an ES module   |
-| `main.js`          | The main half with the packages it imports                              |
-| `renderer.js`      | The renderer half with the packages it imports, React included          |
-| `renderer.css`     | The styles that the renderer half imports, if any                       |
-| Other `.js` files  | Code that either half imports dynamically, with `import()`, if any      |
-| `*.js.map`         | A source map for each of the `.js` files. They contain your source code |
-| `node_modules/`    | The native packages you list, if any                                    |
+| File               | What it is                                                                     |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `stoa-plugin.json` | The manifest, which names the files below                                      |
+| `package.json`     | Only `"type": "module"`, so that Node reads `main.js` as an ES module          |
+| `main.js`          | The backend with the packages it imports                                       |
+| `renderer.js`      | The frontend with the packages it imports, React included                      |
+| `renderer.css`     | The styles that the frontend imports, if any                                   |
+| Other `.js` files  | Code that the backend or frontend imports dynamically, with `import()`, if any |
+| `*.js.map`         | A source map for each of the `.js` files. They contain your source code        |
+| `node_modules/`    | The native packages you list, if any                                           |
 
 Always ship the whole directory: which files it holds depends on your code, and
 their names can change with each build.
 
 Only `electron`, Node's own modules and the native packages are left out of the
-main half's bundle.
+backend's bundle.
 
-**A file that your main half reads at runtime is not copied.** Do one of these:
+**A file that your backend reads at runtime is not copied.** Do one of these:
 
 - Import the data, as in `import data from './data.json'`. It is then part of
   `main.js`.
@@ -44,8 +44,7 @@ other than an earlier build.
 A package with a native module (a `.node` file) cannot be bundled. List it under
 `stoa.nativeDependencies` in your `package.json`, beside the ordinary
 dependency. The build then leaves it out of `main.js` and copies the whole
-package into `node_modules/` of the built plugin. Only the main half can use
-one.
+package into `node_modules/` of the built plugin. Only the backend can use one.
 
 The terminal does this for `node-pty`. From
 [`plugins/terminal/package.json`](../../plugins/terminal/package.json):
@@ -58,7 +57,7 @@ The terminal does this for `node-pty`. From
   }
 ```
 
-The main half imports it as usual, as in
+The backend imports it as usual, as in
 [`plugins/terminal/src/main/pty.ts`](../../plugins/terminal/src/main/pty.ts):
 
 ```ts
@@ -70,7 +69,7 @@ What to look out for:
 - **Packages that it needs at runtime are not copied with it.** List those too.
 - **It must be installed.** Otherwise the build fails with
   `The native dependency "node-pty" of <my-plugin> is not installed.`
-- **It must fit Electron.** The app runs your main half in Electron, not in the
+- **It must fit Electron.** The app runs your backend in Electron, not in the
   Node.js on your machine. Packages that use Node-API work in both. Others must
   be built for the version of Electron that the app uses, which is in the
   [`package.json`](../../package.json) of Stoa.

@@ -1,9 +1,9 @@
 # Plugins — Description
 
-A **plugin** is a manifest and up to two halves, one for each process it runs
-in. The **host** is the part of the app that activates plugins and serves the
-contract to them. The contract itself is the platform package,
-`@stoa/plugin-api`.
+A **plugin** is a manifest with an optional backend and an optional frontend,
+one for each process it runs in. The **host** is the part of the app that
+activates plugins and serves the contract to them. The contract itself is the
+platform package, `@stoa/plugin-api`.
 
 ## The manifest
 
@@ -18,9 +18,9 @@ that the modules are ES modules (`"type": "module"`).
 | `name`       | Yes               | The plugin's name as shown to the user; not empty.                                                                        |
 | `version`    | Yes               | The plugin's own version: a semantic version such as `1.2.3`.                                                             |
 | `apiVersion` | Yes               | The lowest API version the plugin needs: a string `major.minor`, such as `"1.2"`.                                         |
-| `main`       | One of these two, | Path of the main half's entry module.                                                                                     |
-| `renderer`   | or both           | Path of the renderer half's entry module.                                                                                 |
-| `stylesheet` | No                | Path of the stylesheet the host applies for the renderer half.                                                            |
+| `main`       | One of these two, | Path of the backend's entry module.                                                                                       |
+| `renderer`   | or both           | Path of the frontend's entry module.                                                                                      |
+| `stylesheet` | No                | Path of the stylesheet the host applies for the frontend.                                                                 |
 
 Entry paths and the stylesheet path are relative to the plugin's root and use
 forward slashes. They have no `..` segments and name a file: the last segment is
@@ -39,22 +39,22 @@ and `"1.2"`, but neither `"1.3"` nor `"2.0"`. A plugin it cannot serve is
 rejected with a message that names both versions. A number, such as `1`, is not
 a version and makes the manifest invalid.
 
-## The two halves
+## Backend and frontend
 
-Each half is the default export of its entry module. It has the plugin's id and
-an `activate` function, which is given a host object and returns what the half
-contributes. Activation is synchronous: `activate` returns the contribution
-itself, not a promise of it.
+The backend and the frontend are each the default export of an entry module.
+Each has the plugin's id and an `activate` function, which is given a host
+object and returns what it contributes. Activation is synchronous: `activate`
+returns the contribution itself, not a promise of it.
 
-- The **renderer half** (`RendererPlugin`) runs in the window, which is
-  sandboxed. Its host object holds the plugin's channel, and it contributes
+- The **frontend** (`RendererPlugin`) runs in the app's frontend process, which
+  is sandboxed. Its host object holds the plugin's channel, and it contributes
   section types.
-- The **main half** (`MainPlugin`) runs in the main process and is not
+- The **backend** (`MainPlugin`) runs in the app's backend process and is not
   sandboxed: it has full Node access. Its host object registers handlers, emits
   events and reports windows that go away. It can contribute a `shutdown`
   function.
 
-A plugin that needs nothing from the main process has only a renderer half.
+A plugin that needs nothing from the app's backend process has only a frontend.
 
 ## Where plugins come from
 
@@ -80,8 +80,8 @@ plugin directory, ignoring `node_modules`, `.git`, the output directory and the
 staging directory `.stoa-build/` that each rebuild goes to first. A rebuild that
 fails is reported and leaves the last good output in place. The command keeps
 running until it is interrupted. The app does not pick up a rebuilt plugin until
-it is restarted: a window reload renews renderer halves only, so it is not a way
-to reload a plugin.
+it is restarted: a window reload renews frontends only, so it is not a way to
+reload a plugin.
 
 A watch has two limits. It does not notice changes behind a symlinked directory
 inside the plugin directory. And two watches must not run at the same time when
@@ -91,17 +91,17 @@ directory. An output of `dist/<plugin id>` inside each plugin avoids that.
 
 A plugin is distributed built: the manifest, the entry modules it names
 (`main.js` and `renderer.js`), the stylesheet it names if it has one
-(`renderer.css`), source maps and any files the main half needs at runtime. The
-main bundle carries its own dependencies; only `electron`, the Node built-ins
-and native packages, which are copied beside it, stay outside.
+(`renderer.css`), source maps and any files the backend needs at runtime. The
+backend's bundle carries its own dependencies; only `electron`, the Node
+built-ins and native packages, which are copied beside it, stay outside.
 
 A plugin that cannot be loaded is logged and skipped; the app and the other
 plugins carry on. A change to a plugin takes effect when the app is restarted.
 
-A main half runs unsandboxed, so installing a plugin that has one trusts it with
-everything the user can do. A plugin with only a renderer half needs the same
-trust: it shares the page with the app, and can from there call the main half of
-any other plugin, such as the terminal's, which runs commands.
+A backend runs unsandboxed, so installing a plugin that has one trusts it with
+everything the user can do. A plugin with only a frontend needs the same trust:
+it shares the page with the app, and can from there call the backend of any
+other plugin, such as the terminal's, which runs commands.
 
 ## Content
 
@@ -151,17 +151,17 @@ imports React.
 
 ## The channel
 
-A plugin's renderer half talks to its own main half over a **channel**. The host
-binds the channel to the plugin's id, so a call over it reaches no other plugin.
-That is not isolation: the app's own bridge in the page, `window.stoa.plugins`,
-takes the id of any plugin. There are three kinds of call, each with a name and
+A plugin's frontend talks to its own backend over a **channel**. The host binds
+the channel to the plugin's id, so a call over it reaches no other plugin. That
+is not isolation: the app's own bridge in the page, `window.stoa.plugins`, takes
+the id of any plugin. There are three kinds of call, each with a name and
 arguments:
 
-| Kind    | Direction        | Renderer half | Main half | Answer                  |
-| ------- | ---------------- | ------------- | --------- | ----------------------- |
-| Request | Renderer to main | `invoke`      | `handle`  | A promise of the result |
-| Message | Renderer to main | `send`        | `on`      | None                    |
-| Event   | Main to renderer | `on`          | `emit`    | None                    |
+| Kind    | Direction           | Frontend | Backend  | Answer                  |
+| ------- | ------------------- | -------- | -------- | ----------------------- |
+| Request | Frontend to backend | `invoke` | `handle` | A promise of the result |
+| Message | Frontend to backend | `send`   | `on`     | None                    |
+| Event   | Backend to frontend | `on`     | `emit`   | None                    |
 
 Arguments and results are copied between the processes by the structured clone
 algorithm. A value that cannot be cloned, such as a function, makes the call
@@ -173,29 +173,27 @@ the plugin's own error. Its class, stack and other properties do not cross. A
 message has no answer, so an error in its listener is logged by the host and the
 sender does not learn of it.
 
-The main half registers at most one handler per name for requests, and one per
-name for messages. The renderer half can add several listeners to one event.
-Messages from one window, and events to one window, arrive in the order they
-were sent.
+The backend registers at most one handler per name for requests, and one per
+name for messages. The frontend can add several listeners to one event. Messages
+from one window, and events to one window, arrive in the order they were sent.
 
-The main half knows each window by a **client id**, an opaque value. Every
-handler receives the id of the calling window, and an event is emitted to one
-client id.
+The backend knows each window by a **client id**, an opaque value. Every handler
+receives the id of the calling window, and an event is emitted to one client id.
 
 ## Windows and quitting
 
-A main half can hold things on behalf of a window, such as processes. The host
+A backend can hold things on behalf of a window, such as processes. The host
 tells it when a window has gone away, so that it can free them. When the app
-quits, the host calls every main half's `shutdown` and waits for it. By then
-every window is gone and the main half has been told so. If a shutdown fails, a
-normal quit could hang on what is left, so the host ends the process by force.
+quits, the host calls every backend's `shutdown` and waits for it. By then every
+window is gone and the backend has been told so. If a shutdown fails, a normal
+quit could hang on what is left, so the host ends the process by force.
 
-Reloading a window's page activates the renderer half again in the same window.
-The window keeps its client id and the main half is not told that it went away,
-because it did not. A main half must therefore tolerate a renderer half that
-starts over under a client id it already knows.
+Reloading a window's page activates the frontend again in the same window. The
+window keeps its client id and the backend is not told that it went away,
+because it did not. A backend must therefore tolerate a frontend that starts
+over under a client id it already knows.
 
 ## Testing a plugin
 
-`@stoa/plugin-api/testing` connects a main half to channels in memory, so that a
+`@stoa/plugin-api/testing` connects a backend to channels in memory, so that a
 plugin can be tested at the unit and component tiers without Electron.

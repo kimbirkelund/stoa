@@ -3,14 +3,15 @@
 Behavioral requirements for the plugin contract (feature code `PL`). See
 [conventions](../../conventions.md) for the ID scheme and
 [foundations](../../_index.md#foundations) for `C-*`/`X-*`. Terms (host,
-manifest, half, content, channel, client id) are defined in
-[description](description.md).
+manifest, content, channel, client id) are defined in
+[description](description.md), backend and frontend in
+[Definitions](../../definitions.md).
 
 ## Plugins and their manifest
 
 - **RPL-1 (ubiquitous) — A plugin has a manifest.** The host shall take from a
   plugin's manifest its `id`, `name`, `version` and `apiVersion`, the entry path
-  of each half it has: `main`, `renderer` or both, and the path of its
+  of its backend, its frontend or both (`main`, `renderer`), and the path of its
   `stylesheet` if it has one.
 - **RPL-2 (unwanted) — Invalid manifest.** If a manifest lacks a required field,
   has a field that is not of the form given in
@@ -31,18 +32,18 @@ manifest, half, content, channel, client id) are defined in
   a number, or is anything else that is not a string of the form in RPL-51, then
   the host shall reject the manifest as invalid, with an error that says what is
   wrong.
-- **RPL-3 (ubiquitous) — One id, two halves.** The host shall identify a plugin
-  by a single id, shared by its manifest, its renderer half and its main half,
-  and shall accept a plugin that has only one of the halves.
-- **RPL-23 (unwanted) — Conflicting plugin id.** If the id of a plugin's half
-  differs from the id in its manifest, or a plugin's id is already in use by
-  another plugin, then the host shall refuse to activate the plugin, with an
-  error that names the id.
+- **RPL-3 (ubiquitous) — One id for backend and frontend.** The host shall
+  identify a plugin by a single id, shared by its manifest, its frontend and its
+  backend, and shall accept a plugin that has only one of the two.
+- **RPL-23 (unwanted) — Conflicting plugin id.** If the id of a plugin's backend
+  or frontend differs from the id in its manifest, or a plugin's id is already
+  in use by another plugin, then the host shall refuse to activate the plugin,
+  with an error that names the id.
 - **RPL-21 (unwanted) — Unknown manifest field.** If an otherwise valid manifest
   has a field that the contract does not define, then the host shall ignore that
   field and accept the manifest.
-- **RPL-28 (unwanted) — Main half returns no contribution.** If the `activate`
-  of a main half returns something other than a contribution, such as nothing, a
+- **RPL-28 (unwanted) — Backend returns no contribution.** If the `activate` of
+  a backend returns something other than a contribution, such as nothing, a
   promise, or an object whose `shutdown` is not a function, then the host shall
   refuse to activate the plugin, with an error that names its id.
 
@@ -71,15 +72,15 @@ manifest, half, content, channel, client id) are defined in
   the manifest names as JavaScript that is ready to run, without compiling them
   or installing dependencies.
 - **RPL-36 (optional) — Stylesheet.** Where the manifest of a plugin with a
-  renderer half names a `stylesheet`, the host shall apply that file in the
-  window before it activates the renderer half.
-- **RPL-37 (event) — Main halves first.** When the app starts, the host shall
-  load and activate every main half before it opens the first window.
-- **RPL-38 (ubiquitous) — A renderer half loads only its own files.** The host
-  shall serve to the window, under a plugin's id, only files inside that
-  plugin's directory, and refuse a request for a path that leads outside it.
-- **RPL-39 (ubiquitous) — Main halves are not sandboxed.** The host shall run
-  every main half, built-in or not, unsandboxed, with full Node access.
+  frontend names a `stylesheet`, the host shall apply that file in the window
+  before it activates the frontend.
+- **RPL-37 (event) — Backends first.** When the app starts, the host shall load
+  and activate every backend before it opens the first window.
+- **RPL-38 (ubiquitous) — A frontend loads only its own files.** The host shall
+  serve to the window, under a plugin's id, only files inside that plugin's
+  directory, and refuse a request for a path that leads outside it.
+- **RPL-39 (ubiquitous) — Backends are not sandboxed.** The host shall run every
+  backend, built-in or not, unsandboxed, with full Node access.
 
 ## Rejected plugins
 
@@ -103,35 +104,34 @@ A rejected plugin never stops the app.
   directory in the app's user data directory comes before the `--plugin-dir`
   directories, those come in the order of their arguments, and the plugins of
   one directory come in the order of their directory names.
-- **RPL-44 (unwanted) — Main half fails.** If a main half cannot be imported or
+- **RPL-44 (unwanted) — Backend fails.** If a backend cannot be imported or
   activated, including through RPL-23 and RPL-28, then the host shall skip the
   whole plugin, log the error with the plugin's directory and load the other
   plugins.
-- **RPL-47 (unwanted) — Main half takes too long to import.** If the import of a
-  main half has not finished within 10 seconds, then the host shall treat that
-  main half as one that cannot be imported (RPL-44).
-- **RPL-45 (unwanted) — Renderer half fails.** If a renderer half cannot be
-  imported or activated, including through RPL-23, or the stylesheet that its
-  manifest names cannot be loaded, then the host shall skip the plugin in the
-  window, offering none of its section types, log the error with the plugin's id
-  and load the other plugins.
+- **RPL-47 (unwanted) — Backend takes too long to import.** If the import of a
+  backend has not finished within 10 seconds, then the host shall treat that
+  backend as one that cannot be imported (RPL-44).
+- **RPL-45 (unwanted) — Frontend fails.** If a frontend cannot be imported or
+  activated, including through RPL-23, or the stylesheet that its manifest names
+  cannot be loaded, then the host shall skip the plugin in the window, offering
+  none of its section types, log the error with the plugin's id and load the
+  other plugins.
 
-- **RPL-48 (unwanted) — Renderer half takes too long to load.** If the import of
-  a renderer half and the loading of its stylesheet have not both finished
-  within 10 seconds, then the host shall treat that renderer half as failed
-  (RPL-45).
-- **RPL-49 (unwanted) — Malformed section type.** If a renderer half contributes
-  a section type that lacks a string `id`, a string `label`, a finite
-  `defaultWidth` or a `create` function, then the host shall treat that renderer
-  half as failed (RPL-45).
-- **RPL-50 (unwanted) — Section type id already in use.** If a renderer half
+- **RPL-48 (unwanted) — Frontend takes too long to load.** If the import of a
+  frontend and the loading of its stylesheet have not both finished within 10
+  seconds, then the host shall treat that frontend as failed (RPL-45).
+- **RPL-49 (unwanted) — Malformed section type.** If a frontend contributes a
+  section type that lacks a string `id`, a string `label`, a finite
+  `defaultWidth` or a `create` function, then the host shall treat that frontend
+  as failed (RPL-45).
+- **RPL-50 (unwanted) — Section type id already in use.** If a frontend
   contributes a section type whose id an earlier plugin has contributed, then
-  the host shall treat that renderer half as failed (RPL-45). The host shall
-  activate the renderer halves in the order of the loaded manifests.
-- **RPL-57 (unwanted) — Reserved section type id.** If a renderer half
-  contributes a section type with the id `tabs` or `sections`, which name the
-  containers of the [layout](../workbench/description.md#the-layout), then the
-  host shall treat that renderer half as failed (RPL-45).
+  the host shall treat that frontend as failed (RPL-45). The host shall activate
+  the frontends in the order of the loaded manifests.
+- **RPL-57 (unwanted) — Reserved section type id.** If a frontend contributes a
+  section type with the id `tabs` or `sections`, which name the containers of
+  the [layout](../workbench/description.md#the-layout), then the host shall
+  treat that frontend as failed (RPL-45).
 
 ## Building
 
@@ -147,8 +147,8 @@ A rejected plugin never stops the app.
 
 ## Contributions
 
-- **RPL-5 (event) — Section types.** When the host activates a renderer half,
-  the host shall give it the plugin's channel and make every section type it
+- **RPL-5 (event) — Section types.** When the host activates a frontend, the
+  host shall give it the plugin's channel and make every section type it
   contributes available to the workbench (RWB-14).
 - **RPL-6 (event) — Content removes its section.** When content calls `remove()`
   on the context it was created with, the host shall remove that content's
@@ -182,45 +182,44 @@ requirements here say how the host applies them through the contract.
 ## Channel
 
 - **RPL-11 (ubiquitous) — Scoped to the plugin.** The host shall give each
-  renderer half a channel bound to its own plugin id, which reaches only that
-  plugin's main half and receives only that plugin's events.
+  frontend a channel bound to its own plugin id, which reaches only that
+  plugin's backend and receives only that plugin's events.
 - **RPL-12 (unwanted) — Unknown plugin id.** If a request or message carries a
-  plugin id that is not that of an activated main half, then the host shall call
+  plugin id that is not that of an activated backend, then the host shall call
   no handler. It shall reject the caller's promise for a request, and drop and
   log a message without throwing.
 - **RPL-13 (unwanted) — Unknown name.** If a request or message carries a name
   that the addressed plugin did not register for that kind of call, then the
   host shall call no handler. It shall reject the caller's promise for a
   request, and drop and log a message without throwing.
-- **RPL-24 (unwanted) — Name registered twice.** If a main half registers a
+- **RPL-24 (unwanted) — Name registered twice.** If a backend registers a
   request handler for a name that already has one, or a message listener for a
-  name that already has one, then the host shall throw an error to the main
-  half. A renderer half may register several listeners for one event.
-- **RPL-14 (event) — Request.** When a renderer half invokes a name, the host
-  shall call the handler that the main half registered for it, with the client
-  id of the calling window and the arguments, and settle the caller's promise
-  with the handler's result or rejection. A rejection shall be an `Error` that
-  carries only the original message of the plugin's error, with nothing added by
-  the transport.
-- **RPL-15 (event) — Message.** When a renderer half sends a name, the host
-  shall call the listener that the main half registered for it, with the client
-  id of the calling window and the arguments, and return no result to the
-  caller. The host shall deliver the messages from one window in the order they
-  were sent.
-- **RPL-25 (unwanted) — Listener fails.** If a main half's message listener or
+  name that already has one, then the host shall throw an error to the backend.
+  A frontend may register several listeners for one event.
+- **RPL-14 (event) — Request.** When a frontend invokes a name, the host shall
+  call the handler that the backend registered for it, with the client id of the
+  calling window and the arguments, and settle the caller's promise with the
+  handler's result or rejection. A rejection shall be an `Error` that carries
+  only the original message of the plugin's error, with nothing added by the
+  transport.
+- **RPL-15 (event) — Message.** When a frontend sends a name, the host shall
+  call the listener that the backend registered for it, with the client id of
+  the calling window and the arguments, and return no result to the caller. The
+  host shall deliver the messages from one window in the order they were sent.
+- **RPL-25 (unwanted) — Listener fails.** If a backend's message listener or
   `onClientGone` callback throws or returns a promise that rejects, then the
   host shall log the error and not propagate it. It shall still call the
   `onClientGone` callbacks of the other plugins.
-- **RPL-16 (event) — Event.** When a main half emits a name to a client id, the
-  host shall call the listeners that the plugin's renderer half has registered
-  for that name in that window, with the arguments. The host shall deliver the
+- **RPL-16 (event) — Event.** When a backend emits a name to a client id, the
+  host shall call the listeners that the plugin's frontend has registered for
+  that name in that window, with the arguments. The host shall deliver the
   events to one window in the order they were emitted, and no longer call a
   listener that has been unsubscribed.
 - **RPL-17 (ubiquitous) — Only the addressed window.** The host shall deliver an
   event to the window whose client id it was emitted to, and to no other window.
-- **RPL-22 (unwanted) — Event to a window that is gone.** If a main half emits
-  an event to the client id of a window that has gone away, then the host shall
-  do nothing.
+- **RPL-22 (unwanted) — Event to a window that is gone.** If a backend emits an
+  event to the client id of a window that has gone away, then the host shall do
+  nothing.
 - **RPL-26 (unwanted) — Value that cannot be cloned.** If an argument or a
   request's result cannot be copied by the structured clone algorithm, then the
   call shall fail: `invoke` shall reject its promise, and `send` and `emit`
@@ -229,13 +228,13 @@ requirements here say how the host applies them through the contract.
 ## Windows and quitting
 
 - **RPL-18 (event) — A window goes away.** When a window's web contents are
-  destroyed, the host shall notify every main half that asked to be told, with
-  the client id of that window.
+  destroyed, the host shall notify every backend that asked to be told, with the
+  client id of that window.
 - **RPL-19 (event) — Quit waits for shutdown.** When the app is about to quit,
-  the host shall call the `shutdown` of every main half that has one, and quit
+  the host shall call the `shutdown` of every backend that has one, and quit
   only when all of them have settled. The host shall call `shutdown` only when
-  every window is gone and the main halves have been notified of it (RPL-18).
-- **RPL-20 (unwanted) — Shutdown fails.** If the `shutdown` of any main half
+  every window is gone and the backends have been notified of it (RPL-18).
+- **RPL-20 (unwanted) — Shutdown fails.** If the `shutdown` of any backend
   rejects, then the host shall log the failure and, when all of them have
   settled, end the app's process by force.
 - **RPL-29 (state) — No new window while quitting.** While quitting is held, the
@@ -249,6 +248,6 @@ requirements here say how the host applies them through the contract.
 - **Content setting its section's title**, and being told when it is collapsed
   or visible.
 - **Workspace data** for plugins.
-- **Sandboxing** of main halves.
+- **Sandboxing** of backends.
 - **A client id per page load**, instead of one that a window keeps when its
   page is reloaded.

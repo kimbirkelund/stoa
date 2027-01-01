@@ -73,15 +73,15 @@ the plugin is. From
 }
 ```
 
-`main` and `renderer` name the plugin's two halves, which the next two steps
-write. A plugin can also have only one of them.
+`main` and `renderer` name the plugin's backend and frontend, which the next two
+steps write. A plugin can also have only one of them.
 [The manifest and versioning](manifest-and-versioning.md) explains the fields.
 
-## 4. Write the main half
+## 4. Write the backend
 
-The main half runs in the app's main process, with full Node access. This one
-answers the call `greet`, and emits the event `greeted` to the window that
-called. Save it as `src/main/index.ts`, the path that the manifest names as
+The plugin's backend runs in the app's backend process, with full Node access.
+This one answers the call `greet`, and emits the event `greeted` to the window
+that called. Save it as `src/main/index.ts`, the path that the manifest names as
 `main`. From
 [`examples/hello-plugin/src/main/index.ts`](../../examples/hello-plugin/src/main/index.ts):
 
@@ -107,13 +107,13 @@ export default plugin
 
 The plugin is the module's default export, its `id` is the one in the manifest
 (RPL-23), and `activate` returns an object even when there is nothing to put in
-it (RPL-28). [The main half and the channel](main-half-and-channel.md) has more
-on calls, events and closed windows.
+it (RPL-28). [The backend and the channel](backend-and-channel.md) has more on
+calls, events and closed windows.
 
-## 5. Write the renderer half
+## 5. Write the frontend
 
-The renderer half runs in each window and contributes section types. Copy
-`index.tsx` and `hello.css` from `<stoa>/examples/hello-plugin/src/renderer/` to
+The frontend runs in each window and contributes section types. Copy `index.tsx`
+and `hello.css` from `<stoa>/examples/hello-plugin/src/renderer/` to
 `src/renderer/`. The first part of `index.tsx` is `HelloSection`, an ordinary
 React component. The part that makes it a plugin is at the end of
 [`examples/hello-plugin/src/renderer/index.tsx`](../../examples/hello-plugin/src/renderer/index.tsx):
@@ -137,7 +137,7 @@ const plugin: RendererPlugin = {
 export default plugin
 ```
 
-`channel` connects the component to the main half: it calls `greet` with
+`channel` connects the component to the backend: it calls `greet` with
 `channel.invoke` and listens for `greeted` with `channel.on`. The section type
 has an id of its own, which no other plugin may use (RPL-50) and which is not
 one of the reserved ids `tabs` and `sections` (RPL-57).
@@ -168,7 +168,7 @@ dist/
 ```
 
 The manifest in there names the built files, and has a `stylesheet` because the
-renderer half imports one.
+frontend imports one.
 
 ## 7. Load it
 
@@ -198,9 +198,9 @@ messages.
 
 ## Make it your own
 
-- Choose an id. The manifest and both halves must state the same one. Give the
-  section type an id that is unlikely to be used by another plugin, such as one
-  that begins with the plugin's id.
+- Choose an id. The manifest, the backend and the frontend must state the same
+  one. Give the section type an id that is unlikely to be used by another
+  plugin, such as one that begins with the plugin's id.
 - Change the names in `package.json` and `stoa-plugin.json`, and the output
   directory `dist/hello-plugin` in the scripts.
 - The example's tests are the files `*.test.ts` and `*.test.tsx` beside the
@@ -209,14 +209,14 @@ messages.
 
 To write content of your own, read [Section content](section-content.md), the
 [Host rules for content](host-rules.md) and [Theming and styles](theming.md).
-For what needs Node, read
-[The main half and the channel](main-half-and-channel.md), and first add
-[the types for Node](main-half-and-channel.md#use-node-in-typescript), which the
+For what needs Node, read [The backend and the channel](backend-and-channel.md),
+and first add
+[the types for Node](backend-and-channel.md#use-node-in-typescript), which the
 example leaves out.
 
-After a change to either half, build again and restart the app. It reads the
-manifest and the main half only when it starts; reloading the window renews the
-renderer half only. [The development loop and debugging](development.md)
+After a change to the backend or the frontend, build again and restart the app.
+It reads the manifest and the backend only when it starts; reloading the window
+renews the frontend only. [The development loop and debugging](development.md)
 describes a watch build and how to attach a debugger.
 
 When the plugin is ready for others, see

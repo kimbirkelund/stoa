@@ -5,12 +5,12 @@ Feature code: **`PL`** (requirement IDs `RPL-*`; see
 
 The **Plugins** feature is the contract between the app and a plugin: what a
 plugin consists of, what it contributes, how its content reaches the screen, and
-how its two halves talk to each other. The contract is the same for built-in and
-third-party plugins, so it never assumes that a plugin was compiled with the
-app.
+how its backend and frontend talk to each other. The contract is the same for
+built-in and third-party plugins, so it never assumes that a plugin was compiled
+with the app.
 
-- [Description](description.md) — the manifest, the two halves, content, the
-  channel and shutdown.
+- [Description](description.md) — the manifest, backend and frontend, content,
+  the channel and shutdown.
 - [Requirements](requirements.md) — behavioral requirements (`RPL-*`) and open
   seeds.
 - [Acceptance](acceptance/_index.md) — which test tier owns each requirement.

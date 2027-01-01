@@ -25,8 +25,7 @@ the node shown there.
 | `sections` | `title`, `width`, `pinned`, `node` | `focusedId`, the focused child or none                                                                            |
 
 A `width` of `null` means the default width of the child's section type. The
-main process does not know the section types' defaults, which live in the
-window.
+backend does not know the section types' defaults, which live in the window.
 
 ### The shape shown
 
@@ -48,13 +47,13 @@ shows only the add section.
 
 ### Ids
 
-Only the main process gives out ids. An id is `<type>-<n>`, with `n` from a
-counter that is part of the layout, unless whoever adds the node gives an id. A
-given id matches `^[a-zA-Z][a-zA-Z0-9_-]*$` and is not an id that any node has
-or had. An id belongs to its node for as long as the node exists, and is never
-used again after that, whether it was given out or given. The layout therefore
-includes a record of every id used so far. The initial layout has the same ids
-on every start.
+Only the backend gives out ids. An id is `<type>-<n>`, with `n` from a counter
+that is part of the layout, unless whoever adds the node gives an id. A given id
+matches `^[a-zA-Z][a-zA-Z0-9_-]*$` and is not an id that any node has or had. An
+id belongs to its node for as long as the node exists, and is never used again
+after that, whether it was given out or given. The layout therefore includes a
+record of every id used so far. The initial layout has the same ids on every
+start.
 
 ### Operations
 
@@ -128,16 +127,16 @@ terminal section comes back with a new shell.
 
 ## State
 
-The main process owns the layout and holds it for as long as the process runs. A
+The backend owns the layout and holds it for as long as the process runs. A
 reload of the window therefore keeps it. Closing the window quits the process
 (RWS-16), and the layout is gone with it.
 
 A window keeps a mirror of the layout. It applies the user's operations to the
-mirror at once and sends them to the main process, which applies them to the
-layout and sends the result to the window of the process. The exception is an
-operation that needs a new id: its result shows when the main process has
-answered. See [Architecture](../../architecture.md#the-layout) for how the two
-are kept in step.
+mirror at once and sends them to the backend, which applies them to the layout
+and sends the result to the window of the process. The exception is an operation
+that needs a new id: its result shows when the backend has answered. See
+[Architecture](../../architecture.md#the-layout) for how the two are kept in
+step.
 
 Nothing is persisted: when the app is started again, the workspace starts from
 the initial layout. The scroll position of a deck is not part of the layout, and

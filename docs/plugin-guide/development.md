@@ -30,10 +30,10 @@ restart the app to see it. The commands run in two places:
 3. Change the source. When the watch build says `Built` again, quit the app and
    repeat step 2.
 
-Restart also when you changed only the renderer half. Reloading the window does
-load the new `renderer.js`, but leaves the main half and the manifest as they
-were, and your main half then has to cope with
-[a page that started over](main-half-and-channel.md#when-the-page-is-reloaded).
+Restart also when you changed only the frontend. Reloading the window does load
+the new `renderer.js`, but leaves the backend and the manifest as they were, and
+your backend then has to cope with
+[a page that started over](backend-and-channel.md#when-the-page-is-reloaded).
 
 When a build fails, the watch prints the error and
 `Build failed; waiting for a change`, and leaves the last good build in place.
@@ -49,7 +49,7 @@ copy of your plugin **wins** from the one you name with `-PluginDir` (RPL-43).
 Take the copy out while you work on the plugin; see
 [Installing a plugin](installing.md).
 
-## Debug the main half
+## Debug the backend
 
 **In the checkout**, add `-Inspect`:
 
@@ -57,8 +57,8 @@ Take the copy out while you work on the plugin; see
 ./build.ps1 -DoRun -Inspect -PluginDir <my-plugin>/dist
 ```
 
-It opens the inspector of the app's main process on port 5858. Attach a debugger
-to `localhost:5858`:
+It opens the inspector of the app's backend process on port 5858. Attach a
+debugger to `localhost:5858`:
 
 - **Chrome**: open `chrome://inspect`, and add the address under "Configure".
 - **VS Code**: use a launch configuration of type `node` with the request
@@ -68,14 +68,14 @@ The build writes source maps, so you set breakpoints in your own `src/main/`.
 The app does not wait for a debugger: `activate` has run by the time you attach.
 Set breakpoints in what runs later, such as a handler.
 
-What the main half prints with `console.log` appears in the terminal in which
-you started the app.
+What the backend prints with `console.log` appears in the terminal in which you
+started the app.
 
-## Debug the renderer half
+## Debug the frontend
 
 Open the DevTools of the app's window with "Toggle Developer Tools" in the View
 menu. This needs no option. Your `src/renderer/` is under Sources, and what the
-renderer half prints is in the Console.
+frontend prints is in the Console.
 
 If the plugin does not appear at all, go to
 [Troubleshooting](troubleshooting.md).

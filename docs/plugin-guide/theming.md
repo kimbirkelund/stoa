@@ -29,9 +29,9 @@ each. The app has already applied it, so do not import it.
 Content inherits the text colour and the font from its section. Buttons and
 input fields do not inherit the font by themselves; give them `font: inherit`.
 
-Import your stylesheet in the renderer half, as in `import './hello.css'`. The
-build collects what is imported into one file, and the app applies it before it
-activates the renderer half (RPL-36).
+Import your stylesheet in the frontend, as in `import './hello.css'`. The build
+collects what is imported into one file, and the app applies it before it
+activates the frontend (RPL-36).
 
 ## Prefix your class names
 

@@ -85,7 +85,7 @@ type WorkspaceLauncherProps = {
 The component is presentational and Electron-free: it owns only the create-field
 input and its validation. Opening and persistence (config-dir storage, RWS-3)
 live behind the callbacks, so the component renders identically in Storybook and
-in the Electron renderer.
+in the app's frontend.
 
 ## Open questions
 

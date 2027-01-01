@@ -9,8 +9,8 @@ The tests are under `plugins/terminal/src/`, except the system tier.
 
 - **Unit** — the session rules in `main/terminals.test.ts`; finding the command
   (RTM-3) in `main/command-lookup.test.ts`; requests before the first output on
-  Windows in `main/held-pty.test.ts`; the main half on its host in
-  `main/index.test.ts`; the renderer's side of the channel in
+  Windows in `main/held-pty.test.ts`; the backend on its host in
+  `main/index.test.ts`; the frontend's side of the channel in
   `renderer/terminalApi.test.ts`; and the terminal section's session without a
   view in `renderer/session.test.ts`.
 - **Component** — the view in `renderer/TerminalSection.stories.tsx`, and the

@@ -21,3 +21,8 @@ export function pluginDirsFromArgv(argv: readonly string[]): string[] {
   }
   return paths
 }
+
+// RSH-2: `--background` asks for a launch that does not take focus.
+export function backgroundFromArgv(argv: readonly string[]): boolean {
+  return argv.includes('--background')
+}

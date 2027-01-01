@@ -6,7 +6,7 @@ import type { ClientId } from '@stoa/plugin-api/shared'
 import { PLUGIN_CHANNELS, parsePluginCall, toReply } from '../shared/pluginIpc'
 import { PLUGIN_SCHEME } from '../shared/pluginUrl'
 import { configDir } from './workspaces'
-import { pluginDirsFromArgv, workspaceNameFromArgv } from './cli'
+import { backgroundFromArgv, pluginDirsFromArgv, workspaceNameFromArgv } from './cli'
 import { endpointAddress, resolveConfigDir } from './endpoint'
 import { LayoutStore } from './layout'
 import { servePluginFile } from './pluginFiles'
@@ -166,7 +166,9 @@ function createWindow(): void {
   })
 
   mainWindow.on('ready-to-show', () => {
-    mainWindow.show()
+    // RSH-2: a background launch shows the window without asking for focus.
+    if (backgroundFromArgv(process.argv)) mainWindow.showInactive()
+    else mainWindow.show()
   })
 
   // electron-vite injects ELECTRON_RENDERER_URL in dev; load the built file otherwise.

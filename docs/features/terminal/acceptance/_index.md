@@ -61,13 +61,13 @@ key from its content, and the terminal writes nothing for a key taken that way.
 The `.feature` files are the executable acceptance tests (see
 [testing](../../../testing.md)); their steps are in `tests/acceptance/steps/`.
 
-| Scenario                                                 | Validates              | Status        |
-| -------------------------------------------------------- | ---------------------- | ------------- |
-| A command typed into a shell yields output               | RTM-1, RTM-5, RTM-6    | ✅ Executable |
-| Leaving a shell reports its exit code                    | RTM-5, RTM-11          | ✅ Executable |
-| A command that does not exist is rejected                | RTM-3                  | ✅ Executable |
-| Closing a window ends a process that ignores the hang-up | RTM-12, RTM-14         | ✅ Executable |
-| Quitting ends a process that ignores the hang-up         | RTM-13, RTM-14         | ✅ Executable |
-| A command typed into a terminal section shows its output | RTM-16, RTM-17, RTM-18 | ✅ Executable |
-| A full-screen program draws and restores the screen      | RTM-17, RTM-18         | ✅ Executable |
-| Leaving the shell shows its exit code                    | RTM-17, RTM-24         | ✅ Executable |
+| Scenario                                                   | Validates              | Status        |
+| ---------------------------------------------------------- | ---------------------- | ------------- |
+| A command typed into a shell yields output                 | RTM-1, RTM-5, RTM-6    | ✅ Executable |
+| Leaving a shell reports its exit code                      | RTM-5, RTM-11          | ✅ Executable |
+| A command that does not exist is rejected                  | RTM-3                  | ✅ Executable |
+| Closing the window ends a process that ignores the hang-up | RTM-12, RTM-14         | ✅ Executable |
+| Quitting ends a process that ignores the hang-up           | RTM-13, RTM-14         | ✅ Executable |
+| A command typed into a terminal section shows its output   | RTM-16, RTM-17, RTM-18 | ✅ Executable |
+| A full-screen program draws and restores the screen        | RTM-17, RTM-18         | ✅ Executable |
+| Leaving the shell shows its exit code                      | RTM-17, RTM-24         | ✅ Executable |

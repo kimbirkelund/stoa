@@ -13,6 +13,25 @@ When('the main window opens', async ({ shell }) => {
   shell.window = await shell.app!.firstWindow()
 })
 
+// As the user closes it, so that the app quits by its own path, if it does.
+When('the main window is closed', async ({ shell }) => {
+  // The answer is lost when the application is gone before it is sent.
+  await shell
+    .app!.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())
+    .catch(() => {})
+})
+
+// A denied request returns no window.
+When('the page asks to open another window', async ({ shell }) => {
+  expect(await shell.window!.evaluate(() => window.open('about:blank') === null)).toBe(true)
+})
+
+Then('the application has one window', async ({ shell }) => {
+  expect(
+    await shell.app!.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)
+  ).toBe(1)
+})
+
 Then('the main window is visible', async ({ shell }) => {
   await expect
     .poll(() =>

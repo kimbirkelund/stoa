@@ -11,8 +11,9 @@ Playwright specs from them using the step definitions in
 | Opening a workspace named on the CLI                           | RWS-1         | ✅ Executable |
 | A name that breaks the name rule is refused                    | RWS-9         | ✅ Executable |
 | Starting a second process for a workspace that is already open | RWS-6, RWS-7  | ✅ Executable |
-| Closing the window ends the process and frees the endpoint     | RWS-16, RCE-9 | 🚧 `@wip`     |
-| Closing the window of the launcher ends the process            | RWS-16        | 🚧 `@wip`     |
+| Closing the window ends the process and frees the endpoint     | RWS-16, RCE-9 | ✅ Executable |
+| Closing the window of the launcher ends the process            | RWS-16        | ✅ Executable |
+| The page cannot open a second window                           | RWS-15        | ✅ Executable |
 
 RWS-8 (close) is proven through the endpoint, by the
 [Control endpoint](../../control-endpoint/acceptance/_index.md) scenarios.
@@ -20,8 +21,8 @@ RWS-10 (casing), RWS-12 (a holder that cannot be switched to), RWS-13 (release
 after a failed open) and RWS-14 (names that differ only in casing share one
 endpoint) are owned by the **unit** tier, and so are RWS-5 (one workspace per
 process) and RWS-11 (the window gets the workspace held), in
-`src/main/workspaceHolder.test.ts`. Of RWS-15 (at most one window), no test
-shows that no second window is opened.
+`src/main/workspaceHolder.test.ts`. Of RWS-15 (one window), the system tier
+shows that the page cannot open a second one.
 
 ## Notes
 

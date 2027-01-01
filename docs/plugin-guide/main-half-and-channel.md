@@ -105,8 +105,10 @@ host.onClientGone((client) => sessions.killOwner(client))
 It is called for every window, also for one that never used your plugin. You can
 go on emitting to a window that is gone; nothing happens (RPL-22).
 
-Closing the last window does not always quit the app: on macOS it keeps running,
-and so does your main half. A window opened after that is a new client.
+A process of the app opens at most one window, and closing it quits the app, on
+every platform
+([RWS-16](../features/workspaces/requirements.md#one-window-per-process)), so
+your main half is shut down then.
 
 ## When the page is reloaded
 

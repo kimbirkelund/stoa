@@ -129,16 +129,15 @@ terminal section comes back with a new shell.
 ## State
 
 The main process owns the layout and holds it for as long as the process runs. A
-reload of the window therefore keeps it, as does closing the last window and
-opening another where the app keeps running, and all windows of the process show
-the same layout.
+reload of the window therefore keeps it. Closing the window quits the process
+(RWS-16), and the layout is gone with it.
 
 A window keeps a mirror of the layout. It applies the user's operations to the
 mirror at once and sends them to the main process, which applies them to the
-layout and sends the result to every window. The exception is an operation that
-needs a new id: its result shows when the main process has answered. See
-[Architecture](../../architecture.md#the-layout) for how the two are kept in
-step.
+layout and sends the result to the window of the process. The exception is an
+operation that needs a new id: its result shows when the main process has
+answered. See [Architecture](../../architecture.md#the-layout) for how the two
+are kept in step.
 
 Nothing is persisted: when the app is started again, the workspace starts from
 the initial layout. The scroll position of a deck is not part of the layout, and

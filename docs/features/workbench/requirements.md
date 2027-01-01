@@ -17,8 +17,8 @@ section, section type, content) are defined in [description](description.md).
   node shall keep the title, width and pinned state of each child and which
   child is focused.
 - **RWB-22 (ubiquitous) — Owned by the main process.** The main process shall
-  hold the one layout of its workspace, for as long as the process runs, and
-  every window of the process shall show that layout.
+  hold the one layout of its workspace, for as long as the process runs, and the
+  window of the process shall show that layout.
 - **RWB-23 (ubiquitous) — Ids.** The main process shall give every node an id
   that is unique in the layout and that the node keeps for as long as it exists,
   and shall not give out an id that any node has or had, whether that id was

@@ -16,6 +16,8 @@ export type ShellWorld = {
   app?: ElectronApplication
   window?: Page
   userDataDir: string
+  /** Whether apps are launched with --background: not in a scenario tagged @foreground. */
+  background: boolean
   /** Another application, which holds a workspace. */
   holder?: ElectronApplication
   /** A process that is started to quit by itself. */
@@ -41,7 +43,7 @@ export async function launchApp(
   world: ShellWorld,
   args: string[] = []
 ): Promise<ElectronApplication> {
-  const app = await launch(world, args)
+  const app = await launch(world, args, { background: world.background })
   world.apps.set(app, app.process())
   world.processes.push(app.process())
   world.pids.set(app, await app.evaluate(() => process.pid))
@@ -112,9 +114,10 @@ export function isRunning(pid: number): boolean {
 }
 
 export const test = base.extend<{ shell: ShellWorld }>({
-  shell: async ({}, use) => {
+  shell: async ({ $tags }, use) => {
     const world: ShellWorld = {
       userDataDir: mkdtempSync(join(tmpdir(), 'stoa-e2e-')),
+      background: !$tags.includes('@foreground'),
       apps: new Map(),
       pids: new Map(),
       processes: []

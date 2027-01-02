@@ -83,8 +83,8 @@ To free something that lives outside the tree, extend the content. From
 [`plugins/terminal/src/frontend/terminalSectionType.tsx`](../../plugins/terminal/src/frontend/terminalSectionType.tsx):
 
 ```tsx
-create: (_sectionId, { remove }) => {
-  const session = new TerminalSession(api, COMMAND)
+create: (sectionId, { remove }) => {
+  const session = new TerminalSession(api, sectionId, COMMAND)
   const content = reactContent(() => <TerminalSection session={session} onRemove={remove} />)
   return {
     ...content,

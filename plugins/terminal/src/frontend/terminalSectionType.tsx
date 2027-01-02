@@ -14,8 +14,8 @@ export function terminalSectionType(api: TerminalApi): SectionType {
     label: 'terminal',
     defaultWidth: 640,
     minWidth: 240,
-    create: (_sectionId, { remove }) => {
-      const session = new TerminalSession(api, COMMAND)
+    create: (sectionId, { remove }) => {
+      const session = new TerminalSession(api, sectionId, COMMAND)
       const content = reactContent(() => <TerminalSection session={session} onRemove={remove} />)
       return {
         ...content,

@@ -40,7 +40,7 @@ const show = (container: HTMLElement, remove = fn()): SectionContent => {
   return content
 }
 
-// RTM-16 — creating the content starts one shell, and none runs before. It fills its container, and
+// RTM-16, RTM-27 — creating the content starts one shell, for the node of its section, and none runs before. It fills its container, and
 // its button asks the host to remove the section.
 export const StartsOneShell: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -50,7 +50,11 @@ export const StartsOneShell: Story = {
     show(element(canvasElement, '#first'), remove)
     await waitFor(() => expect(element(canvasElement, '.xterm-screen')).toBeVisible())
     await expect(api.created).toHaveLength(1)
-    await expect(api.created[0]).toMatchObject({ command: 'pwsh', args: ['-NoLogo'] })
+    await expect(api.created[0]).toMatchObject({
+      command: 'pwsh',
+      args: ['-NoLogo'],
+      node: 'first'
+    })
     const { height } = element(canvasElement, '.terminal-section').getBoundingClientRect()
     await expect(height).toBeCloseTo(200)
     await userEvent.click(canvas.getByRole('button', { name: 'Remove section' }))

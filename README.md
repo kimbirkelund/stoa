@@ -75,6 +75,7 @@ gated.
 ./build.ps1 -DoRun                  # run the app in development
 ./build.ps1 -DoRun -PluginDir ...   # also load the plugins in these directories
 ./build.ps1 -DoRun -Inspect         # open the backend inspector on port 5858
+./build.ps1 -DoCli ...              # run the command-line client, see below
 ./build.ps1 -DoLint                 # lint, format, type and API report checks
 ./build.ps1 -DoLint -Fix            # auto-fix lint, format and API reports
 ./build.ps1 -DoTest                 # build + Playwright acceptance tests
@@ -108,6 +109,29 @@ folder in Claude Code.
 Markdown is linted by markdownlint-cli2
 ([`.markdownlint-cli2.jsonc`](.markdownlint-cli2.jsonc)) and wrapped at 80
 columns by Prettier.
+
+## Command line
+
+The command-line client lets a script or an agent list, create, open and close
+workspaces, and list and run the commands of an open one. Run it from a checkout
+with `-DoCli`, followed by the client's arguments:
+
+```pwsh
+./build.ps1 -DoCli workspaces list --json
+./build.ps1 -DoCli workspaces create work
+./build.ps1 -DoCli workspaces open work --background
+./build.ps1 -DoCli commands list -w work
+./build.ps1 -DoCli run sections.add -w work --node sections-2 --type terminal
+./build.ps1 -DoCli workspaces close work
+```
+
+`-DoCli` builds the app first; add `-SkipBuild` to use the existing build. Build
+output goes to standard error. At a PowerShell prompt, quote `'--'` and
+`'--position=1,2'`, which PowerShell would otherwise drop and split. With
+`--json` the client prints one JSON value. Its exit code is 0 on success, 1 when
+the command failed, 2 on wrong usage, 3 when the workspace is not open and 4
+when it is not known. See [Command-line client](docs/features/cli/_index.md) for
+the grammar and the error codes.
 
 ## Documentation
 

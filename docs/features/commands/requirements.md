@@ -147,5 +147,3 @@ section in [Workbench](../workbench/description.md).
   [Plugins](../plugins/requirements.md#open-seeds-not-yet-specified) seeds).
 - **Checking the section type** in `sections.add`, which needs the backend to
   know the section types.
-- **A command line** that lists and runs commands, and that creates and opens
-  workspaces.

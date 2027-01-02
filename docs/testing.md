@@ -145,8 +145,9 @@ lacks a file or that the app looks for its plugins in the wrong place.
 `-Kinds Packaged` covers that with one smoke test, `tests/packaged/`: it
 packages the app with electron-builder into a temporary directory outside the
 repository and runs the packaged executable, which must offer the built-in
-section types and run a command in a terminal. It is not a tier: test behavior
-in the tiers, and only the shipped layout here.
+section types and run a command in a terminal. It also runs client commands
+through the shipped `stoa` launcher. It is not a tier: test behavior in the
+tiers, and only the shipped layout here.
 
 The package is **unsigned**, also on a machine that has a certificate, and is
 not published. So this does not show that a signed build works, such as a signed

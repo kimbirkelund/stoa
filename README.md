@@ -113,8 +113,26 @@ columns by Prettier.
 ## Command line
 
 The command-line client lets a script or an agent list, create, open and close
-workspaces, and list and run the commands of an open one. Run it from a checkout
-with `-DoCli`, followed by the client's arguments:
+workspaces, and list and run the commands of an open one.
+
+An installed Stoa has one command, `stoa`. With `workspaces`, `commands` or
+`run` as first argument it runs the client, as in `stoa workspaces list`;
+otherwise it starts the app with the arguments given. The launcher is in the
+`bin` directory of the app's resources. To put it on `PATH`:
+
+- **macOS:** make a symbolic link to it, such as
+
+  ```sh
+  sudo mkdir -p /usr/local/bin
+  sudo ln -s /Applications/Stoa.app/Contents/Resources/bin/stoa /usr/local/bin/stoa
+  ```
+
+- **Windows:** add the `resources\bin` directory of the installation to `PATH`,
+  by default `%LOCALAPPDATA%\Programs\stoa\resources\bin`.
+- **Linux (deb):** nothing to do; it is installed as `/usr/bin/stoa`.
+- **Linux (AppImage):** there is no command line. Use the deb.
+
+From a checkout, run the client with `-DoCli`, followed by its arguments:
 
 ```pwsh
 ./build.ps1 -DoCli workspaces list --json

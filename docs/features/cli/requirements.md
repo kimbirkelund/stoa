@@ -20,6 +20,25 @@ Behavioral requirements for the command-line client (feature code `CL`). See
   client shall run in the directory of the caller, so that relative paths after
   `--` resolve there.
 
+## Installed command
+
+- **RCL-35 (ubiquitous) — Launcher in the package.** The packaged app shall hold
+  a launcher in the `bin` directory of its resources: `stoa` on macOS and Linux,
+  as in `Stoa.app/Contents/Resources/bin/stoa`, and `stoa.cmd` on Windows. An
+  AppImage has no command line: it runs from a temporary mount, so its launcher
+  has no lasting path.
+- **RCL-36 (event) — Launcher, client command.** When the launcher is run with
+  `workspaces`, `commands` or `run` as its first argument, on macOS and Linux
+  also through a symbolic link, it shall run the client (RCL-1) with all its
+  arguments, with `NODE_OPTIONS` unset, and shall exit with the client's exit
+  code.
+- **RCL-37 (event) — Launcher, anything else.** When the launcher is run with no
+  argument, or with another first argument, it shall start the app with the
+  arguments that it was given.
+- **RCL-38 (optional) — deb.** Where Stoa is installed from the deb,
+  `/usr/bin/stoa` shall resolve, through symbolic links, to the launcher, and
+  removing the package shall remove it.
+
 ## Grammar
 
 - **RCL-3 (ubiquitous) — Commands of the client.** The client shall accept these
@@ -178,8 +197,3 @@ Behavioral requirements for the command-line client (feature code `CL`). See
   for the answer to `commands.run`, so that the endpoint's own `timeout`
   (RCM-28) arrives first, and 5 seconds for the answer to `commands.list`,
   `window.focus` and `workspace.close`.
-
-## Open seeds (not yet specified)
-
-- **A `stoa` launcher** that is shipped with the app and starts the client of an
-  installed app.

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CommandRegistry } from './commands/registry'
 import { ControlClient } from './controlClient'
 import { findHolder } from './controlServer'
 import { WorkspaceHolder } from './workspaceHolder'
@@ -42,9 +43,10 @@ function startProcess() {
     isQuitting: vi.fn(() => false),
     quit: vi.fn()
   }
-  const holder = new WorkspaceHolder(host)
+  const registry = new CommandRegistry(() => undefined)
+  const holder = new WorkspaceHolder(host, registry)
   cleanups.push(() => holder.end())
-  return { holder, host }
+  return { holder, host, registry }
 }
 
 async function send(name: string, command: string): Promise<unknown> {
@@ -224,6 +226,22 @@ describe('list (RWL-5)', () => {
 })
 
 describe('commands', () => {
+  it('are registered, and listed by the endpoint (RCM-14)', async () => {
+    await createWorkspace('work')
+    const { holder, registry } = startProcess()
+    expect(registry.list()).toMatchObject(
+      ['window.focus', 'workspace.close'].map((id) => ({
+        id,
+        scope: 'workspace',
+        nodeTypes: [],
+        params: [],
+        runsIn: 'backend'
+      }))
+    )
+    await holder.open('work')
+    expect(await send('work', 'commands.list')).toEqual(registry.list())
+  })
+
   it('shows the window only once windows can be opened', async () => {
     await createWorkspace('work')
     const { holder, host } = startProcess()

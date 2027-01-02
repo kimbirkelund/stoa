@@ -3,6 +3,7 @@ import { readdir, readFile, realpath } from 'fs/promises'
 import { join } from 'path'
 import { LAYOUT_CHANNELS, WORKSPACE_CHANNELS } from '../shared/api'
 import type { ClientId } from '@stoa/plugin-api/shared'
+import { findNode } from '../shared/layout'
 import { PLUGIN_CHANNELS, parsePluginCall, toReply } from '../shared/pluginIpc'
 import { PLUGIN_SCHEME } from '../shared/pluginUrl'
 import { configDir } from './workspaces'
@@ -12,8 +13,10 @@ import {
   positionFromArgv,
   workspaceNameFromArgv
 } from './cli'
+import { CommandRegistry } from './commands/registry'
 import { endpointAddress, resolveConfigDir } from './endpoint'
 import { LayoutStore } from './layout'
+import { registerLayoutCommands } from './layoutCommands'
 import { servePluginFile } from './pluginFiles'
 import {
   activateBackends,
@@ -37,14 +40,23 @@ const windowsReady = new Promise<void>((resolve) => {
   windowsAreReady = resolve
 })
 
-const workspaceHolder = new WorkspaceHolder({
-  endpointOf: async (name) =>
-    endpointAddress(await resolveConfigDir(configDir()), name, process.platform),
-  windowsReady,
-  showWindow,
-  isQuitting: () => quitting,
-  quit: () => app.quit()
-})
+const layout = new LayoutStore()
+
+// What the endpoint of the workspace lists and runs.
+const commands = new CommandRegistry((id) => findNode(layout.get(), id)?.type)
+registerLayoutCommands(commands, layout)
+
+const workspaceHolder = new WorkspaceHolder(
+  {
+    endpointOf: async (name) =>
+      endpointAddress(await resolveConfigDir(configDir()), name, process.platform),
+    windowsReady,
+    showWindow,
+    isQuitting: () => quitting,
+    quit: () => app.quit()
+  },
+  commands
+)
 
 // Workspace IPC (RWS-1/3/4, RWL-1/2). Handlers reject on invalid/duplicate/
 // unopenable so the frontend can degrade gracefully.
@@ -54,7 +66,6 @@ ipcMain.handle(WORKSPACE_CHANNELS.create, (_event, name: string) => workspaceHol
 ipcMain.handle(WORKSPACE_CHANNELS.open, (_event, name: string) => workspaceHolder.open(name))
 
 // Layout IPC (RWB-22, RWB-27, RWB-28).
-const layout = new LayoutStore()
 ipcMain.handle(LAYOUT_CHANNELS.get, () => layout.get())
 ipcMain.on(LAYOUT_CHANNELS.apply, (event, envelope: unknown, seq: unknown) =>
   layout.apply(event.sender.id, envelope, seq)

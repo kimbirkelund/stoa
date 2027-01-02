@@ -7,9 +7,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build } from 'vite'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { CommandDef } from '../shared/commands'
 import { ControlError } from '../shared/controlProtocol'
+import { CommandRegistry } from './commands/registry'
 import { ControlClient } from './controlClient'
-import { claim, findHolder, type ControlCommand, type ControlServer } from './controlServer'
+import { claim, findHolder, type CommandSource, type ControlServer } from './controlServer'
 import type { ClaimantMessage } from './controlServer.claimant'
 
 // Real sockets, in a directory of the test and never at the address of a workspace.
@@ -36,10 +38,18 @@ function addressOf(name: string): string {
     : join(directory, `${name}.sock`)
 }
 
-async function own(
-  address: string,
-  commands?: Record<string, ControlCommand>
-): Promise<ControlServer> {
+type Handlers = Record<string, (args: unknown) => unknown>
+
+/** Runs the handler with the name of the command, whatever the node and the arguments. */
+const sourceOf = (handlers: Handlers): CommandSource => ({
+  list: () => [],
+  run: (id, _node, args) => handlers[id](args)
+})
+
+const own = (address: string, handlers?: Handlers): Promise<ControlServer> =>
+  ownWith(address, handlers && sourceOf(handlers))
+
+async function ownWith(address: string, commands?: CommandSource): Promise<ControlServer> {
   const result = await claim(address, { workspace: 'Work', commands })
   if (result.status !== 'owned') throw new Error(`Not owned but ${result.status}.`)
   cleanups.push(() => result.server.close())
@@ -142,6 +152,76 @@ describe('requests', () => {
     const address = addressOf('work')
     await own(address, { hang: () => new Promise(() => {}) })
     await expect((await client(address)).request('hang', {}, 30)).rejects.toThrow('within 30 ms')
+  })
+})
+
+describe('registered commands (RCE-26)', () => {
+  const greet: CommandDef = {
+    id: 'app.greet',
+    description: 'Greet.',
+    scope: 'workspace',
+    nodeTypes: [],
+    params: [{ name: 'name', type: 'string', required: false, description: 'Who to greet.' }],
+    runsIn: 'backend'
+  }
+  const pick: CommandDef = { ...greet, id: 'row.pick', scope: 'node', nodeTypes: ['row'] }
+
+  async function setup() {
+    const registry = new CommandRegistry((id) => ({ r1: 'row', d1: 'deck' })[id])
+    registry.register(greet, ({ name }) => `Hello ${name}`)
+    registry.register(pick, (args, node) => ({ node, args }))
+    const address = addressOf('work')
+    await ownWith(address, registry)
+    return { registry, asking: await client(address) }
+  }
+
+  it('lists all commands, or those for a node (RCE-28)', async () => {
+    const { asking } = await setup()
+    expect(await asking.request('commands.list')).toEqual([greet, pick])
+    expect(await asking.request('commands.list', { node: 'r1' })).toEqual([greet, pick])
+    expect(await asking.request('commands.list', { node: 'd1' })).toEqual([greet])
+  })
+
+  it('runs a command, on a node if it takes one (RCE-29)', async () => {
+    const { asking } = await setup()
+    const args = { name: 'x' }
+    expect(await asking.request('commands.run', { command: 'app.greet', args })).toBe('Hello x')
+    expect(await asking.request('commands.run', { command: 'row.pick', node: 'r1', args })).toEqual(
+      { node: 'r1', args }
+    )
+  })
+
+  it('runs a workspace command by its own id, but no node command (RCM-8, RCM-12)', async () => {
+    const { asking } = await setup()
+    expect(await asking.request('app.greet', { name: 'x' })).toBe('Hello x')
+    await expect(asking.request('row.pick')).rejects.toMatchObject({ code: 'invalid-args' })
+  })
+
+  it('sees what is registered and unregistered later (RCM-2)', async () => {
+    const { registry, asking } = await setup()
+    registry.register({ ...greet, id: 'app.late' }, () => 'late')
+    registry.unregister('app.greet')
+    expect(await asking.request('app.late')).toBe('late')
+    expect(await asking.request('commands.list')).toHaveLength(2)
+    await expect(asking.request('app.greet')).rejects.toMatchObject({ code: 'unknown-command' })
+  })
+
+  it.each([
+    ['unknown-node', 'commands.list', { node: 'nope' }],
+    ['invalid-args', 'commands.list', { node: 1 }],
+    ['invalid-args', 'commands.list', { type: 'row' }],
+    ['invalid-args', 'commands.run', {}],
+    ['invalid-args', 'commands.run', { command: 1, args: {} }],
+    ['invalid-args', 'commands.run', { command: 'row.pick', node: 1, args: {} }],
+    ['invalid-args', 'commands.run', { command: 'app.greet', args: {}, more: 1 }],
+    ['invalid-args', 'commands.run', { command: 'app.greet' }],
+    ['invalid-args', 'commands.run', { command: 'app.greet', args: [] }],
+    ['unknown-command', 'commands.run', { command: 'nope' }],
+    ['unknown-command', 'commands.run', { command: 'ping', args: {} }],
+    ['wrong-node-type', 'commands.run', { command: 'row.pick', node: 'd1', args: {} }]
+  ])('answers %s to %s with %j', async (code, command, args) => {
+    const { asking } = await setup()
+    await expect(asking.request(command, args)).rejects.toMatchObject({ code })
   })
 })
 

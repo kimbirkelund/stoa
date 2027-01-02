@@ -12,6 +12,8 @@ import {
   successResponse,
   type ControlResponse
 } from '../shared/controlProtocol'
+import { validateArgs, type Args, type ParamSpec } from '../shared/params'
+import { CommandRegistry } from './commands/registry'
 import { ControlClient, PING_LIMIT_MS } from './controlClient'
 import { tryLockFile, type FileLock } from './fileLock'
 
@@ -26,14 +28,14 @@ import { tryLockFile, type FileLock } from './fileLock'
 // under a temporary name and moved to its address once it listens, which replaces a stale
 // one in one go. A named pipe needs none of this: it has one owner and ends with it.
 
-/** Runs a command; what it returns is the result. Throw a `ControlError` to answer with a code. */
-export type ControlCommand = (args: Record<string, unknown>) => unknown
+/** Where the server finds the commands, at the time of each request (RCE-26). */
+export type CommandSource = Pick<CommandRegistry, 'list' | 'run'>
 
 export interface ClaimOptions {
   /** The stored name of the workspace, which `ping` returns. */
   workspace: string
-  /** The commands besides `ping`, by name. */
-  commands?: Record<string, ControlCommand>
+  /** The commands that can be listed and run; none if left out. */
+  commands?: CommandSource
 }
 
 export type Claim =
@@ -98,7 +100,8 @@ const FLUSH_LIMIT_MS = 300
 export class ControlServer {
   private readonly server: Server
   private readonly sockets = new Set<Socket>()
-  private readonly commands: ReadonlyMap<string, ControlCommand>
+  private readonly workspace: string
+  private readonly commands: CommandSource
   /** Identifies the socket file of this server; undefined for a pipe. */
   private file: string | undefined
   /** Held as long as the workspace is; undefined for a pipe. */
@@ -107,12 +110,10 @@ export class ControlServer {
 
   private constructor(
     private readonly address: string,
-    { workspace, commands }: ClaimOptions
+    { workspace, commands = new CommandRegistry(() => undefined) }: ClaimOptions
   ) {
-    this.commands = new Map<string, ControlCommand>([
-      ...Object.entries(commands ?? {}),
-      ['ping', () => ({ workspace, pid: process.pid, protocol: CONTROL_PROTOCOL_VERSION })]
-    ])
+    this.workspace = workspace
+    this.commands = commands
     this.server = createServer((socket) => this.serve(socket))
   }
 
@@ -226,16 +227,57 @@ export class ControlServer {
     const parsed = parseRequest(message)
     if (!parsed.ok) return encodeMessage(parsed.response)
     const { id, command, args } = parsed.request
-    const run = this.commands.get(command)
-    if (!run) {
-      return encodeMessage(failureResponse(id, 'unknown-command', `Unknown command: ${command}`))
-    }
     try {
-      return encodeMessage(successResponse(id, await run(args)))
+      return encodeMessage(successResponse(id, await this.handle(command, args)))
     } catch (err) {
       return encodeMessage(toFailure(id, err))
     }
   }
+
+  /** The result of a request, or a promise of it; throws or rejects if it fails. */
+  private handle(name: string, args: Record<string, unknown>): unknown {
+    switch (name) {
+      case 'ping':
+        return { workspace: this.workspace, pid: process.pid, protocol: CONTROL_PROTOCOL_VERSION }
+      case 'commands.list': {
+        const { node } = checkArgs([nodeParam], args) as { node?: string }
+        return this.commands.list(node)
+      }
+      case 'commands.run': {
+        // The registry checks the arguments of the command, after the command and the node (RCM-13).
+        const { args: commandArgs, ...target } = args
+        const { command, node } = checkArgs([commandParam, nodeParam], target) as {
+          command: string
+          node?: string
+        }
+        return this.commands.run(command, node, commandArgs)
+      }
+      default:
+        // RCM-8
+        return this.commands.run(name, undefined, args)
+    }
+  }
+}
+
+const commandParam: ParamSpec = {
+  name: 'command',
+  type: 'string',
+  required: true,
+  description: 'The id of the command.'
+}
+
+const nodeParam: ParamSpec = {
+  name: 'node',
+  type: 'string',
+  required: false,
+  description: 'The id of a node.'
+}
+
+// RCM-12
+function checkArgs(params: readonly ParamSpec[], args: Record<string, unknown>): Args {
+  const validation = validateArgs(params, args)
+  if (!validation.ok) throw new ControlError('invalid-args', validation.message)
+  return validation.args
 }
 
 function toFailure(id: string | number, err: unknown): ControlResponse {

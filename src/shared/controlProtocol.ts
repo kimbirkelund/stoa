@@ -3,6 +3,9 @@
 
 export const CONTROL_PROTOCOL_VERSION = 1
 
+/** What the endpoint serves itself (RCE-26); no command can have one of these names (RCM-3). */
+export const PROTOCOL_REQUESTS = ['ping', 'commands.list', 'commands.run'] as const
+
 /** Chosen by the client; tells which request a response answers. */
 export type ControlId = string | number
 

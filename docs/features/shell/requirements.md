@@ -33,6 +33,12 @@ See the foundations for [constraints](../../constraints.md) (C-\*),
   effect, because an application cannot place its own window there. If another
   process already has the workspace open, its window is brought to the front
   where it is (RWS-7).
+- **RSH-4 (unwanted) — Refuse a client command.** If the system is started as an
+  app with `workspaces`, `commands` or `run` as its first argument that is not a
+  flag, the value of a flag or the path of the app in development, then the
+  system shall write to standard error that the `stoa` launcher is the way in,
+  and exit with code 2 without opening a window. Those are commands of the
+  [command-line client](../cli/_index.md).
 
 ## Hosted features
 

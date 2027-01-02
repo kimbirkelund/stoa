@@ -45,7 +45,7 @@ sequenceDiagram
   B->>E: connect
   E-->>B: accepted
   B->>A: ping
-  A-->>B: workspace, pid, protocol
+  A-->>B: workspace, pid, protocol, ready
   B->>A: window.focus
   A-->>B: ok
   B->>B: quit, exit code 0
@@ -207,6 +207,41 @@ sequenceDiagram
   W-->>R: commands:result, within 5 seconds
   R-->>E: result
   E-->>C: ok
+```
+
+## The command-line client
+
+The [command-line client](features/cli/_index.md) is how a script uses Stoa. It
+is the Stoa executable run as plain Node (`ELECTRON_RUN_AS_NODE=1`) with an
+entry of its own, so it is a separate, short-lived process without a window.
+
+- `src/cli/` holds the client. It is built as a second input of the backend
+  build, to `out/backend/cli.js`. It may import from `src/backend/` and
+  `src/shared/`, but never `electron`, which does not exist under plain Node.
+- It reads and creates workspace files itself, with the modules that the backend
+  uses, and reaches an open workspace only through its control endpoint.
+- To open a workspace, it starts the same executable as an app, detached, and
+  sends `ping` until the answer has `ready`. The workbench in the window tells
+  the backend when it listens for commands, and the backend clears that when the
+  page loads again (RCE-30).
+- In development the executable is plain Electron. `./build.ps1 -DoCli` gives
+  the client the path of the app in `STOA_APP_PATH`.
+
+```mermaid
+sequenceDiagram
+  participant S as Script
+  participant C as Client
+  participant B as Backend
+  participant W as Window
+  S->>C: workspaces open work
+  C->>C: resolve the name
+  C->>B: start the app, --workspace=work
+  C->>B: ping
+  B-->>C: ready: false
+  W->>B: the workbench listens
+  C->>B: ping
+  B-->>C: ready: true
+  C-->>S: result, exit code 0
 ```
 
 ## Built-in and third-party plugins
@@ -449,6 +484,8 @@ the built-in plugins.
   another plugin. It may also use the third-party packages it declares. It must
   not rely on sharing the app's copy of any of them, React included.
 - The **app** may import the platform, but no plugin package.
+- The **client**, `src/cli/`, is a part of the app that must not import
+  `electron`, directly or through a module of the backend.
 
 One package imports another by package name, never by a relative path. ESLint
 checks the static imports and re-exports in `src/`, `platform/` and `plugins/`

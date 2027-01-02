@@ -12,8 +12,7 @@ from being open in two processes at once
 
 - [Description](description.md) — how the endpoint works (prose, mental model,
   protocol examples).
-- [Requirements](requirements.md) — behavioral requirements (`RCE-*`) and open
-  seeds.
+- [Requirements](requirements.md) — behavioral requirements (`RCE-*`).
 - [Acceptance scenarios](acceptance/_index.md) — which tier owns which
   requirement, and the system-tier BDD.
 

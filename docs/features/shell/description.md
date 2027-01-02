@@ -27,6 +27,10 @@ state.
   stays off screen can have keyboard focus while it is invisible. Under a native
   Wayland session the argument has no effect. If another process already has the
   workspace open, its window is brought to the front where it is (RWS-7).
+- **Refusing a client command** — started with a command of the
+  [command-line client](../cli/_index.md), such as `workspaces list`, the app
+  opens no window. It writes that the `stoa` launcher is the way in and exits
+  with code 2 (RSH-4).
 
 ## What the Shell is _not_ responsible for
 

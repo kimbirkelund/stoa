@@ -7,11 +7,12 @@ generates Playwright specs from them using the step definitions in
 `tests/acceptance/steps/`. The Gherkin is the single source of truth — there is
 no hand-written copy to drift from.
 
-| Scenario file                            | Validates                        | Status                                                                   |
-| ---------------------------------------- | -------------------------------- | ------------------------------------------------------------------------ |
-| [startup.feature](startup.feature)       | RSH-1 — Cross-platform startup   | ✅ Executable & passing (steps: `tests/acceptance/steps/shell.steps.ts`) |
-| [background.feature](background.feature) | RSH-2 — Launch in the background | ✅ Executable & passing (steps: `tests/acceptance/steps/shell.steps.ts`) |
-| [position.feature](position.feature)     | RSH-3 — Place the window         | ✅ Executable & passing (steps: `tests/acceptance/steps/shell.steps.ts`) |
+| Scenario file                                    | Validates                        | Status                                                                    |
+| ------------------------------------------------ | -------------------------------- | ------------------------------------------------------------------------- |
+| [startup.feature](startup.feature)               | RSH-1 — Cross-platform startup   | ✅ Executable & passing (steps: `tests/acceptance/steps/shell.steps.ts`)  |
+| [background.feature](background.feature)         | RSH-2 — Launch in the background | ✅ Executable & passing (steps: `tests/acceptance/steps/shell.steps.ts`)  |
+| [position.feature](position.feature)             | RSH-3 — Place the window         | ✅ Executable & passing (steps: `tests/acceptance/steps/shell.steps.ts`)  |
+| [client-command.feature](client-command.feature) | RSH-4 — Refuse a client command  | `@wip`; finding the command among the arguments is owned by the unit tier |
 
 ## Definition of "ready state" (RSH-1)
 

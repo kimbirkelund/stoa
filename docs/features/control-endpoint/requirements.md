@@ -105,8 +105,13 @@ Behavioral requirements for the control endpoint (feature code `CE`). See
   with the arguments `{ "command", "node"?, "args" }`, the system shall run that
   command and return its result (RCM-7).
 - **RCE-15 (event) — `ping`.** When the endpoint receives `ping`, it shall
-  return `{ "workspace", "pid", "protocol" }`: the name of the workspace held,
-  as it is stored, the id of the process and the protocol version, which is `1`.
+  return `{ "workspace", "pid", "protocol", "ready" }`: the name of the
+  workspace held, as it is stored, the id of the process, the protocol version,
+  which is `1`, and whether the window is ready for commands (RCE-30).
+- **RCE-30 (state) — Ready for commands.** While the workbench in the window of
+  the process listens for commands, `ready` in the answer to `ping` shall be
+  `true`. Before that, and while the page reloads until the workbench listens
+  again, it shall be `false`.
 - **RCE-16 (event) — `window.focus`.** When the endpoint receives
   `window.focus`, the system shall bring the window of the process to the front,
   showing it if it is hidden or minimized, and then answer that the request
@@ -123,7 +128,3 @@ Behavioral requirements for the control endpoint (feature code `CE`). See
 - **RCE-17 (event) — `workspace.close`.** When the endpoint receives
   `workspace.close`, it shall answer the request and the system shall then close
   the workspace (RWS-8).
-
-## Open seeds (not yet specified)
-
-- **A command line** that uses the endpoint.

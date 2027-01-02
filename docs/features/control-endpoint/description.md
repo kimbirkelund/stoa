@@ -90,7 +90,7 @@ which request a response answers.
 
 ```
 > {"id":1,"command":"ping","args":{}}
-< {"id":1,"ok":true,"result":{"workspace":"work","pid":4711,"protocol":1}}
+< {"id":1,"ok":true,"result":{"workspace":"work","pid":4711,"protocol":1,"ready":true}}
 > {"id":2,"command":"no.such","args":{}}
 < {"id":2,"ok":false,"error":{"code":"unknown-command","message":"Unknown command: no.such"}}
 ```
@@ -106,9 +106,15 @@ is registered later is found too.
 
 | Request         | Effect                                                                                      |
 | --------------- | ------------------------------------------------------------------------------------------- |
-| `ping`          | None. Returns the workspace held, the process id and the protocol version.                  |
+| `ping`          | None. Returns the workspace held, the process id, the protocol version and `ready`.         |
 | `commands.list` | None. Returns the definitions of the commands, all or those for a given node.               |
 | `commands.run`  | Runs a command by its id, on a node if the command takes one. Returns the command's result. |
+
+The endpoint answers `ping` as soon as the process holds the workspace, which is
+before its window shows anything. `ready` tells when the workbench in the window
+listens, and so when a
+[window-only command](../commands/description.md#of-the-window-only) gets an
+answer (RCE-30). It is `false` again while the page reloads.
 
 Two commands act on the process itself and are mostly requested by their own id:
 
@@ -143,5 +149,5 @@ which.
   [Commands](../commands/_index.md).
 - Showing which workspaces are open elsewhere — see the
   [Workspace launcher](../workspace-launcher/_index.md).
-- A command line. The endpoint is for other processes; the user interface
-  remains graphical (C-2).
+- A command line. The [command-line client](../cli/_index.md) uses the endpoint
+  like any other process.

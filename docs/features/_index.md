@@ -19,6 +19,7 @@ Each feature has a unique **2-character code** used to form its requirement IDs
 | [Plugins](plugins/_index.md)                       | `PL` | In progress | The contract between the app and a plugin: manifest, frontend and backend, section content, the channel between the two, shutdown.                                                       |
 | [Control endpoint](control-endpoint/_index.md)     | `CE` | In progress | The local endpoint of a process that holds a workspace: its address, the protocol, and its requests, which list and run commands.                                                        |
 | [Commands](commands/_index.md)                     | `CM` | In progress | The named actions of an open workspace that a script can list and run through the control endpoint: the registry, the table of commands and their answers.                               |
+| [Command-line client](cli/_index.md)               | `CL` | In progress | The client for scripts and agents: lists, creates, opens and closes workspaces, and lists and runs the commands of an open one.                                                          |
 
 See the [foundations](../_index.md#foundations) for global constraints,
 cross-cutting requirements, and definitions that all features must honor.

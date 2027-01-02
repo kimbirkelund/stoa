@@ -96,11 +96,14 @@ const owner = memorySource()
 function memoryCommands() {
   const listeners = new Set<(request: WindowCommandRequest) => void>()
   let answer: ControlResponse | undefined
+  /** How many subscribers there were at each call of `listening`. */
+  let subscribersWhenListening: number[] = []
   const source: CommandsApi = {
     subscribe: (listener) => {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
+    listening: () => void subscribersWhenListening.push(listeners.size),
     answer: (response) => {
       answer = response
     }
@@ -110,7 +113,15 @@ function memoryCommands() {
     for (const listener of [...listeners]) listener({ id: 1, command, node, args })
     return answer
   }
-  return { source, run }
+  return {
+    source,
+    run,
+    subscriberCount: (): number => listeners.size,
+    subscribersWhenListening: (): readonly number[] => subscribersWhenListening,
+    reset: (): void => {
+      subscribersWhenListening = []
+    }
+  }
 }
 
 const commands = memoryCommands()
@@ -125,7 +136,10 @@ const meta = {
     commandSource: commands.source,
     sectionTypes: [placeholderType]
   },
-  beforeEach: () => owner.reset(),
+  beforeEach: () => {
+    owner.reset()
+    commands.reset()
+  },
   parameters: {
     a11y: {
       test: 'error',
@@ -881,5 +895,36 @@ export const RunsWindowCommands: Story = {
     await expect(canvas.getByRole('button', { name: 'Add placeholder' })).toHaveFocus()
     await expect(commands.run('sections.leaveContent', 'sections-5')).toEqual(success)
     await expect(canvas.getByRole('region', { name: 'Add' })).toHaveFocus()
+  }
+}
+
+let layoutIsKnown: Promise<void>
+let makeLayoutKnown: () => void
+
+// RCE-30 — the workbench tells that it listens only once it has its layout, as until then every
+// window-only command would be answered as not shown.
+export const ListensOnceItHasTheLayout: Story = {
+  args: {
+    layoutSource: {
+      ...owner.source,
+      get: async () => {
+        await layoutIsKnown
+        return owner.source.get()
+      }
+    }
+  },
+  beforeEach: () => {
+    layoutIsKnown = new Promise((resolve) => {
+      makeLayoutKnown = resolve
+    })
+  },
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(commands.subscriberCount()).toBe(1))
+    await new Promise(requestAnimationFrame)
+    await expect(commands.subscribersWhenListening()).toEqual([])
+
+    makeLayoutKnown()
+    await waitFor(() => expect(commands.subscribersWhenListening()).toEqual([1]))
+    await expect(canvas.getByRole('region', { name: 'Section 3' })).toBeInTheDocument()
   }
 }

@@ -40,6 +40,7 @@ function startProcess() {
     endpointOf,
     windowsReady: Promise.resolve(),
     showWindow: vi.fn(),
+    isReady: vi.fn(() => false),
     isQuitting: vi.fn(() => false),
     quit: vi.fn()
   }
@@ -78,6 +79,15 @@ describe('opening', () => {
     expect(await holder.start('work')).toBe(true)
     expect(await holder.current()).toEqual(empty('Work'))
     expect(await send('work', 'ping')).toMatchObject({ workspace: 'Work', pid: process.pid })
+  })
+
+  it('tells through its endpoint whether the window is ready for commands (RCE-30)', async () => {
+    await createWorkspace('work')
+    const { holder, host } = startProcess()
+    await holder.open('work')
+    expect(await send('work', 'ping')).toMatchObject({ ready: false })
+    host.isReady.mockReturnValue(true)
+    expect(await send('work', 'ping')).toMatchObject({ ready: true })
   })
 
   it('has no workspace and no endpoint when none was named (RCE-1)', async () => {

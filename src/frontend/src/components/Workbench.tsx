@@ -118,6 +118,12 @@ export function Workbench({
     () => serveFrontendCommands(commandSource, { id: deckId, handle: deckHandle }),
     [commandSource, deckId]
   )
+  // RCE-30: after the effect above, and not before the layout is known, as until then every command
+  // would be answered with `not-shown`.
+  const hasLayout = layout !== null
+  useLayoutEffect(() => {
+    if (hasLayout) commandSource.listening()
+  }, [commandSource, hasLayout])
 
   if (!shown) {
     return (

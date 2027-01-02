@@ -28,7 +28,8 @@ and lets it go (see [testing](../../../testing.md)).
 | RCE-23         | Unit         | A symbolic link, and a directory that does not exist yet                                                                  |
 | RCE-20         | Unit         | `window.focus` before the window can be opened                                                                            |
 | RCE-26, RCE-27 | Unit         | Looking up a name; the codes of the protocol                                                                              |
-| RCE-30         | Unit, System | `ready` before the workbench listens and during a reload; [opening from the command line](../../cli/acceptance/_index.md) |
+| RCE-30         | Unit, System | `ready` in each answer; the window is no longer ready once its page is gone; [on opening](../../cli/acceptance/_index.md) |
+| RCE-30         | Component    | The workbench tells that it listens only once it has its layout                                                           |
 | RCE-28, RCE-29 | System       | The scenarios of [Commands](../../commands/acceptance/_index.md)                                                          |
 
 ## System tier
@@ -38,10 +39,11 @@ focus cannot be observed. The focus scenarios therefore hide the window first,
 and check that it is visible again and that the focus request reached the
 process.
 
-| Scenario                                                | Validates                            | Status        |
-| ------------------------------------------------------- | ------------------------------------ | ------------- |
-| The endpoint tells which workspace the process holds    | RCE-1, RCE-3, RCE-10, RCE-11, RCE-15 | ✅ Executable |
-| An unknown command is refused                           | RCE-12, RCE-14                       | ✅ Executable |
-| Bringing the window to the front                        | RCE-16                               | ✅ Executable |
-| Closing the workspace ends the process and its endpoint | RCE-9, RCE-17, RWS-8                 | ✅ Executable |
-| Opening a workspace whose process was killed            | RCE-8                                | ✅ Executable |
+| Scenario                                                | Validates                                    | Status        |
+| ------------------------------------------------------- | -------------------------------------------- | ------------- |
+| The endpoint tells which workspace the process holds    | RCE-1, RCE-3, RCE-10, RCE-11, RCE-15, RCE-30 | ✅ Executable |
+| The window is no longer ready once its page is gone     | RCE-30                                       | ✅ Executable |
+| An unknown command is refused                           | RCE-12, RCE-14                               | ✅ Executable |
+| Bringing the window to the front                        | RCE-16                                       | ✅ Executable |
+| Closing the workspace ends the process and its endpoint | RCE-9, RCE-17, RWS-8                         | ✅ Executable |
+| Opening a workspace whose process was killed            | RCE-8                                        | ✅ Executable |

@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain, protocol, type WebContents } from 'electron'
+import { writeSync } from 'fs'
 import { readdir, readFile, realpath } from 'fs/promises'
 import { join } from 'path'
 import { COMMAND_CHANNELS, LAYOUT_CHANNELS, WORKSPACE_CHANNELS } from '../shared/api'
@@ -9,6 +10,7 @@ import { PLUGIN_SCHEME } from '../shared/pluginUrl'
 import { configDir } from './workspaces'
 import {
   backgroundFromArgv,
+  clientCommandFromArgv,
   pluginDirsFromArgv,
   positionFromArgv,
   workspaceNameFromArgv
@@ -28,6 +30,21 @@ import {
 import { PluginRouter } from './pluginRouter'
 import { inOrder, QuitHold, type QuitTask } from './quitHold'
 import { WorkspaceHolder } from './workspaceHolder'
+
+// RSH-4. Before Electron is ready, `app.exit` ends the process at once: nothing below runs.
+const clientCommand = clientCommandFromArgv(process.argv, app.isPackaged)
+if (clientCommand !== null) {
+  try {
+    // Synchronous, or the exit could cut it off.
+    writeSync(
+      process.stderr.fd,
+      `"${clientCommand}" is a command of the command-line client. Use the "stoa" launcher to run it.\n`
+    )
+  } catch {
+    // Started without a standard error, as a GUI app on Windows can be. The exit code still tells.
+  }
+  app.exit(2)
+}
 
 // Set as soon as the app starts to quit, which is before the quit is held: a window that is about
 // to close must not be shown to a process that then relies on it (RCE-21).
@@ -62,12 +79,30 @@ ipcMain.on(COMMAND_CHANNELS.result, (_event, response: unknown) =>
 )
 app.on('before-quit', () => windowCommands.quitStarted())
 
+// RCE-30: whether the workbench in the window listens for commands.
+let workbenchListens = false
+ipcMain.on(COMMAND_CHANNELS.listening, () => {
+  workbenchListens = true
+})
+
+function trackWorkbench(contents: WebContents): void {
+  const gone = (): void => {
+    workbenchListens = false
+  }
+  // Also on a reload, and before the new page can send anything.
+  contents.on('did-navigate', gone)
+  // A crash leaves the web contents alive.
+  contents.on('render-process-gone', gone)
+  contents.once('destroyed', gone)
+}
+
 const workspaceHolder = new WorkspaceHolder(
   {
     endpointOf: async (name) =>
       endpointAddress(await resolveConfigDir(configDir()), name, process.platform),
     windowsReady,
     showWindow,
+    isReady: () => workbenchListens,
     isQuitting: () => quitting,
     quit: () => app.quit()
   },
@@ -193,6 +228,7 @@ function createWindow(): void {
 
   addPluginClient(mainWindow.webContents)
   addLayoutWindow(mainWindow.webContents)
+  trackWorkbench(mainWindow.webContents)
 
   // The page kept its window open, which cancels a quit.
   mainWindow.webContents.on('will-prevent-unload', () => {

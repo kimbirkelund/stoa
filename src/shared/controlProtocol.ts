@@ -6,6 +6,16 @@ export const CONTROL_PROTOCOL_VERSION = 1
 /** What the endpoint serves itself (RCE-26); no command can have one of these names (RCM-3). */
 export const PROTOCOL_REQUESTS = ['ping', 'commands.list', 'commands.run'] as const
 
+/** The result of `ping` (RCE-15). */
+export interface PingResult {
+  /** The name of the workspace held, as it is stored. */
+  workspace: string
+  pid: number
+  protocol: number
+  /** Whether the workbench in the window listens for commands (RCE-30). */
+  ready: boolean
+}
+
 /** Chosen by the client; tells which request a response answers. */
 export type ControlId = string | number
 

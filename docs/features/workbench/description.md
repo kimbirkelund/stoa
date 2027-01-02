@@ -65,11 +65,15 @@ type defines the operations:
 | Type       | Operation                | Effect                                                          |
 | ---------- | ------------------------ | --------------------------------------------------------------- |
 | `tabs`     | `select(child)`          | Select a tab                                                    |
+| `tabs`     | `selectPrevious()`       | Select the tab before the selected one                          |
+| `tabs`     | `selectNext()`           | Select the tab after the selected one                           |
 | `tabs`     | `add(title?, id?)`       | Append the tab that `newTab` describes, and select it           |
 | `tabs`     | `close(child)`           | Remove a tab and everything in it                               |
 | `tabs`     | `move(child, index)`     | Move a tab within its row                                       |
 | `tabs`     | `rename(child, title)`   | Change a tab's title                                            |
 | `sections` | `focus(child)`           | Make a section the focused one                                  |
+| `sections` | `focusPrevious()`        | Make the section before the focused one the focused one         |
+| `sections` | `focusNext()`            | Make the section after the focused one the focused one          |
 | `sections` | `add(type, width?, id?)` | Append a section of a section type, and make it the focused one |
 | `sections` | `remove(child)`          | Remove a section                                                |
 | `sections` | `move(child, index)`     | Move a section within its deck                                  |
@@ -78,6 +82,18 @@ type defines the operations:
 
 `child` is the id of a child of the node. Leaves have no operations. There is no
 UI for `rename`, nor for `move` on a `sections` node.
+
+The four relative operations, `selectPrevious`, `selectNext`, `focusPrevious`
+and `focusNext`, stop at the first and the last child and then change nothing.
+They are for scripts only: the window works out the target of a relative move
+from what it renders, which includes [the add section](#the-add-section), and
+sends `select` or `focus`. `focusNext` never reaches the add section, which is
+not in the layout.
+
+An operation that is carried out results in the new layout and, when it added a
+node, the id of that node. For `add` on a `tabs` node that is the node in the
+new tab. Other processes run the operations as
+[commands](../commands/description.md#of-the-layout).
 
 ## The add section
 

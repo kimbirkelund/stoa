@@ -50,6 +50,7 @@ Each feature has a **2-character uppercase code**, unique across all features.
 | Terminal           | `TM` |
 | Plugins            | `PL` |
 | Control endpoint   | `CE` |
+| Commands           | `CM` |
 
 (The registry in `features/_index.md` is the source of truth; this table is
 illustrative.)

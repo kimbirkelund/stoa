@@ -86,7 +86,10 @@ ends.
 - `src/shared/params.ts` declares an operation's parameters and checks arguments
   against them.
 - `src/backend/layout.ts` is the owner. It holds the state and is the only one
-  to give out ids.
+  to give out ids. It applies the operations of a window, and those that start
+  in the backend, such as a [command](#commands). The latter return their
+  result, and every window gets the new layout with its own last handled
+  sequence number.
 - `src/frontend/src/layout/useLayout.ts` keeps the mirror in the frontend. The
   workbench receives its layout source as a prop, so stories run it on one in
   memory.
@@ -141,6 +144,66 @@ sequenceDiagram
   M-->>W: layout:changed (layout, 2)
   W->>M: layout:apply (add, 3), not predicted
   M-->>W: layout:changed (layout with the new node, 3)
+```
+
+## Commands
+
+The actions that other processes can run on an open workspace are
+[commands](features/commands/_index.md). A registry in the backend holds them,
+and the control endpoint looks a name up there on every request, so commands can
+come and go while the process runs. Only `ping`, `commands.list` and
+`commands.run` are served by the endpoint itself.
+
+- `src/shared/commands.ts` holds what a command definition is, which commands
+  apply to a type of node, and the map from the key commands of the tab control
+  and the section deck to commands.
+- `src/backend/commands/registry.ts` is the registry: registering and
+  unregistering, listing, checking a request and running it. It imports nothing
+  of the layout. It learns a node's type through a function it is given,
+  `typeOfNode(id)`.
+- `src/shared/layoutCommands.ts` makes a command definition of each operation
+  that a layout type declares. `src/backend/layoutCommands.ts` registers them,
+  and `layout.get`, with handlers that apply the operation through the owner of
+  the layout.
+- `src/backend/workspaceHolder.ts` registers `window.focus` and
+  `workspace.close`.
+- `src/frontend/src/commands/frontendCommands.ts` carries out the commands that
+  act only in the window, through a handle that the section deck gives.
+
+The layout's commands use the same `register` and `unregister` as any other
+source, because layouts are to become a plugin like others. The registry is
+internal to the app and not part of the plugin contract.
+
+Keys and clicks do not go through the registry. They reach the backend as
+`layout:apply` and end in the same operations.
+
+Two IPC channels serve the window-only commands:
+
+| Channel           | Direction           | Carries                                                           |
+| ----------------- | ------------------- | ----------------------------------------------------------------- |
+| `commands:run`    | Backend to frontend | A correlation id, the command's id, the node and the arguments    |
+| `commands:result` | Frontend to backend | The correlation id, and the result or an error code and a message |
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant E as Control endpoint
+  participant R as Registry
+  participant L as Layout owner
+  participant W as Window
+  C->>E: commands.run (sections.add)
+  E->>R: run
+  R->>L: apply the operation
+  L-->>W: layout:changed
+  L-->>R: changed, id of the added node
+  R-->>E: result
+  E-->>C: changed, created
+  C->>E: commands.run (sections.enterContent)
+  E->>R: run
+  R->>W: commands:run
+  W-->>R: commands:result, within 5 seconds
+  R-->>E: result
+  E-->>C: ok
 ```
 
 ## Built-in and third-party plugins

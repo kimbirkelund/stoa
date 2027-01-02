@@ -18,6 +18,9 @@ Shared domain vocabulary used across all features.
 - **Control endpoint.** The local address on which the process that holds a
   workspace accepts requests from other processes (see
   [Control endpoint](features/control-endpoint/_index.md)).
+- **Command.** A named action of an open workspace, with a description, declared
+  parameters and a scope, that other processes can list and run through the
+  control endpoint (see [Commands](features/commands/_index.md)).
 - **Project.** A folder, with associated settings stored in the workspace, plus
   associated agent conversations and other dev-workflow data (TBD). A project is
   **active** when open as a tab and **inactive** otherwise.

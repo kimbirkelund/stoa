@@ -35,6 +35,16 @@ section, section type, content) are defined in [description](description.md).
   operation's parameters, or gives an id that does not match
   `^[a-zA-Z][a-zA-Z0-9_-]*$` or that any node has or had, also when that node is
   gone, then the application shall refuse it and leave the layout unchanged.
+- **RWB-32 (event) — Relative operations.** When `selectPrevious` or
+  `selectNext` is applied to a `tabs` node, or `focusPrevious` or `focusNext` to
+  a `sections` node, the application shall select or focus the child before or
+  after the selected or focused one. When there is no such child, or none is
+  selected or focused, it shall leave the layout unchanged, without refusing the
+  operation. `focusNext` shall never reach the add section.
+- **RWB-33 (event) — Id of an added node.** When an operation has added a node
+  to the node it names, the backend shall give the id of the added node to
+  whoever requested the operation in the backend, whether that id was given out
+  or given (RWB-24).
 - **RWB-27 (event) — Own operations show at once.** When the user performs an
   operation that needs no new id, the window shall show its result without
   waiting for the backend, and shall not go back to an earlier state when the

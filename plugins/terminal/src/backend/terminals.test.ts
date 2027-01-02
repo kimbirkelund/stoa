@@ -6,6 +6,7 @@ import {
   KILL_GRACE_MS,
   TerminalSessions,
   withDefaults,
+  withoutOuterTerminal,
   type PtyExit,
   type PtyOptions
 } from './terminals'
@@ -39,6 +40,7 @@ let ptys: FakePty[]
 const createPty = vi.fn<(options: PtyOptions) => FakePty>()
 const onData = vi.fn()
 const onExit = vi.fn()
+const nodeEnvironment = vi.fn<(node: string) => Record<string, string>>()
 let sessions: TerminalSessions
 
 function options(id: string, overrides: Partial<TerminalSpawnOptions> = {}): TerminalSpawnOptions {
@@ -59,11 +61,34 @@ beforeEach(() => {
     ptys.push(pty)
     return pty
   })
-  sessions = new TerminalSessions(createPty, { onData, onExit })
+  sessions = new TerminalSessions(createPty, { onData, onExit }, nodeEnvironment)
 })
 
 afterEach(() => {
   vi.useRealTimers()
+})
+
+describe('withoutOuterTerminal', () => {
+  const outer = {
+    TMUX: 'a',
+    TMUX_PANE: 'b',
+    STY: 'c',
+    WINDOW: 'd',
+    WINDOWID: 'e',
+    TERMCAP: 'f',
+    COLUMNS: '1',
+    LINES: '2'
+  }
+
+  it('removes what describes an outer terminal, and nothing else (RTM-27)', () => {
+    for (const platform of ['linux', 'darwin'] as const) {
+      expect(withoutOuterTerminal({ ...outer, PATH: '/bin' }, platform)).toEqual({ PATH: '/bin' })
+    }
+  })
+
+  it('keeps everything on Windows', () => {
+    expect(withoutOuterTerminal(outer, 'win32')).toEqual(outer)
+  })
 })
 
 describe('withDefaults', () => {
@@ -104,6 +129,30 @@ describe('create', () => {
     }
     await sessions.create(OWNER, { id: 'a', ...given })
     expect(ptys.map((pty) => pty.options)).toEqual([given])
+  })
+
+  it("asks for the node's environment when each process starts (RTM-27)", async () => {
+    nodeEnvironment.mockImplementation((node) => ({ STOA_NODE: node }))
+    expect(nodeEnvironment).not.toHaveBeenCalled()
+    await sessions.create(OWNER, options('a', { node: 'n1' }))
+    await sessions.create(OWNER, options('b', { node: 'n2' }))
+    expect(ptys.map((pty) => pty.options.env)).toEqual([{ STOA_NODE: 'n1' }, { STOA_NODE: 'n2' }])
+    expect(ptys[0].options).not.toHaveProperty('node')
+  })
+
+  it('rejects a node id that is not a string', async () => {
+    const node = 7 as unknown as string
+    await expect(sessions.create(OWNER, options('a', { node }))).rejects.toThrow(
+      'The node id of a terminal session must be a string.'
+    )
+    expect(nodeEnvironment).not.toHaveBeenCalled()
+    expect(createPty).not.toHaveBeenCalled()
+  })
+
+  it("keeps a given environment instead of the node's (RTM-1)", async () => {
+    await sessions.create(OWNER, options('a', { node: 'n1', env: { FOO: 'bar' } }))
+    expect(ptys[0].options.env).toEqual({ FOO: 'bar' })
+    expect(nodeEnvironment).not.toHaveBeenCalled()
   })
 
   it('raises cols and rows below 1 to 1 (RTM-8)', async () => {

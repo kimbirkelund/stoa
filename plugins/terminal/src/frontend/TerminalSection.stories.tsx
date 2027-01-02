@@ -43,7 +43,7 @@ const meta = {
   // `start` in a story's parameters is what starting the process waits for.
   beforeEach: ({ parameters }) => {
     api = fakeTerminalApi(parameters.start as (() => Promise<void>) | undefined)
-    session = new TerminalSession(api, { command: 'pwsh', args: ['-NoLogo'] })
+    session = new TerminalSession(api, 'node', { command: 'pwsh', args: ['-NoLogo'] })
     const made = session
     return () => made.dispose()
   },

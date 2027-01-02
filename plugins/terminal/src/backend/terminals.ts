@@ -1,7 +1,7 @@
 import type { ClientId } from '@stoa/plugin-api/shared'
 import type { TerminalData, TerminalExit, TerminalSpawnOptions } from '../shared/terminal'
 
-export type PtyOptions = Omit<TerminalSpawnOptions, 'id'>
+export type PtyOptions = Omit<TerminalSpawnOptions, 'id' | 'node'>
 export type PtyExit = Omit<TerminalExit, 'id'>
 
 /** One process on its own pseudo-terminal. */
@@ -34,6 +34,31 @@ export function withDefaults(
     cwd: options.cwd ?? app.home,
     env: options.env ?? app.env
   }
+}
+
+// What describes the terminal that the application was started from, such as tmux. node-pty
+// (`unixTerminal.js`) removes these itself only when `env === process.env`, which the environment
+// of a node, a copy, never is.
+const OUTER_TERMINAL_VARIABLES = [
+  'TMUX',
+  'TMUX_PANE',
+  'STY',
+  'WINDOW',
+  'WINDOWID',
+  'TERMCAP',
+  'COLUMNS',
+  'LINES'
+]
+
+/** The environment of a node without what describes an outer terminal, which Windows keeps. */
+export function withoutOuterTerminal(
+  env: Record<string, string>,
+  platform: NodeJS.Platform
+): Record<string, string> {
+  if (platform === 'win32') return env
+  return Object.fromEntries(
+    Object.entries(env).filter(([name]) => !OUTER_TERMINAL_VARIABLES.includes(name))
+  )
 }
 
 /** Receives what sessions report, with the owner that created the session. */
@@ -86,7 +111,8 @@ export class TerminalSessions {
 
   constructor(
     private readonly createPty: PtyFactory,
-    private readonly callbacks: TerminalCallbacks
+    private readonly callbacks: TerminalCallbacks,
+    private readonly nodeEnvironment: (node: string) => Record<string, string>
   ) {}
 
   // RTM-1: start a session for an owner. Rejects if the id is in use (RTM-4) or
@@ -99,11 +125,18 @@ export class TerminalSessions {
     })
   }
 
-  private start(ownerId: ClientId, { id, ...options }: TerminalSpawnOptions): void {
+  private start(ownerId: ClientId, { id, node, ...options }: TerminalSpawnOptions): void {
     if (this.sessions.has(id)) throw new Error(`The terminal session id "${id}" is already in use.`)
+    // Requests come over IPC unchecked.
+    if (node !== undefined && typeof node !== 'string') {
+      throw new Error('The node id of a terminal session must be a string.')
+    }
 
+    // RTM-27. Built now, not earlier: the workspace can be opened after the plugin is activated.
+    const env = options.env ?? (node === undefined ? undefined : this.nodeEnvironment(node))
     const pty = this.createPty({
       ...options,
+      ...(env && { env }),
       cols: atLeastOne(options.cols),
       rows: atLeastOne(options.rows)
     })

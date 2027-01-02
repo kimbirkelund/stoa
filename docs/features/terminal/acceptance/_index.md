@@ -55,7 +55,7 @@ key from its content, and the terminal writes nothing for a key taken that way.
 | RTM-24      | Component   | The bar shows the exit code; a real exit in system                       |
 | RTM-25      | Component   | The message of a rejected start is shown                                 |
 | RTM-26      | Component   | Colours match the theme tokens, read again when shown                    |
-| RTM-27      | System      | The variables in a real shell; passing the node id on in unit            |
+| RTM-27      | System      | The variables in a real shell; passing the node id on in unit, component |
 
 ## Scenarios
 

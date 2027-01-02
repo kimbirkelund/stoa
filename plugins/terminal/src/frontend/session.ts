@@ -42,6 +42,8 @@ export class TerminalSession {
 
   constructor(
     private readonly api: TerminalApi,
+    /** The layout node the process is for (RTM-27). */
+    private readonly node: string,
     { command, args = [] }: TerminalCommand
   ) {
     this.commandLine = [command, ...args].join(' ')
@@ -115,7 +117,7 @@ export class TerminalSession {
 
   private async start(command: string, args: string[]): Promise<void> {
     try {
-      await this.api.create({ id: this.id, command, args, ...this.size })
+      await this.api.create({ id: this.id, node: this.node, command, args, ...this.size })
       this.resizable = true
       if (!this.disposed) this.sendSize()
     } catch (error) {

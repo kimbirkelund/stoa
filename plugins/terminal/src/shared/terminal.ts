@@ -8,7 +8,12 @@ export interface TerminalSpawnOptions {
   args?: string[]
   /** Defaults to the user's home directory (RTM-2). */
   cwd?: string
-  /** The complete environment; defaults to the application's own (RTM-2). */
+  /**
+   * The id of the layout node the process is for. Without `env`, the process gets the environment
+   * that the host builds for that node (RTM-27).
+   */
+  node?: string
+  /** The complete environment; defaults to that of `node`, else the application's own (RTM-2). */
   env?: Record<string, string>
   cols: number
   rows: number

@@ -14,7 +14,8 @@ creator, session id, size, terminal section) are defined in
   with that environment, on a new pseudo-terminal of that size.
 - **RTM-2 (event) — Defaults.** When a session is requested without a working
   directory or without an environment, the system shall use the user's home
-  directory or the application's own environment respectively.
+  directory or the application's own environment respectively. A session of a
+  terminal section gets the environment of its node instead (RTM-27).
 - **RTM-3 (unwanted) — Command cannot be started.** If the command of a
   requested session cannot be started, then the system shall reject the request
   with a message stating the reason, and leave no session under that id.
@@ -109,7 +110,10 @@ RWB-18), and how the app applies that to a plugin's content by the
 - **RTM-27 (event) — Workspace and node.** When a terminal section starts its
   session, the system shall run the process with the environment that the host
   builds for the section's node id (RPL-58 to RPL-60), so that the process has
-  `STOA_WORKSPACE` and `STOA_NODE`.
+  `STOA_WORKSPACE` and `STOA_NODE`. Except on Windows, the system shall leave
+  out of it the variables that describe a terminal the application was started
+  from: `TMUX`, `TMUX_PANE`, `STY`, `WINDOW`, `WINDOWID`, `TERMCAP`, `COLUMNS`
+  and `LINES`.
 
 ## Open seeds (not yet specified)
 

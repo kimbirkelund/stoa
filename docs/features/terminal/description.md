@@ -30,7 +30,8 @@ the plugin's channel.
 | Command           | The program to run. Any program, not only a shell.                   |
 | Arguments         | Optional; none by default.                                           |
 | Working directory | Optional; the user's home directory by default.                      |
-| Environment       | Optional; the application's own environment by default.              |
+| Node id           | Optional; the layout node the process is for.                        |
+| Environment       | Optional; by default that of the node, else the application's own.   |
 | Size              | Columns and rows. Each is at least 1; a smaller value is taken as 1. |
 
 ## Life of a session
@@ -68,7 +69,9 @@ The section tells the backend its node id, and the shell gets the environment
 that the host builds for that node
 ([Processes for a node](../plugins/description.md#processes-for-a-node)):
 `STOA_WORKSPACE` names the workspace, `STOA_NODE` is the section's own id, and
-in a packaged app `stoa` is on `PATH`.
+in a packaged app `stoa` is on `PATH`. On macOS and Linux, the variables that
+describe a terminal the app was started from, such as `TMUX`, are left out
+(RTM-27).
 
 A thin bar above the terminal shows the status and the "Remove section" button:
 

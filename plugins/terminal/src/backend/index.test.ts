@@ -66,6 +66,16 @@ describe('requests', () => {
     expect(pty.kill).toHaveBeenCalledOnce()
   })
 
+  it('start a session of a node with the environment of that node (RTM-27)', async () => {
+    vi.stubEnv('TMUX', 'outer')
+    await loopback.channelFor(window1).invoke('create', { ...options('a'), node: 'n7' })
+    const [[{ env }]] = createPty.mock.calls
+    expect(env).toMatchObject({ STOA_NODE: 'n7', STOA_WORKSPACE: 'loopback' })
+    // Windows keeps what describes an outer terminal.
+    expect(env?.TMUX).toBe(process.platform === 'win32' ? 'outer' : undefined)
+    vi.unstubAllEnvs()
+  })
+
   it('reject with the reason when a command cannot be started (RTM-3)', async () => {
     createPty.mockImplementation(() => {
       throw new Error('Command not found: pwsh')

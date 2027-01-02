@@ -22,14 +22,14 @@ directory in the scripts.
 everything else:
 
 ```sh
-npm install <path to stoa-plugin-api-2.0.0.tgz>
+npm install <path to stoa-plugin-api-1.0.0.tgz>
 ```
 
-To make the tarball, run `npm run pack:plugin-api -- --version 2.0.0` in a
+To make the tarball, run `npm run pack:plugin-api -- --version 1.0.0` in a
 checkout of Stoa with its dependencies installed. It prints the tarball's path.
 
 Installing it replaces the version range of `@stoa/plugin-api` in `package.json`
-with the path of the tarball. Put `^2.0.0` back once the package is published.
+with the path of the tarball. Put `^1.0.0` back once the package is published.
 There is no lockfile until then, as `.npmrc` says; remove that file to get one.
 
 ## Scripts

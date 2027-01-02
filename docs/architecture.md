@@ -367,7 +367,8 @@ manifest format and the plugin IPC bridge, does all of this in the same change:
   this page and the [plugin guide](plugin-guide/_index.md).
 - It raises the version in `platform/version.json`: the minor for an addition,
   the major for a break. Every new exported member carries `@since` (see
-  [Versions](#versions)).
+  [Versions](#versions)). Until `@stoa/plugin-api` has first been released, a
+  contract change does not change the version.
 - It regenerates the API reports with `./build.ps1 -DoLint -Fix`.
 - It keeps [`examples/hello-plugin/`](../examples/hello-plugin/) passing:
   `./build.ps1 -DoTest -Kinds Example`, which `-Kinds All` does not include.

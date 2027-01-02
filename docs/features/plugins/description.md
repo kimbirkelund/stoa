@@ -31,7 +31,8 @@ neither empty nor `.`. Fields that are not in the table are ignored.
 The contract has a version of its own, apart from the app's: the major and minor
 of the version of `@stoa/plugin-api`. Adding to the contract raises the minor
 and breaking it raises the major, and each exported member says in its doc
-comment, with `@since`, which version it arrived in.
+comment, with `@since`, which version it arrived in. Until `@stoa/plugin-api`
+has first been released, a contract change does not change the version.
 
 `apiVersion` means "at least". A host serves a plugin when the majors are equal
 and the plugin's minor is not above the host's: a host at `1.2` serves `"1.0"`

@@ -7,6 +7,7 @@ import { join } from 'path'
 import { setTimeout as delay } from 'timers/promises'
 import { removeEndpoints, type EndpointAnswer } from '../support/controlEndpoint'
 import { launchApp as launch } from '../support/launchApp'
+import type { CapturedProcess, StartedApps } from '../support/runCli'
 import { windowPositionArgs } from '../support/windowPosition'
 
 // Shared per-scenario state ("world"). Steps stash the launched app and its
@@ -23,7 +24,11 @@ export type ShellWorld = {
   holder?: ElectronApplication
   /** A process that is started to quit by itself. */
   second?: ChildProcess
-  /** What the control endpoint answered last. */
+  /** The command-line client, or an app that refuses to start, with what it wrote. */
+  captured?: CapturedProcess
+  /** The apps that the command-line client started; set once the client was run. */
+  startedApps?: StartedApps
+  /** What the control endpoint answered last, or the command-line client with --json. */
   answer?: EndpointAnswer
   /** The id of the node that a command added last. */
   addedNode?: string
@@ -140,6 +145,8 @@ export const test = base.extend<{ shell: ShellWorld }>({
     try {
       await endProcesses(world)
     } finally {
+      // After the client has ended, which could still start one.
+      await world.startedApps?.end()
       await removeEndpoints(world.userDataDir)
       // On Windows, a process that is still ending locks its files.
       rmSync(world.userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 })

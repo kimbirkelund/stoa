@@ -4,7 +4,6 @@ Feature: Workspaces from the command line
   So that I can prepare a workspace without its user
 
   # RCL-16
-  @wip
   Scenario: Listing the workspaces with their state
     Given an existing workspace named "home"
     And an existing workspace named "work"
@@ -16,7 +15,6 @@ Feature: Workspaces from the command line
     And the client lists the workspace "work" as "open", with the id of the process that holds it
 
   # RCL-17
-  @wip
   Scenario: Creating a workspace does not open it
     When the client is run with "workspaces create work"
     Then the client exits with code 0
@@ -26,7 +24,6 @@ Feature: Workspaces from the command line
 
   # RCL-19, RCL-22, RCL-23, RCL-24, RCE-30 — a window-only command sent before the workbench listens
   # would end in "timeout".
-  @wip
   Scenario: A workspace that was opened is ready for commands
     Given an existing workspace named "work"
     When the client is run with "workspaces open work --background"
@@ -35,7 +32,7 @@ Feature: Workspaces from the command line
     Then the client exits with code 0
 
   # RCL-21
-  @wip @foreground
+  @foreground
   Scenario: Opening a workspace that is open brings its window to the front
     Given an existing workspace named "work"
     And the Stoa application is launched with workspace "work"
@@ -47,7 +44,6 @@ Feature: Workspaces from the command line
     And the focus request has reached the application
 
   # RCL-25
-  @wip
   Scenario: Closing a workspace waits until its endpoint is gone
     Given an existing workspace named "work"
     And the Stoa application is launched with workspace "work"

@@ -1,11 +1,12 @@
 import { describe, it, expect, vi } from 'vitest'
 import type { Envelope, LayoutState } from '../shared/layout'
-import { initialLayout } from '../shared/layout'
+import { initialLayout, reconcile } from '../shared/layout'
 import { LayoutStore } from './layout'
 
 // Unit tier: the one layout of the process, shown by all its windows (RWB-22) and kept over a
 // reload (RWB-29), with ids given out here (RWB-23), and what each window is told: every change
-// (RWB-28), and which of its own operations were handled (RWB-27), refused ones too (RWB-26).
+// (RWB-28), and which of its own operations were handled (RWB-27), refused ones too (RWB-26). Also
+// operations that start in the backend, which answer their result (RWB-33).
 const OUTER = 'tabs-0'
 const INNER = 'tabs-1'
 const add: Envelope = { node: INNER, op: 'add', args: {} }
@@ -113,5 +114,61 @@ describe('LayoutStore', () => {
     store.apply(2, rename('Logs'), 2)
     store.removeWindow(2)
     expect(store.get()).toEqual(before)
+  })
+})
+
+describe('applyFromBackend', () => {
+  it('applies an operation, tells every window and answers the result (RWB-28)', () => {
+    const { store, a, b } = setup()
+    const result = store.applyFromBackend(rename('Logs'))
+    expect(store.get().root).toMatchObject({ tabs: [{ title: 'Logs' }] })
+    expect(result).toEqual({ ok: true, state: store.get() })
+    expect(a.mock.calls).toEqual([[store.get(), 0]])
+    expect(b.mock.calls).toEqual([[store.get(), 0]])
+  })
+
+  it('answers the id of an added node (RWB-33)', () => {
+    const { store } = setup()
+    expect(store.applyFromBackend(add)).toMatchObject({ ok: true, created: 'sections-5' })
+    expect(store.get().usedIds).toContain('sections-5')
+  })
+
+  it('answers a refusal, and tells no window (RWB-26)', () => {
+    const { store, a, b } = setup()
+    const before = store.get()
+    expect(store.applyFromBackend(refused)).toEqual({
+      ok: false,
+      reason: 'refused',
+      message: 'There is no node "nope".'
+    })
+    expect(store.get()).toBe(before)
+    expect(a).not.toHaveBeenCalled()
+    expect(b).not.toHaveBeenCalled()
+  })
+
+  it('tells no window of an operation that changes nothing', () => {
+    const { store, a } = setup()
+    const before = store.get()
+    expect(store.applyFromBackend(rename('Project 1'))).toEqual({ ok: true, state: before })
+    expect(a).not.toHaveBeenCalled()
+  })
+
+  it('acknowledges no pending operation of a window (RWB-27)', () => {
+    const { store, a, b } = setup()
+    store.apply(1, rename('x'), 4)
+    store.apply(2, rename('y'), 2)
+    // Window 1 has sent this one, and the backend has not handled it yet.
+    const pending = rename('Own')
+    store.applyFromBackend(add)
+    expect(a).toHaveBeenLastCalledWith(store.get(), 4)
+    expect(b).toHaveBeenLastCalledWith(store.get(), 2)
+
+    const shown = reconcile(a.mock.lastCall![0], [pending])
+    expect(shown.pending).toEqual([pending])
+    expect(shown.state.root).toMatchObject({
+      tabs: [{ title: 'Own', node: { selectedId: 'sections-5' } }]
+    })
+    store.apply(1, pending, 5)
+    expect(a).toHaveBeenLastCalledWith(shown.state, 5)
   })
 })

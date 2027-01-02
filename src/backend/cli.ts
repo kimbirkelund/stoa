@@ -1,3 +1,5 @@
+import { COMMAND_WORDS } from '../cli/commandWords'
+
 // RWS-1: the startup workspace is named via a `--workspace=<name>` argument.
 // Returns the first such name, or null if none is present. Parsing only — the
 // name is validated/opened by the storage layer.
@@ -44,8 +46,6 @@ export function positionFromArgv(argv: readonly string[]): { x: number; y: numbe
   return null
 }
 
-const CLIENT_COMMANDS: readonly string[] = ['workspaces', 'commands', 'run']
-
 // RSH-4: a command of the command-line client, given to the app by mistake. Returns it if it is the
 // first argument that is no flag, no value of a flag and not the path of the app, else null. `argv`
 // starts with the executable. In development that is plain Electron, which the path of the app follows.
@@ -58,7 +58,7 @@ export function clientCommandFromArgv(argv: readonly string[], isPackaged: boole
     if (isPreload || separatePluginDir(argv, index)) index++
     else if (arg.startsWith('-')) continue
     else if (appPathIsNext) appPathIsNext = false
-    else return CLIENT_COMMANDS.includes(arg) ? arg : null
+    else return COMMAND_WORDS.includes(arg) ? arg : null
   }
   return null
 }

@@ -709,3 +709,7 @@ FodyWeavers.xsd
 
 *storybook.log
 storybook-static
+
+### Launchers ###
+# Sources, not build results.
+!/packaging/bin/

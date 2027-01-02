@@ -1,0 +1,3 @@
+# cmd.exe can miss a label in a script with LF line endings, and sh fails on CRLF.
+*.cmd text eol=crlf
+/packaging/bin/stoa text eol=lf

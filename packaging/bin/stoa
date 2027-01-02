@@ -1,0 +1,35 @@
+#!/bin/sh
+# The installed `stoa` command on macOS and Linux (RCL-35 to RCL-37). It is in the `bin` directory of
+# the app's resources.
+
+# Follow symbolic links to this file. Not every `readlink` has `-f`.
+self=$0
+while [ -h "$self" ]; do
+  target=$(readlink "$self")
+  case $target in
+    /*) self=$target ;;
+    *) self=$(dirname -- "$self")/$target ;;
+  esac
+done
+
+bin=$(CDPATH='' cd -P -- "$(dirname -- "$self")" && pwd -P) || exit 1
+resources=${bin%/*}
+root=${resources%/*}
+if [ -d "$root/MacOS" ]; then
+  app=$root/MacOS/Stoa
+else
+  app=$root/stoa
+fi
+
+# These words are those of src/cli/commandWords.ts; a unit test compares them.
+case ${1-} in
+  workspaces | commands | run)
+    # On macOS, running as Node with NODE_OPTIONS set logs an error.
+    unset NODE_OPTIONS
+    export ELECTRON_RUN_AS_NODE=1
+    exec "$app" "$resources/app.asar/out/backend/cli.js" "$@"
+    ;;
+  *)
+    exec "$app" "$@"
+    ;;
+esac

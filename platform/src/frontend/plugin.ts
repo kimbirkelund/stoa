@@ -6,7 +6,7 @@ import type { SectionType } from './sections'
  * sees. It has no Node access; what needs that belongs in the plugin's backend. It is the default
  * export of the module the manifest names as `frontend`.
  *
- * @since 2.0
+ * @since 1.0
  */
 export interface FrontendPlugin {
   /** The same id as in the plugin's manifest. */
@@ -28,7 +28,7 @@ export interface FrontendPlugin {
 /**
  * What the host gives the frontend of a plugin to work with.
  *
- * @since 2.0
+ * @since 1.0
  */
 export interface FrontendHost {
   /** Talks to the plugin's own backend. Of no use to a plugin without one. */
@@ -38,7 +38,7 @@ export interface FrontendHost {
 /**
  * What the frontend of a plugin adds to a window.
  *
- * @since 2.0
+ * @since 1.0
  */
 export interface FrontendContribution {
   /** The kinds of section the user can add; empty when the plugin has none. */

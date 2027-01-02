@@ -20,7 +20,7 @@ import { PLUGIN_API_VERSION } from '@stoa/plugin-api/shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildPlugin, watchPlugin } from './build-plugin.mjs'
 
-const manifest = { id: 'sample', name: 'Sample', version: '1.0.0', apiVersion: '2.0' }
+const manifest = { id: 'sample', name: 'Sample', version: '1.0.0', apiVersion: '1.0' }
 
 const command = fileURLToPath(new URL('./build-plugin.mjs', import.meta.url))
 
@@ -169,7 +169,7 @@ describe('buildPlugin', () => {
 
     await buildPlugin(source, output)
 
-    expect(JSON.parse(readOutput('stoa-plugin.json')).apiVersion).toBe('2.0')
+    expect(JSON.parse(readOutput('stoa-plugin.json')).apiVersion).toBe('1.0')
     expect(existsSync(join(output, 'stale.js'))).toBe(false)
   })
 

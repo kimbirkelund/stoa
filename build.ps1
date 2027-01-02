@@ -445,7 +445,7 @@ try
         try
         {
             # Shown as well as kept: when packing fails, the reason is in this output.
-            RunCommand 'node' @('scripts/pack-plugin-api.mjs', '--version', '2.0.0') |
+            RunCommand 'node' @('scripts/pack-plugin-api.mjs', '--version', '1.0.0') |
                 Tee-Object -Variable packed |
                 Out-Host;
             $tarball = $packed | Select-Object -Last 1;

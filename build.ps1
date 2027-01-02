@@ -43,13 +43,30 @@ param(
     [Parameter(ParameterSetName = 'Storybook')]
     [switch]$Static,
 
+    # Build, then run the command-line client with the arguments that follow. Standard output
+    # holds only what the client prints, and the exit code is the client's.
+    [Parameter(ParameterSetName = 'Cli', Position = 0)]
+    [switch]$DoCli,
+
+    # The client's -w. It is a parameter here because PowerShell would otherwise take -w for
+    # the start of one of its own, such as -WarningAction; an exact alias wins from those.
+    [Parameter(ParameterSetName = 'Cli')]
+    [Alias('w')]
+    [string]$Workspace,
+
+    # With -DoCli: the other arguments of the client
+    [Parameter(ParameterSetName = 'Cli', ValueFromRemainingArguments)]
+    [string[]]$CliArguments = @(),
+
     [Parameter(ParameterSetName = 'Build')]
+    [Parameter(ParameterSetName = 'Cli')]
     [Parameter(ParameterSetName = 'Test')]
     [Parameter(ParameterSetName = 'Run')]
     [Parameter(ParameterSetName = 'Lint')]
     [Parameter(ParameterSetName = 'Storybook')]
     [switch]$SkipInstall,
 
+    [Parameter(ParameterSetName = 'Cli')]
     [Parameter(ParameterSetName = 'Test')]
     [switch]$SkipBuild,
 
@@ -105,6 +122,9 @@ function ResolvePluginDir([string]$Path)
 
 # Before the script leaves the caller's directory, which the paths are relative to.
 $pluginDirs = @($PluginDir | ForEach-Object { ResolvePluginDir $_ });
+# An empty name must reach the client too, which then refuses it.
+$workspaceIsGiven = $PSBoundParameters.ContainsKey('Workspace');
+$callerDirectory = (Get-Location -PSProvider FileSystem).ProviderPath;
 
 Push-Location $PSScriptRoot;
 try
@@ -544,6 +564,68 @@ try
         RunCommand 'npm' (@('run', 'dev') + $options);
     }
 
+    # Runs the action with all its output on standard error. With -Quiet, writes that output
+    # only if the action fails.
+    function RunOnStandardError([scriptblock]$Action)
+    {
+        $onlyOnFailure = $Quiet;
+        # Seen by what the action calls, which would write its own output to the host.
+        $Quiet = [switch]$false;
+        $kept = [System.Collections.Generic.List[string]]::new();
+        try
+        {
+            & $Action *>&1 | ForEach-Object {
+                if ($onlyOnFailure) { $kept.Add("$_") } else { [Console]::Error.WriteLine("$_") }
+            }
+        }
+        catch
+        {
+            $kept | ForEach-Object { [Console]::Error.WriteLine($_) };
+            throw;
+        }
+    }
+
+    # Runs the built client, from the directory of the caller, which the paths in its
+    # arguments are relative to. $LASTEXITCODE is then the exit code of the client.
+    function RunCli()
+    {
+        # Electron's own script starts the binary on the standard streams of this process and
+        # waits for it. PowerShell on Windows would not wait for a GUI executable.
+        $a = @((Join-Path $PSScriptRoot 'node_modules/electron/cli.js'), (Join-Path $PSScriptRoot 'out/backend/cli.js'));
+        if ($workspaceIsGiven)
+        {
+            # In front, as what follows a -- belongs to the app.
+            $a += @('-w', $Workspace);
+        }
+        $a += $CliArguments;
+
+        $environment = @{ ELECTRON_RUN_AS_NODE = '1'; STOA_APP_PATH = $PSScriptRoot };
+        $saved = @{};
+        foreach ($name in $environment.Keys)
+        {
+            $saved[$name] = [Environment]::GetEnvironmentVariable($name);
+        }
+        # An exit code other than 0 is an answer here, not a failure of the script.
+        $PSNativeCommandUseErrorActionPreference = $false;
+        Push-Location -LiteralPath $callerDirectory;
+        try
+        {
+            foreach ($name in $environment.Keys)
+            {
+                SetEnvironment $name $environment[$name];
+            }
+            & 'node' @a;
+        }
+        finally
+        {
+            Pop-Location;
+            foreach ($name in $saved.Keys)
+            {
+                SetEnvironment $name $saved[$name];
+            }
+        }
+    }
+
     function RunStorybook()
     {
         if ($Static)
@@ -628,6 +710,16 @@ try
         {
             RunInstall -OnlyIfNotAlreadyInstalled
             RunDev
+        }
+
+        'Cli'
+        {
+            RunOnStandardError {
+                RunInstall -OnlyIfNotAlreadyInstalled
+                RunBuild
+            }
+            RunCli
+            exit $LASTEXITCODE;
         }
 
         'Lint'

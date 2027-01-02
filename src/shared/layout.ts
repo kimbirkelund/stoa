@@ -42,6 +42,8 @@ export interface CreateContext extends OperationContext {
 // `apply` and the functions below are declared as methods, so that a definition can name the node
 // and the arguments it takes. The host calls them only with nodes of the type and checked arguments.
 export interface OperationDef<N extends LayoutNode = LayoutNode> {
+  /** What the operation does, in a sentence. */
+  description: string
   params: readonly ParamSpec[]
   /** The changed node, `node` itself when nothing changes, or a refusal. Pure. */
   apply(node: N, args: Args, ctx: OperationContext): N | Refusal
@@ -82,11 +84,13 @@ export const ownerContext: ApplyContext = { newId: (type, n) => `${type}-${n}` }
 export const mirrorContext: ApplyContext = {}
 
 export type ApplyResult =
-  | { ok: true; state: LayoutState }
+  /** `created` is the id of the node that the operation added to the node it names (RWB-33). */
+  | { ok: true; state: LayoutState; created?: string }
   | { ok: false; reason: 'refused'; message: string }
   | { ok: false; reason: 'not-predictable' }
 
-const LAYOUT_TYPES: ReadonlyMap<string, LayoutTypeDef> = new Map(
+/** The layout types by their id. */
+export const LAYOUT_TYPES: ReadonlyMap<string, LayoutTypeDef> = new Map(
   [tabsType, sectionsType].map((def): [string, LayoutTypeDef] => [def.type, def])
 )
 
@@ -167,6 +171,12 @@ function operationContext(state: LayoutState, { newId }: ApplyContext) {
   return { ctx, ids: () => ({ nextId, usedIds: [...usedIds] }) }
 }
 
+/** The id of the child that `after` has and `before` has not; undefined if there is none. */
+function addedChildId(before: LayoutNode, after: LayoutNode): string | undefined {
+  const ids = new Set(childrenOf(before).map((child) => child.id))
+  return childrenOf(after).find((child) => !ids.has(child.id))?.id
+}
+
 /**
  * Carries out an operation on the node it names, wherever that is in the tree. The result has
  * `state` itself when nothing changes.
@@ -202,7 +212,12 @@ export function apply(state: LayoutState, envelope: Envelope, context: ApplyCont
     (child, parent) => LAYOUT_TYPES.get(parent.type)!.replaceChild(parent, child),
     changed
   )
-  return { ok: true, state: { root, ...ids() } }
+  const created = addedChildId(node, changed)
+  return {
+    ok: true,
+    state: { root, ...ids() },
+    ...(created !== undefined && { created })
+  }
 }
 
 /**

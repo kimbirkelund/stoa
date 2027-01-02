@@ -77,6 +77,31 @@ describe('focus (RWB-7)', () => {
   })
 })
 
+describe('focusPrevious and focusNext (RWB-32)', () => {
+  const at = (child: string) => run(three, [DECK, 'focus', { child }])
+
+  it('focus the section before and after the focused one', () => {
+    expect(deck(run(at(second), [DECK, 'focusPrevious'])).focusedId).toBe(first)
+    expect(deck(run(at(second), [DECK, 'focusNext'])).focusedId).toBe(third)
+  })
+
+  it('change nothing at the first and the last section', () => {
+    const atFirst = at(first)
+    expect(run(atFirst, [DECK, 'focusPrevious'])).toBe(atFirst)
+    const atLast = at(third)
+    expect(run(atLast, [DECK, 'focusNext'])).toBe(atLast)
+  })
+
+  it.each(['focusPrevious', 'focusNext'])('%s changes nothing in an empty deck', (op) => {
+    const empty = run(
+      initial,
+      [DECK, 'remove', { child: first }],
+      [DECK, 'remove', { child: second }]
+    )
+    expect(run(empty, [DECK, op])).toBe(empty)
+  })
+})
+
 describe('resize and pin (RWB-7)', () => {
   it('change only the section they name', () => {
     const s = run(

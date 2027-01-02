@@ -260,6 +260,34 @@ describe('ids that are given out (RWB-23)', () => {
   })
 })
 
+describe('the id of an added node (RWB-33)', () => {
+  const created = (envelope: Envelope) => {
+    const result = apply(initial, envelope, ownerContext)
+    if (!result.ok) throw new Error(JSON.stringify(result))
+    return result.created
+  }
+
+  it.each([
+    // The new tab holds a tab of its own, `sections-6`, which is not the one added to the node.
+    { envelope: op(OUTER, 'add'), id: 'tabs-5' },
+    { envelope: op(INNER, 'add'), id: 'sections-5' },
+    { envelope: op(DECK, 'add', { type: 'some-type' }), id: 'some-type-5' },
+    { envelope: op(OUTER, 'add', { id: 'logs' }), id: 'logs' },
+    { envelope: op(DECK, 'add', { type: 'some-type', id: 'logs' }), id: 'logs' }
+  ])('is $id for $envelope.op on $envelope.node with $envelope.args', ({ envelope, id }) => {
+    expect(created(envelope)).toBe(id)
+  })
+
+  it.each([
+    op(DECK, 'focus', { child: second }),
+    op(DECK, 'focus', { child: first }),
+    op(DECK, 'move', { child: first, index: 1 }),
+    op(DECK, 'remove', { child: first })
+  ])('is absent for $op with $args', (envelope) => {
+    expect(created(envelope)).toBeUndefined()
+  })
+})
+
 describe('removedSectionIds (RWB-18)', () => {
   // The first deck holds two sections, a second one in the same row `other`, and one in a second tab
   // of the first row `last`.
@@ -316,7 +344,8 @@ describe('apply on a mirror (RWB-27)', () => {
     op(OUTER, 'close', { child: INNER })
   ])('predicts what the owner does for $op on $node with $args', (envelope) => {
     const result = apply(initial, envelope, mirrorContext)
-    expect(result).toEqual({ ok: true, state: run(initial, envelope) })
+    expect(result).toMatchObject({ ok: true, state: run(initial, envelope) })
+    expect(result).toEqual(apply(initial, envelope, ownerContext))
   })
 })
 

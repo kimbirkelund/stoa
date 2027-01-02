@@ -12,9 +12,20 @@ export interface ControlRequest {
   args: Record<string, unknown>
 }
 
+/** The codes that the endpoint answers with (RCE-27). */
 export type ControlErrorCode =
-  | 'unknown-command'
   | 'invalid-request'
+  | 'unknown-command'
+  /** The arguments do not match the parameters, or a node is missing or not expected. */
+  | 'invalid-args'
+  | 'unknown-node'
+  | 'wrong-node-type'
+  /** The layout refused the operation; the message is the reason. */
+  | 'refused'
+  /** The command acts in the window, which does not show the given node. */
+  | 'not-shown'
+  /** The window did not answer in time. */
+  | 'timeout'
   | 'quitting'
   /** The command threw an error that has no code of its own. */
   | 'command-failed'
@@ -22,7 +33,7 @@ export type ControlErrorCode =
 /** A failure with a code: thrown by a command to answer with it, and by the client that gets it. */
 export class ControlError extends Error {
   constructor(
-    readonly code: string,
+    readonly code: ControlErrorCode,
     message: string
   ) {
     super(message)

@@ -1,5 +1,5 @@
 // The layout type `tabs`: a row of titled children of which one is selected (RWB-21). Adding, closing,
-// selecting, moving and renaming tabs (RWB-2, RWB-3, RWB-5, RWB-6).
+// selecting, moving and renaming tabs (RWB-2, RWB-3, RWB-5, RWB-6, RWB-32).
 // Unit-tested in tabs.test.ts. Self-contained: imports only types.
 import type { LayoutNode, LayoutTypeDef, OperationContext, Refusal } from '../layout'
 import type { ParamSpec } from '../params'
@@ -38,6 +38,13 @@ const notATab = (node: TabsNode, child: string): Refusal => ({
   refused: `"${child}" is not a tab of "${node.id}".`
 })
 
+/** Selects the tab `delta` places from the selected one; changes nothing if there is none. */
+function selectRelative(node: TabsNode, delta: -1 | 1): TabsNode {
+  const from = node.tabs.findIndex((t) => t.node.id === node.selectedId)
+  const target = from < 0 ? undefined : node.tabs[from + delta]
+  return target ? { ...node, selectedId: target.node.id } : node
+}
+
 /** The tab that `newTab` describes. Its default title ends as its id does: `Tab 5` for `sections-5`. */
 function createTab(ctx: OperationContext, newTab: NewTab, title?: string, id?: string): TabEntry {
   const node = ctx.create(newTab.type, newTab.props, id)
@@ -65,6 +72,7 @@ export const tabsType: LayoutTypeDef<TabsNode> = {
 
   operations: {
     select: {
+      description: 'Select a tab.',
       params: [childParam],
       apply(node, { child }: { child: string }) {
         if (indexOf(node, child) < 0) return notATab(node, child)
@@ -72,7 +80,20 @@ export const tabsType: LayoutTypeDef<TabsNode> = {
       }
     },
 
+    selectPrevious: {
+      description: 'Select the tab before the selected one.',
+      params: [],
+      apply: (node) => selectRelative(node, -1)
+    },
+
+    selectNext: {
+      description: 'Select the tab after the selected one.',
+      params: [],
+      apply: (node) => selectRelative(node, 1)
+    },
+
     add: {
+      description: 'Append a tab and select it.',
       params: [
         {
           name: 'title',
@@ -94,6 +115,7 @@ export const tabsType: LayoutTypeDef<TabsNode> = {
     },
 
     close: {
+      description: 'Remove a tab and everything in it.',
       params: [childParam],
       apply(node, { child }: { child: string }) {
         const index = indexOf(node, child)
@@ -108,6 +130,7 @@ export const tabsType: LayoutTypeDef<TabsNode> = {
     },
 
     move: {
+      description: 'Move a tab within its row.',
       params: [
         childParam,
         {
@@ -128,6 +151,7 @@ export const tabsType: LayoutTypeDef<TabsNode> = {
     },
 
     rename: {
+      description: "Change a tab's title.",
       params: [
         childParam,
         { name: 'title', type: 'string', required: true, description: 'The new title.' }

@@ -19,6 +19,7 @@ export interface BackendHost {
     handle(name: PluginMessageName, fn: (client: ClientId, ...args: PluginMessageArgs) => unknown): void;
     on(name: PluginMessageName, fn: (client: ClientId, ...args: PluginMessageArgs) => void | Promise<void>): void;
     onClientGone(fn: (client: ClientId) => void | Promise<void>): void;
+    processEnvironment(nodeId: string): Record<string, string>;
 }
 
 // @public

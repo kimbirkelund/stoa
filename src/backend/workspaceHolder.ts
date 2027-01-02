@@ -77,6 +77,11 @@ export class WorkspaceHolder implements QuitTask {
     }
   }
 
+  /** The stored name of the workspace that this process holds now, if any (RWS-5). */
+  get heldName(): string | undefined {
+    return this.claimed?.name
+  }
+
   /** The workspace that the window shows (RWS-11), also while it is still being opened. */
   async current(): Promise<Workspace | null> {
     await this.last

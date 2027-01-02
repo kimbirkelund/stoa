@@ -29,6 +29,10 @@ interface Window {
  * received the one before, and a message or call, until the backend's callback under way has
  * returned.
  *
+ * `BackendHost.processEnvironment` returns a copy of the environment of the test, with `STOA_NODE` set
+ * to the id given and `STOA_WORKSPACE` always set to `loopback`. `PATH` is unchanged, as in an
+ * application that is not packaged.
+ *
  * What the real host would log, such as a message under a name the plugin did not register, goes to
  * `console.error`.
  *
@@ -54,7 +58,8 @@ export class Loopback {
       emit: (client, name, ...args) => this.emit(client, name, args),
       onClientGone: (fn) => {
         this.goneCallbacks.push(fn)
-      }
+      },
+      processEnvironment
     }
     this.contribution = plugin.activate(host)
     if (!isContribution(this.contribution)) {
@@ -197,6 +202,14 @@ export class Loopback {
   private assertPresent(client: ClientId): void {
     if (this.goneClients.has(client)) throw new Error(`The client "${client}" is gone.`)
   }
+}
+
+function processEnvironment(nodeId: string): Record<string, string> {
+  const environment: Record<string, string> = {}
+  for (const [name, value] of Object.entries(process.env)) {
+    if (value !== undefined) environment[name] = value
+  }
+  return { ...environment, STOA_WORKSPACE: 'loopback', STOA_NODE: nodeId }
 }
 
 function deliver(

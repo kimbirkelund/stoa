@@ -377,6 +377,23 @@ describe('dropClient', () => {
   })
 })
 
+describe('processEnvironment', () => {
+  it('has the node id and a made-up workspace, over the environment of the test', () => {
+    const { host } = connect()
+    vi.stubEnv('STOA_WORKSPACE', 'outer')
+    vi.stubEnv('STOA_TEST_INHERITED', 'yes')
+    try {
+      expect(host.processEnvironment('section-1')).toMatchObject({
+        STOA_TEST_INHERITED: 'yes',
+        STOA_WORKSPACE: 'loopback',
+        STOA_NODE: 'section-1'
+      })
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+})
+
 describe('shutdown', () => {
   it('resolves for a plugin that has none', async () => {
     await expect(connect().loopback.shutdown()).resolves.toBeUndefined()

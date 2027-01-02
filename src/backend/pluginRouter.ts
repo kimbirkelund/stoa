@@ -1,5 +1,6 @@
 import type { BackendContribution, BackendHost, BackendPlugin } from '@stoa/plugin-api/backend'
 import type { ClientId, PluginMessageArgs, PluginMessageName } from '@stoa/plugin-api/shared'
+import { buildProcessEnvironment } from './processEnvironment'
 
 /**
  * Sends a plugin's event to the window of a client; throws if an argument cannot be cloned. It is
@@ -11,6 +12,14 @@ export type SendEvent = (
   name: PluginMessageName,
   args: PluginMessageArgs
 ) => void
+
+/** What the environment of a process for a layout node is made from, beside that of the backend. */
+export interface NodeProcesses {
+  /** The stored name of the workspace held now, if any. It can be claimed after activation. */
+  heldWorkspace(): string | undefined
+  /** The directory with the `stoa` launcher; only a packaged app has one. */
+  readonly launcherDirectory: string | undefined
+}
 
 type Callback = (client: ClientId, ...args: PluginMessageArgs) => unknown
 
@@ -30,7 +39,10 @@ export class PluginRouter {
   private shutdownResult: Promise<void> | undefined
   private shutdownSettled = false
 
-  constructor(private readonly sendEvent: SendEvent) {}
+  constructor(
+    private readonly sendEvent: SendEvent,
+    private readonly processes: NodeProcesses
+  ) {}
 
   // Throws when the plugin cannot be activated, such as when its id is in use
   // (RPL-23). It then gets no calls, and the other plugins are not affected.
@@ -50,7 +62,15 @@ export class PluginRouter {
       },
       onClientGone: (fn) => {
         goneCallbacks.push(fn)
-      }
+      },
+      processEnvironment: (nodeId) =>
+        buildProcessEnvironment({
+          base: process.env,
+          workspace: this.processes.heldWorkspace(),
+          nodeId,
+          launcherDirectory: this.processes.launcherDirectory,
+          platform: process.platform
+        })
     }
     const contribution = plugin.activate(host)
     // RPL-28

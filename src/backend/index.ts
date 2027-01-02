@@ -31,6 +31,10 @@ import { PluginRouter } from './pluginRouter'
 import { inOrder, QuitHold, type QuitTask } from './quitHold'
 import { WorkspaceHolder } from './workspaceHolder'
 
+// RPL-61. Started from a terminal of another Stoa, this process inherits the values of that one.
+delete process.env.STOA_WORKSPACE
+delete process.env.STOA_NODE
+
 // RSH-4. Before Electron is ready, `app.exit` ends the process at once: nothing below runs.
 const clientCommand = clientCommandFromArgv(process.argv, app.isPackaged)
 if (clientCommand !== null) {
@@ -133,8 +137,14 @@ function addLayoutWindow(contents: WebContents): void {
 // Plugin IPC (RPL-11..18). Every window is a client of the plugins from its
 // creation until its web contents are destroyed, whether or not it uses them.
 const pluginClients = new Map<ClientId, WebContents>()
-const pluginRouter = new PluginRouter((client, pluginId, name, args) =>
-  pluginClients.get(client)?.send(PLUGIN_CHANNELS.event, pluginId, name, args)
+const pluginRouter = new PluginRouter(
+  (client, pluginId, name, args) =>
+    pluginClients.get(client)?.send(PLUGIN_CHANNELS.event, pluginId, name, args),
+  {
+    heldWorkspace: () => workspaceHolder.heldName,
+    // RPL-60: in development there is no launcher (see electron-builder.yml).
+    launcherDirectory: app.isPackaged ? join(process.resourcesPath, 'bin') : undefined
+  }
 )
 
 // Possible only before Electron is ready, and only once.

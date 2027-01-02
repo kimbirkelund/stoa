@@ -19,8 +19,8 @@ export interface BackendPlugin {
 }
 
 /**
- * What the host gives the backend of a plugin to talk to its frontend, which runs once in
- * each window. It reaches no other plugin.
+ * What the host gives the backend of a plugin: the means to talk to its frontend, which runs once
+ * in each window, and the environment for processes it starts. It reaches no other plugin.
  *
  * @since 1.0
  */
@@ -64,6 +64,20 @@ export interface BackendHost {
    * rejects, the host logs the error and still calls the others.
    */
   onClientGone(fn: (client: ClientId) => void | Promise<void>): void
+  /**
+   * Returns the environment for a process that the plugin starts for a node of the layout, such as
+   * the shell of a section. `nodeId` is the id that the `create` of the section type received; the
+   * host does not check that the node exists.
+   *
+   * It is a new copy of the backend's own environment, in which `STOA_NODE` is `nodeId` and
+   * `STOA_WORKSPACE` is the name of the open workspace, left out when none is open. In a packaged
+   * application, `PATH` starts with the directory of the `stoa` command.
+   *
+   * Call it when the process starts, not in `activate`: the workspace can be opened after that.
+   *
+   * @since 1.0
+   */
+  processEnvironment(nodeId: string): Record<string, string>
 }
 
 /**

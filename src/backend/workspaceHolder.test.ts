@@ -76,7 +76,9 @@ describe('opening', () => {
   it('holds the workspace named at startup, under its stored name (RWS-1, RCE-15)', async () => {
     await createWorkspace('Work')
     const { holder } = startProcess()
+    expect(holder.heldName).toBeUndefined()
     expect(await holder.start('work')).toBe(true)
+    expect(holder.heldName).toBe('Work')
     expect(await holder.current()).toEqual(empty('Work'))
     expect(await send('work', 'ping')).toMatchObject({ workspace: 'Work', pid: process.pid })
   })

@@ -12,7 +12,7 @@
     "watch": "stoa-build-plugin . dist/hello-plugin --watch"
   },
   "devDependencies": {
-    "@stoa/plugin-api": "^2.0.0",
+    "@stoa/plugin-api": "^1.0.0",
     "@types/react": "19.3.4",
     "jsdom": "31.3.0",
     "react": "19.3.1",

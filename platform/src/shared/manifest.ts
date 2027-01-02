@@ -29,7 +29,7 @@ export interface PluginManifest {
   /** The plugin's own version, as a semantic version such as `1.2.3` or `1.2.3-beta.1`. */
   version: string
   /**
-   * The lowest version of the plugin contract the plugin needs, as `major.minor`, such as `2.1`. The
+   * The lowest version of the plugin contract the plugin needs, as `major.minor`, such as `1.2`. The
    * host must provide the same major, and that minor or a higher one; see `PLUGIN_API_VERSION`.
    */
   apiVersion: string
@@ -38,14 +38,14 @@ export interface PluginManifest {
    * file, relative to the plugin's root, with forward slashes and without `..` segments. Leave it
    * out when the plugin has no backend.
    *
-   * @since 2.0
+   * @since 1.0
    */
   backend?: string
   /**
    * The entry module of the frontend, whose default export is a `FrontendPlugin`. The same kind
    * of path as `backend`. Leave it out when the plugin has no frontend.
    *
-   * @since 2.0
+   * @since 1.0
    */
   frontend?: string
   /**
@@ -80,7 +80,7 @@ export function parseManifest(data: unknown): PluginManifest {
   // First, because another version of the contract may define the other fields differently.
   const apiVersion = fields.apiVersion
   if (typeof apiVersion !== 'string' || !API_VERSION_PATTERN.test(apiVersion)) {
-    throw invalid('apiVersion', 'must be a string of the form "major.minor", such as "2.0"')
+    throw invalid('apiVersion', 'must be a string of the form "major.minor", such as "1.0"')
   }
   if (!providesApiVersion(PLUGIN_API_VERSION, apiVersion)) {
     throw invalid(

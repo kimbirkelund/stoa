@@ -5,7 +5,7 @@ import type { ClientId, PluginMessageArgs, PluginMessageName } from '../shared'
  * There is one for all windows. It is the default export of the module the manifest names as
  * `backend`.
  *
- * @since 2.0
+ * @since 1.0
  */
 export interface BackendPlugin {
   /** The same id as in the plugin's manifest. */
@@ -22,7 +22,7 @@ export interface BackendPlugin {
  * What the host gives the backend of a plugin to talk to its frontend, which runs once in
  * each window. It reaches no other plugin.
  *
- * @since 2.0
+ * @since 1.0
  */
 export interface BackendHost {
   /**
@@ -69,7 +69,7 @@ export interface BackendHost {
 /**
  * What the backend of a plugin gives back to the host.
  *
- * @since 2.0
+ * @since 1.0
  */
 export interface BackendContribution {
   /**

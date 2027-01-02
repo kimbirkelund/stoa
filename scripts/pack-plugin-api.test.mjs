@@ -200,7 +200,7 @@ describe('the packed platform', () => {
         id: 'sample',
         name: 'Sample',
         version: '1.0.0',
-        apiVersion: '2.0',
+        apiVersion: '1.0',
         backend: 'backend.js'
       },
       'plugin/backend.js': `

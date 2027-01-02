@@ -225,8 +225,8 @@ function checkReplaceable(root, out) {
 
 /**
  * Whether `directory` holds what this script writes, whatever `apiVersion` its manifest states. A
- * build for plugin API 1.x does not count, because its manifest fields and files have other names; it
- * must be deleted by hand. A plugin's source has a manifest as well.
+ * build whose manifest fields and files have other names does not count; it must be deleted by hand.
+ * A plugin's source has a manifest as well.
  */
 function isEarlierBuild(directory) {
   try {

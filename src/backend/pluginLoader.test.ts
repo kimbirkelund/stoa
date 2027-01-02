@@ -14,7 +14,7 @@ const manifest = (id: string, fields: object = {}): Record<string, unknown> => (
   id,
   name: id,
   version: '1.0.0',
-  apiVersion: '2.0',
+  apiVersion: '1.0',
   frontend: 'frontend.js',
   ...fields
 })

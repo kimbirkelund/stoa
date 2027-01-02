@@ -63,8 +63,14 @@ async function expectHeldBy(
   app: ElectronApplication
 ): Promise<void> {
   expect(await askEndpoint(world.userDataDir, workspace, 'ping')).toEqual({
-    result: { workspace, pid: pidOf(world, app), protocol: 1 }
+    result: { workspace, pid: pidOf(world, app), protocol: 1, ready: expect.any(Boolean) }
   })
+}
+
+async function expectReady(world: ShellWorld, workspace: string, ready: boolean): Promise<void> {
+  await expect
+    .poll(() => askEndpoint(world.userDataDir, workspace, 'ping'))
+    .toMatchObject({ result: { ready } })
 }
 
 const launcherEntry = (world: ShellWorld, workspace: string) =>
@@ -126,17 +132,41 @@ When(
   }
 )
 
+// For a page without a workbench. A reload would show the same only until the workbench listens again.
+When('the window leaves its page', async ({ shell }) => {
+  await shell.window!.goto('about:blank')
+})
+
 // In the page, as moving the focus takes a window manager.
 When('the launcher window receives a focus event', async ({ shell }) => {
   await shell.window!.evaluate(() => window.dispatchEvent(new Event('focus')))
 })
 
 Then(
-  'the endpoint answers with the workspace {string}, the id of the process and protocol {int}',
+  'the endpoint answers with the workspace {string}, the id of the process, protocol {int} and whether the window is ready',
   ({ shell }, workspace: string, protocol: number) => {
     expect(shell.answer).toEqual({
-      result: { workspace, pid: pidOf(shell, shell.app!), protocol }
+      result: {
+        workspace,
+        pid: pidOf(shell, shell.app!),
+        protocol,
+        ready: expect.any(Boolean)
+      }
     })
+  }
+)
+
+Then(
+  'the endpoint of the workspace {string} comes to answer that the window is ready',
+  async ({ shell }, name: string) => {
+    await expectReady(shell, name, true)
+  }
+)
+
+Then(
+  'the endpoint of the workspace {string} comes to answer that the window is not ready',
+  async ({ shell }, name: string) => {
+    await expectReady(shell, name, false)
   }
 )
 

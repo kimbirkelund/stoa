@@ -8,10 +8,17 @@ Feature: Control endpoint
     And the Stoa application is launched with workspace "work"
     And the workspace "work" is opened
 
-  # RCE-1, RCE-3, RCE-10, RCE-11, RCE-15
+  # RCE-1, RCE-3, RCE-10, RCE-11, RCE-15, RCE-30
   Scenario: The endpoint tells which workspace the process holds
     When "ping" is sent to the endpoint of the workspace "work"
-    Then the endpoint answers with the workspace "work", the id of the process and protocol 1
+    Then the endpoint answers with the workspace "work", the id of the process, protocol 1 and whether the window is ready
+    And the endpoint of the workspace "work" comes to answer that the window is ready
+
+  # RCE-30
+  Scenario: The window is no longer ready once its page is gone
+    Given the endpoint of the workspace "work" comes to answer that the window is ready
+    When the window leaves its page
+    Then the endpoint of the workspace "work" comes to answer that the window is not ready
 
   # RCE-12, RCE-14
   Scenario: An unknown command is refused

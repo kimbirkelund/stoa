@@ -15,6 +15,7 @@ function setup({ shown = true } = {}) {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
+    listening: () => {},
     answer: (response) => void answers.push(response)
   }
   const stop = serveFrontendCommands(source, {

@@ -112,9 +112,10 @@ is registered later is found too.
 
 The endpoint answers `ping` as soon as the process holds the workspace, which is
 before its window shows anything. `ready` tells when the workbench in the window
-listens, and so when a
-[window-only command](../commands/description.md#of-the-window-only) gets an
-answer (RCE-30). It is `false` again while the page reloads.
+listens and has its layout, and so when a
+[window-only command](../commands/description.md#of-the-window-only) is carried
+out and not answered with `timeout` or `not-shown` (RCE-30). It is `false` again
+while the page reloads.
 
 Two commands act on the process itself and are mostly requested by their own id:
 

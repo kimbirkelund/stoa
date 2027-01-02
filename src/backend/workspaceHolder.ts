@@ -21,6 +21,8 @@ export interface WorkspaceHost {
   readonly windowsReady: Promise<void>
   /** Brings the window to the front. */
   showWindow(): void
+  /** Whether the workbench in the window listens for commands (RCE-30). */
+  isReady(): boolean
   /** Whether the app is on its way out. */
   isQuitting(): boolean
   quit(): void
@@ -129,7 +131,11 @@ export class WorkspaceHolder implements QuitTask {
 
   private async hold(name: string, load: () => Promise<Workspace>): Promise<Workspace | null> {
     const address = await this.host.endpointOf(name)
-    const claimed = await claim(address, { workspace: name, commands: this.registry })
+    const claimed = await claim(address, {
+      workspace: name,
+      commands: this.registry,
+      isReady: () => this.host.isReady()
+    })
     if (claimed.status === 'unresponsive') {
       throw new Error(`The process that has the workspace "${name}" open does not answer.`)
     }

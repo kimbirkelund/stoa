@@ -51,6 +51,7 @@ const api: StoaApi = {
         ipcRenderer.removeListener(COMMAND_CHANNELS.run, onRun)
       }
     },
+    listening: () => ipcRenderer.send(COMMAND_CHANNELS.listening),
     answer: (response) => ipcRenderer.send(COMMAND_CHANNELS.result, response)
   },
   plugins: {

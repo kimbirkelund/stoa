@@ -51,6 +51,8 @@ export interface CommandsApi {
    * ends it.
    */
   subscribe(listener: (request: WindowCommandRequest) => void): () => void
+  /** Tells the backend that this page now carries out commands, until it is loaded again (RCE-30). */
+  listening(): void
   /** Answers the request with the same id. */
   answer(response: ControlResponse): void
 }
@@ -100,5 +102,6 @@ export const LAYOUT_CHANNELS = {
 
 export const COMMAND_CHANNELS = {
   run: 'commands:run',
+  listening: 'commands:listening',
   result: 'commands:result'
 } as const

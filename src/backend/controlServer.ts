@@ -10,7 +10,8 @@ import {
   MessageDecoder,
   parseRequest,
   successResponse,
-  type ControlResponse
+  type ControlResponse,
+  type PingResult
 } from '../shared/controlProtocol'
 import { validateArgs, type Args, type ParamSpec } from '../shared/params'
 import { CommandRegistry } from './commands/registry'
@@ -36,6 +37,8 @@ export interface ClaimOptions {
   workspace: string
   /** The commands that can be listed and run; none if left out. */
   commands?: CommandSource
+  /** Whether the window is ready for commands, at the time of each `ping` (RCE-30); never if left out. */
+  isReady?: () => boolean
 }
 
 export type Claim =
@@ -102,6 +105,7 @@ export class ControlServer {
   private readonly sockets = new Set<Socket>()
   private readonly workspace: string
   private readonly commands: CommandSource
+  private readonly isReady: () => boolean
   /** Identifies the socket file of this server; undefined for a pipe. */
   private file: string | undefined
   /** Held as long as the workspace is; undefined for a pipe. */
@@ -110,10 +114,15 @@ export class ControlServer {
 
   private constructor(
     private readonly address: string,
-    { workspace, commands = new CommandRegistry(() => undefined) }: ClaimOptions
+    {
+      workspace,
+      commands = new CommandRegistry(() => undefined),
+      isReady = () => false
+    }: ClaimOptions
   ) {
     this.workspace = workspace
     this.commands = commands
+    this.isReady = isReady
     this.server = createServer((socket) => this.serve(socket))
   }
 
@@ -238,7 +247,12 @@ export class ControlServer {
   private handle(name: string, args: Record<string, unknown>): unknown {
     switch (name) {
       case 'ping':
-        return { workspace: this.workspace, pid: process.pid, protocol: CONTROL_PROTOCOL_VERSION }
+        return {
+          workspace: this.workspace,
+          pid: process.pid,
+          protocol: CONTROL_PROTOCOL_VERSION,
+          ready: this.isReady()
+        } satisfies PingResult
       case 'commands.list': {
         const { node } = checkArgs([nodeParam], args) as { node?: string }
         return this.commands.list(node)

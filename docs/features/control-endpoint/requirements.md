@@ -109,9 +109,10 @@ Behavioral requirements for the control endpoint (feature code `CE`). See
   workspace held, as it is stored, the id of the process, the protocol version,
   which is `1`, and whether the window is ready for commands (RCE-30).
 - **RCE-30 (state) — Ready for commands.** While the workbench in the window of
-  the process listens for commands, `ready` in the answer to `ping` shall be
-  `true`. Before that, and while the page reloads until the workbench listens
-  again, it shall be `false`.
+  the process listens for commands and has its layout, `ready` in the answer to
+  `ping` shall be `true`, so that a window-only command is carried out and not
+  answered with `timeout` or `not-shown`. Before that, and while the page
+  reloads until both hold again, it shall be `false`.
 - **RCE-16 (event) — `window.focus`.** When the endpoint receives
   `window.focus`, the system shall bring the window of the process to the front,
   showing it if it is hidden or minimized, and then answer that the request

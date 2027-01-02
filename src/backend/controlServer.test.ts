@@ -71,9 +71,29 @@ async function silentServer(address: string): Promise<Server> {
   return server
 }
 
-const pong = (pid = process.pid): unknown => ({ workspace: 'Work', pid, protocol: 1 })
+const pong = (pid = process.pid): unknown => ({
+  workspace: 'Work',
+  pid,
+  protocol: 1,
+  ready: false
+})
 
 describe('requests', () => {
+  it('tells in each answer to ping whether the window is ready at that time (RCE-30)', async () => {
+    const address = addressOf('work')
+    let ready = false
+    const result = await claim(address, { workspace: 'Work', isReady: () => ready })
+    if (result.status !== 'owned') throw new Error(`Not owned but ${result.status}.`)
+    cleanups.push(() => result.server.close())
+    const asking = await client(address)
+    expect(await asking.request('ping')).toMatchObject({ ready: false })
+    ready = true
+    expect(await asking.request('ping')).toMatchObject({ ready: true })
+    // The page reloads.
+    ready = false
+    expect(await asking.request('ping')).toMatchObject({ ready: false })
+  })
+
   it('answers ping (RCE-15)', async () => {
     const address = addressOf('work')
     await own(address)

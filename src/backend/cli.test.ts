@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   backgroundFromArgv,
+  clientCommandFromArgv,
   pluginDirsFromArgv,
   positionFromArgv,
   workspaceNameFromArgv
@@ -122,5 +123,64 @@ describe('positionFromArgv', () => {
     '--position=200x150'
   ])('ignores the malformed %j', (argument) => {
     expect(positionFromArgv(['electron', 'entry.js', argument])).toBeNull()
+  })
+})
+
+// RSH-4
+describe('clientCommandFromArgv', () => {
+  // The arguments of the app itself mean the same in both; what comes before them differs.
+  describe.each([
+    { kind: 'development', isPackaged: false, start: ['electron', '--no-sandbox', 'out/index.js'] },
+    { kind: 'packaged', isPackaged: true, start: ['/opt/Stoa/stoa'] }
+  ])('$kind', ({ isPackaged, start }) => {
+    const find = (...args: string[]): string | null =>
+      clientCommandFromArgv([...start, ...args], isPackaged)
+
+    it.each(['workspaces', 'commands', 'run'])('finds %s', (command) => {
+      expect(find(command)).toBe(command)
+      expect(find(command, 'list', '--json')).toBe(command)
+    })
+
+    it('finds it after flags and their values', () => {
+      expect(
+        find('--background', '--plugin-dir', '/b', '--plugin-dir=/c', '-x', 'workspaces', 'list')
+      ).toBe('workspaces')
+      expect(find('--plugin-dir', 'run', 'commands')).toBe('commands')
+    })
+
+    it('finds it after a --plugin-dir without a path', () => {
+      expect(find('--plugin-dir', '--background', 'run')).toBe('run')
+      expect(find('--plugin-dir=', 'run')).toBe('run')
+    })
+
+    it('does not take the value of a flag for one', () => {
+      expect(find('--plugin-dir', 'run')).toBeNull()
+      expect(find('--plugin-dir=run', '--workspace=workspaces')).toBeNull()
+    })
+
+    it('looks only at the first argument that is no flag', () => {
+      expect(find('notes.txt', 'run')).toBeNull()
+    })
+
+    it('matches the whole argument, in its exact casing', () => {
+      expect(find('Run')).toBeNull()
+      expect(find('runs')).toBeNull()
+      expect(find('--run')).toBeNull()
+    })
+
+    it('finds none without arguments', () => {
+      expect(find()).toBeNull()
+      expect(find('--workspace=work', '--background')).toBeNull()
+    })
+  })
+
+  it('does not take the app path in development for a command', () => {
+    expect(clientCommandFromArgv(['electron', 'run'], false)).toBeNull()
+    expect(clientCommandFromArgv(['electron', 'run', 'run'], false)).toBe('run')
+  })
+
+  it('does not take a module that Electron preloads for the app path', () => {
+    const preloads = ['-r', 'a.cjs', '--require', 'b.cjs']
+    expect(clientCommandFromArgv(['electron', ...preloads, '.', 'run'], false)).toBe('run')
   })
 })

@@ -132,8 +132,8 @@ otherwise it starts the app with the arguments given. The launcher is in the
 - **Linux (deb):** nothing to do; it is installed as `/usr/bin/stoa`.
 - **Linux (AppImage):** there is no command line outside the app. Use the deb.
 
-Inside a terminal section of a packaged app, `stoa` is on `PATH` with no setup,
-also in an AppImage for as long as that app runs.
+Inside a terminal section, `stoa` is on `PATH` with no setup, also in an
+AppImage for as long as that app runs, and in an app run with `-DoRun`.
 
 From a checkout, run the client with `-DoCli`, followed by its arguments:
 

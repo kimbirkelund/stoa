@@ -106,8 +106,8 @@ section it belongs to, and can run `stoa`. Start it with the environment that
    built before has no `STOA_WORKSPACE`.
 
 The result is a copy of the backend's environment, which you can add to. It has
-`STOA_NODE` set to the id and `STOA_WORKSPACE` set to the workspace's name. In a
-packaged app `PATH` starts with the directory that holds `stoa` (RPL-60).
+`STOA_NODE` set to the id and `STOA_WORKSPACE` set to the workspace's name.
+`PATH` starts with the directory that holds `stoa` (RPL-60).
 
 The host does not check that the node exists, so pass only an id that `create`
 gave you. A node keeps its id for as long as the app runs, also when it moves

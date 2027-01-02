@@ -142,8 +142,11 @@ const pluginRouter = new PluginRouter(
     pluginClients.get(client)?.send(PLUGIN_CHANNELS.event, pluginId, name, args),
   {
     heldWorkspace: () => workspaceHolder.heldName,
-    // RPL-60: in development there is no launcher (see electron-builder.yml).
-    launcherDirectory: app.isPackaged ? join(process.resourcesPath, 'bin') : undefined
+    // RPL-60. Packaged, the launcher is beside the asar (see electron-builder.yml). The same one runs
+    // the build of a checkout.
+    launcherDirectory: app.isPackaged
+      ? join(process.resourcesPath, 'bin')
+      : join(__dirname, '../../packaging/bin')
   }
 )
 

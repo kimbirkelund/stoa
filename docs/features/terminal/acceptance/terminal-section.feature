@@ -40,3 +40,8 @@ Feature: Terminal section
   Scenario: A terminal section's shell knows its workspace and node
     When the user types a command that prints STOA_WORKSPACE and STOA_NODE
     Then the terminal shows the workspace "work" and the id of its section
+
+  # RPL-60, RCL-39 — the stoa command of a checkout is on PATH.
+  Scenario: A terminal section's shell can run stoa
+    When the user types a command that looks for "work" in the output of stoa
+    Then the terminal shows the line "listed=True"

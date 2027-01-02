@@ -38,6 +38,10 @@ Behavioral requirements for the command-line client (feature code `CL`). See
 - **RCL-38 (optional) — deb.** Where Stoa is installed from the deb,
   `/usr/bin/stoa` shall resolve, through symbolic links, to the launcher, and
   removing the package shall remove it.
+- **RCL-39 (optional) — Launcher in a checkout.** Where the launcher is run from
+  `packaging/bin` of a checkout, it shall run the client and the app of the
+  checkout's build in `out/` with the checkout's Electron, and with
+  `ELECTRON_RENDERER_URL` unset.
 
 ## Grammar
 

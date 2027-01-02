@@ -236,10 +236,11 @@ The two variables are `STOA_WORKSPACE` and `STOA_NODE`.
   shall not check that a node with that id exists.
 - **RPL-59 (unwanted) — No workspace held.** If the process holds no workspace,
   then the host shall leave `STOA_WORKSPACE` out of that environment.
-- **RPL-60 (optional) — The `stoa` command on `PATH`.** Where the app is
-  packaged, the host shall put the directory of the app's launchers,
-  `<resources>/bin`, first on `PATH` in that environment. On Windows the host
-  shall find the existing `PATH` variable ignoring casing.
+- **RPL-60 (ubiquitous) — The `stoa` command on `PATH`.** The host shall put the
+  directory of the app's launcher first on `PATH` in that environment:
+  `<resources>/bin` when the app is packaged (RCL-35), and the checkout's
+  `packaging/bin` in development (RCL-39). On Windows the host shall find the
+  existing `PATH` variable ignoring casing.
 - **RPL-61 (event) — Inherited values are cleared.** When the app starts, the
   backend shall delete `STOA_WORKSPACE` and `STOA_NODE` from its own
   environment, before it activates any plugin's backend.

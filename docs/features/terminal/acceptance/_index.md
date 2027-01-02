@@ -55,6 +55,7 @@ key from its content, and the terminal writes nothing for a key taken that way.
 | RTM-24      | Component   | The bar shows the exit code; a real exit in system                       |
 | RTM-25      | Component   | The message of a rejected start is shown                                 |
 | RTM-26      | Component   | Colours match the theme tokens, read again when shown                    |
+| RTM-27      | System      | The variables in a real shell; passing the node id on in unit            |
 
 ## Scenarios
 
@@ -71,3 +72,4 @@ The `.feature` files are the executable acceptance tests (see
 | A command typed into a terminal section shows its output   | RTM-16, RTM-17, RTM-18 | ✅ Executable |
 | A full-screen program draws and restores the screen        | RTM-17, RTM-18         | ✅ Executable |
 | Leaving the shell shows its exit code                      | RTM-17, RTM-24         | ✅ Executable |
+| A terminal section's shell knows its workspace and node    | RTM-27                 | 🚧 `@wip`     |

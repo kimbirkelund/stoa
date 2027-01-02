@@ -281,6 +281,13 @@ The app serves it:
 - `src/backend/pluginRouter.ts` activates the backends, gives each its
   `BackendHost`, and routes calls by plugin id and name. It is a pure module:
   the IPC primitives are injected, and it imports no Electron.
+- `src/backend/processEnvironment.ts` builds the environment of a
+  [process for a node](features/plugins/description.md#processes-for-a-node),
+  from the backend's environment, the held workspace, the node id, the launcher
+  directory of a packaged app and the platform. It is pure. The router's
+  `BackendHost` asks the workspace holder for the name at each call, and
+  `src/backend/index.ts` gives the launcher directory and deletes an inherited
+  `STOA_WORKSPACE` and `STOA_NODE` at start.
 - `src/backend/quitHold.ts` holds the quit until the plugins have shut down. It
   is pure in the same way; `src/backend/index.ts` connects both to Electron.
 - `src/preload/index.ts` exposes one generic bridge, `window.stoa.plugins`. It
@@ -370,7 +377,9 @@ declares its own dependencies, among them `@xterm/xterm` and `node-pty`.
   the frontend.
 - `src/backend/index.ts` default-exports the `BackendPlugin`. It runs the
   sessions on pseudo-terminals, and remembers for each the client id of the
-  window that created it, which gets its output and exit.
+  window that created it, which gets its output and exit. A terminal section's
+  session carries the section's node id, and its process gets the environment of
+  `host.processEnvironment`.
 - `src/frontend/index.ts` default-exports the `FrontendPlugin`. It builds the
   plugin's own terminal API from the `PluginChannel` and contributes the
   terminal section type, whose content it makes with the React helper. Its

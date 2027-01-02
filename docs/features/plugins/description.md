@@ -52,7 +52,8 @@ returns the contribution itself, not a promise of it.
   section types.
 - The **backend** (`BackendPlugin`) runs in the app's backend process and is not
   sandboxed: it has full Node access. Its host object registers handlers, emits
-  events and reports windows that go away. It can contribute a `shutdown`
+  events, reports windows that go away and builds the environment of a
+  [process for a node](#processes-for-a-node). It can contribute a `shutdown`
   function.
 
 A plugin that needs nothing from the app's backend process has only a frontend.
@@ -180,6 +181,33 @@ from one window, and events to one window, arrive in the order they were sent.
 
 The backend knows each window by a **client id**, an opaque value. Every handler
 receives the id of the calling window, and an event is emitted to one client id.
+
+## Processes for a node
+
+A backend may start a process for a node of the
+[layout](../workbench/description.md#the-layout), such as the shell of a
+terminal section. The host's `processEnvironment(nodeId)` returns the
+environment for such a process, so that the process can learn where it belongs
+and can run `stoa`. Using it is how a plugin opts in: the host changes nothing
+about processes that a backend starts with another environment.
+
+The environment is a copy of the backend's own, with:
+
+| Variable         | Value                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------- |
+| `STOA_WORKSPACE` | The stored name of the held workspace. Left out when the process holds none.                            |
+| `STOA_NODE`      | The node id that the plugin passed, which is the id that `create` received. The host does not check it. |
+| `PATH`           | In a packaged app, `<resources>/bin` comes first, so the process finds `stoa`.                          |
+
+In development there is no launcher, so `PATH` is unchanged. On Windows the
+existing variable is found ignoring casing.
+
+The two `STOA_*` variables hold for as long as the process runs: within one run
+a node keeps its id (RWB-23), and a process holds one workspace.
+
+The backend deletes both from its own environment when it starts. A Stoa started
+from a terminal of another Stoa therefore does not pass the outer one's values
+on, also through a plugin that does not use the helper.
 
 ## Windows and quitting
 

@@ -36,6 +36,26 @@ const pluginFromApp = {
   message:
     'Plugin boundary: the app imports no plugin package; it loads plugins at runtime. See docs/architecture.md.'
 }
+const electronFromClient = {
+  regex: '^electron(?:/|$)',
+  message:
+    'Client boundary: the command-line client runs as plain Node, where electron does not exist. See docs/architecture.md.'
+}
+const windowFromClient = {
+  regex: String.raw`^(?:\./)?\.\./(?:.*/)?(?:frontend|preload)(?:/|$)`,
+  message:
+    'Client boundary: the command-line client imports only from src/backend and src/shared. See docs/architecture.md.'
+}
+const backendEntryFromClient = {
+  regex: String.raw`^(?:\./)?\.\./(?:.*/)?backend(?:/|/index(?:\.[a-z]+)?)?$`,
+  message:
+    'Client boundary: the entry of the backend imports electron, which does not exist in the command-line client. See docs/architecture.md.'
+}
+const electronFromBackend = {
+  regex: '^electron(?:/|$)',
+  message:
+    'Backend boundary: only src/backend/index.ts imports electron; the other modules also run as plain Node, in the command-line client and the tests. Pass in what they need.'
+}
 
 const restrictImports = (...patterns) => ({
   'no-restricted-imports': ['error', { patterns }]
@@ -92,10 +112,11 @@ export default tseslint.config(
     }
   },
 
-  // Backend and preload run in Node.
+  // Backend, command-line client and preload run in Node.
   {
     files: [
       'src/backend/**/*.ts',
+      'src/cli/**/*.ts',
       'src/preload/**/*.ts',
       '{platform,plugins/*}/src/backend/**/*.ts'
     ],
@@ -121,7 +142,27 @@ export default tseslint.config(
   },
   {
     files: ['src/**/*.{js,mjs,cjs,ts,tsx}'],
+    ignores: ['src/cli/**', 'src/backend/**'],
     rules: restrictImports(packageByPath, pluginFromApp)
+  },
+  {
+    files: ['src/backend/index.ts'],
+    rules: restrictImports(packageByPath, pluginFromApp)
+  },
+  {
+    files: ['src/backend/**/*.{js,mjs,cjs,ts,tsx}'],
+    ignores: ['src/backend/index.ts'],
+    rules: restrictImports(packageByPath, pluginFromApp, electronFromBackend)
+  },
+  {
+    files: ['src/cli/**/*.{js,mjs,cjs,ts,tsx}'],
+    rules: restrictImports(
+      packageByPath,
+      pluginFromApp,
+      electronFromClient,
+      windowFromClient,
+      backendEntryFromClient
+    )
   },
 
   // Keep ESLint formatting rules out of the way; Prettier owns formatting.

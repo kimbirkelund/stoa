@@ -100,16 +100,47 @@ and the `id` `null`, and the connection stays open. A command that fails without
 an error code of its own is answered with the code `command-failed`, and the
 process keeps running.
 
+The endpoint itself serves three requests. Any other name is looked up among the
+[commands](../commands/_index.md) at the time of the request, so a command that
+is registered later is found too.
+
+| Request         | Effect                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| `ping`          | None. Returns the workspace held, the process id and the protocol version.                  |
+| `commands.list` | None. Returns the definitions of the commands, all or those for a given node.               |
+| `commands.run`  | Runs a command by its id, on a node if the command takes one. Returns the command's result. |
+
+Two commands act on the process itself and are mostly requested by their own id:
+
 | Command           | Effect                                                                                  |
 | ----------------- | --------------------------------------------------------------------------------------- |
-| `ping`            | None. Returns the workspace held, the process id and the protocol version.              |
 | `window.focus`    | Brings the window of the process to the front. Never opens one. Refused while quitting. |
 | `workspace.close` | Closes the workspace, which quits the process (RWS-8), after the answer.                |
+
+The error codes are:
+
+| Code              | Meaning                                                                         |
+| ----------------- | ------------------------------------------------------------------------------- |
+| `invalid-request` | The line is not a valid request                                                 |
+| `unknown-command` | There is no request or command of that name                                     |
+| `invalid-args`    | The arguments do not match the parameters, or a node is missing or not expected |
+| `unknown-node`    | There is no node with the given id                                              |
+| `wrong-node-type` | The command does not apply to nodes of that type                                |
+| `refused`         | The layout refused the operation; the message is the reason                     |
+| `not-shown`       | The command acts in the window, which does not show the given node              |
+| `timeout`         | The window did not answer in time                                               |
+| `quitting`        | The process is quitting                                                         |
+| `command-failed`  | The command failed without an error code of its own                             |
+
+See [Commands](../commands/description.md#running) for when a command gives
+which.
 
 ## What it is _not_ responsible for
 
 - What a process does when the workspace it is opening is held, and what closing
   means — see [Workspaces](../workspaces/_index.md).
+- Which commands there are and what they do — see
+  [Commands](../commands/_index.md).
 - Showing which workspaces are open elsewhere — see the
   [Workspace launcher](../workspace-launcher/_index.md).
 - A command line. The endpoint is for other processes; the user interface

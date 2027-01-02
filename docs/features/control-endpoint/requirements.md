@@ -78,18 +78,32 @@ Behavioral requirements for the control endpoint (feature code `CE`). See
   of the request.
 - **RCE-13 (ubiquitous) — Several requests.** The endpoint shall accept several
   requests on one connection.
-- **RCE-14 (unwanted) — Unknown command.** If a request names a command that the
-  endpoint does not have, then the endpoint shall answer with the error code
-  `unknown-command`.
+- **RCE-14 (unwanted) — Unknown command.** If a request names neither a request
+  that the endpoint serves itself (RCE-26) nor a registered command (RCM-2),
+  then the endpoint shall answer with the error code `unknown-command`.
 - **RCE-24 (unwanted) — Failed command.** If a command fails without an error
   code of its own, then the endpoint shall answer with the error code
   `command-failed`, and the process shall keep running.
 - **RCE-19 (unwanted) — Invalid request.** If the endpoint receives a line that
   is not a valid request, then it shall answer with the error code
   `invalid-request` and the `id` `null`, and keep the connection open.
+- **RCE-27 (ubiquitous) — Error codes.** The endpoint shall use only these error
+  codes: `invalid-request`, `unknown-command`, `invalid-args`, `unknown-node`,
+  `wrong-node-type`, `refused`, `not-shown`, `timeout`, `quitting` and
+  `command-failed`.
 
-## Commands
+## Requests and commands
 
+- **RCE-26 (ubiquitous) — Requests of the protocol.** The endpoint shall serve
+  `ping`, `commands.list` and `commands.run` itself, and shall look up any other
+  name among the registered [commands](../commands/requirements.md) at the time
+  of the request.
+- **RCE-28 (event) — `commands.list`.** When the endpoint receives
+  `commands.list` with the arguments `{ "node"? }`, it shall return the
+  definitions of the commands (RCM-5, RCM-6).
+- **RCE-29 (event) — `commands.run`.** When the endpoint receives `commands.run`
+  with the arguments `{ "command", "node"?, "args" }`, the system shall run that
+  command and return its result (RCM-7).
 - **RCE-15 (event) — `ping`.** When the endpoint receives `ping`, it shall
   return `{ "workspace", "pid", "protocol" }`: the name of the workspace held,
   as it is stored, the id of the process and the protocol version, which is `1`.
@@ -112,5 +126,4 @@ Behavioral requirements for the control endpoint (feature code `CE`). See
 
 ## Open seeds (not yet specified)
 
-- **More commands** — a command registry behind the endpoint, and a command line
-  that uses it.
+- **A command line** that uses the endpoint.

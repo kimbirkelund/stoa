@@ -27,6 +27,8 @@ and lets it go (see [testing](../../../testing.md)).
 | RCE-25         | Unit         | A process that hangs with a full queue; a socket file that is deleted |
 | RCE-23         | Unit         | A symbolic link, and a directory that does not exist yet              |
 | RCE-20         | Unit         | `window.focus` before the window can be opened                        |
+| RCE-26, RCE-27 | Unit         | Looking up a name; the codes of the protocol                          |
+| RCE-28, RCE-29 | System       | The scenarios of [Commands](../../commands/acceptance/_index.md)      |
 
 ## System tier
 

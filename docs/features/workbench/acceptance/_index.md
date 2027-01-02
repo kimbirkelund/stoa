@@ -37,6 +37,8 @@ tier, and being shown in an open workspace by the **system** tier (see
 | RWB-29      | System      | `layout-reload.feature`                                                                                                                                                                                                                                             |
 | RWB-30      | Component   | `Workbench.stories.tsx`; the rule in `src/frontend/src/layout/shownLayout.test.ts`                                                                                                                                                                                  |
 | RWB-31      | Component   | `Workbench.stories.tsx`; the rule in `src/frontend/src/layout/shownLayout.test.ts`                                                                                                                                                                                  |
+| RWB-32      | Unit        | `src/shared/layoutTypes/tabs.test.ts`, `src/shared/layoutTypes/sections.test.ts`                                                                                                                                                                                    |
+| RWB-33      | Unit        | `src/shared/layout.test.ts`, `src/backend/layout.test.ts`; through the endpoint in [Commands](../../commands/acceptance/_index.md)                                                                                                                                  |
 
 In `Workbench.stories.tsx` the rules for section content (RWB-14 to RWB-19) are
 proven on section types made for the stories, which record what happens to their

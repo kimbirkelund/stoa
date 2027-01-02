@@ -66,6 +66,11 @@ it('takes its own sessions with it (RTM-12)', async () => {
 that is left, then calls the plugin's `shutdown` and settles as that does. The
 same file tests that too.
 
+`host.processEnvironment(nodeId)` works in a `Loopback` too. It returns a copy
+of the environment of the test, with `STOA_NODE` set to the id and
+`STOA_WORKSPACE` set to `loopback`. `PATH` is unchanged. So a test can check
+that a process gets the id of its section.
+
 ## The content
 
 Activate the frontend with a channel of a `Loopback`, create the content of a

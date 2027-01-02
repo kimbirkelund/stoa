@@ -1,7 +1,8 @@
+import { delimiter } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { BackendContribution, BackendHost, BackendPlugin } from '@stoa/plugin-api/backend'
 import type { ClientId } from '@stoa/plugin-api/shared'
-import { PluginRouter, type SendEvent } from './pluginRouter'
+import { PluginRouter, type NodeProcesses, type SendEvent } from './pluginRouter'
 
 const a = 'a' as ClientId
 const b = 'b' as ClientId
@@ -16,9 +17,13 @@ function plugin(
 
 function route(...plugins: BackendPlugin[]) {
   const sendEvent = vi.fn<SendEvent>()
-  const router = new PluginRouter(sendEvent)
+  const processes = {
+    heldWorkspace: vi.fn<NodeProcesses['heldWorkspace']>(),
+    launcherDirectory: '/stoa/bin'
+  }
+  const router = new PluginRouter(sendEvent, processes)
   for (const plugin of plugins) router.activate(plugin)
-  return { router, sendEvent }
+  return { router, sendEvent, processes }
 }
 
 let logged: MockInstance<typeof console.error>
@@ -209,6 +214,34 @@ describe('emit', () => {
     expect(sendEvent).not.toHaveBeenCalled()
     host.emit(b, 'data')
     expect(sendEvent).toHaveBeenCalledOnce()
+  })
+})
+
+describe('processEnvironment', () => {
+  it('has the node, and the workspace held at the time of the call (RPL-58, RPL-59)', () => {
+    let host!: BackendHost
+    const { processes } = route(plugin('one', (given) => void (host = given)))
+    expect(host.processEnvironment('n1')).not.toHaveProperty('STOA_WORKSPACE')
+    processes.heldWorkspace.mockReturnValue('Work')
+    expect(host.processEnvironment('n1')).toMatchObject({
+      STOA_WORKSPACE: 'Work',
+      STOA_NODE: 'n1'
+    })
+  })
+
+  it("is made from the backend's own environment and the launcher directory (RPL-58, RPL-60)", () => {
+    vi.stubEnv('STOA_TEST_INHERITED', 'yes')
+    vi.stubEnv('PATH', 'inherited')
+    try {
+      let host!: BackendHost
+      route(plugin('one', (given) => void (host = given)))
+      const environment = host.processEnvironment('n1')
+      expect(environment.STOA_TEST_INHERITED).toBe('yes')
+      const path = Object.entries(environment).find(([name]) => name.toUpperCase() === 'PATH')
+      expect(path?.[1]).toBe(`/stoa/bin${delimiter}inherited`)
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })
 

@@ -67,7 +67,7 @@ package alone and loads (see [the example plugin](#the-example-plugin)).
 | RPL-56      | Example        | `tests/example/`                                                                                                                                                            |
 | RPL-57      | Unit           | `src/frontend/src/pluginLoader.test.ts`                                                                                                                                     |
 | RPL-58      | Unit           | `src/backend/processEnvironment.test.ts`; wiring in `src/backend/pluginRouter.test.ts`; in a real shell in `terminal-section.feature`                                       |
-| RPL-59      | Unit           | `src/backend/processEnvironment.test.ts`                                                                                                                                    |
+| RPL-59      | Unit           | `src/backend/processEnvironment.test.ts`; read at each call in `src/backend/pluginRouter.test.ts`                                                                           |
 | RPL-60      | Unit           | `src/backend/processEnvironment.test.ts`                                                                                                                                    |
 | RPL-61      | None           | the deletion in `src/backend/index.ts` has no test of its own                                                                                                               |
 

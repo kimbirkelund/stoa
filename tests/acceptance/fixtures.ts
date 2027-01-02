@@ -25,6 +25,8 @@ export type ShellWorld = {
   second?: ChildProcess
   /** What the control endpoint answered last. */
   answer?: EndpointAnswer
+  /** The id of the node that a command added last. */
+  addedNode?: string
   /** Every application launched, with its process, which the application forgets on quitting. */
   apps: Map<ElectronApplication, ChildProcess>
   /** The id of each application's backend process. */

@@ -1,4 +1,3 @@
-@wip
 Feature: Commands
   As a script beside a running Stoa
   I want to list and run the commands of an open workspace

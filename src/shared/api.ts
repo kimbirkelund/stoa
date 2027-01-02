@@ -1,4 +1,6 @@
+import type { ControlResponse } from './controlProtocol'
 import type { Envelope, LayoutState } from './layout'
+import type { Args } from './params'
 import type { PluginBridge } from './pluginIpc'
 import type { Workspace } from './workspace'
 
@@ -31,6 +33,28 @@ export interface LayoutApi {
   subscribe(listener: (state: LayoutState, seq: number) => void): () => void
 }
 
+/** A window-only command that the backend asks the window to carry out (RCM-21). */
+export interface WindowCommandRequest {
+  /** Tells which request an answer belongs to. */
+  id: number
+  /** The id of the command. */
+  command: string
+  /** The id of the node to act on. */
+  node: string
+  args: Args
+}
+
+/** The window-only commands, as the backend asks a window for them. */
+export interface CommandsApi {
+  /**
+   * Calls `listener` for every command to carry out; each is to be answered. Returns a function that
+   * ends it.
+   */
+  subscribe(listener: (request: WindowCommandRequest) => void): () => void
+  /** Answers the request with the same id. */
+  answer(response: ControlResponse): void
+}
+
 // The API the preload bridge exposes to the frontend as `window.stoa`. Keeping
 // it in shared lets preload (provider) and frontend (consumer) agree on one
 // contract. Type-only — no runtime import crosses the boundary here.
@@ -54,6 +78,8 @@ export interface StoaApi {
   openWorkspace(name: string): Promise<Workspace | null>
   /** The layout of the workspace, which the backend owns (RWB-22). */
   layout: LayoutApi
+  /** The commands that run in the window (RCM-21). */
+  commands: CommandsApi
   /** Connects the frontend of each plugin to its backend (RPL-*). */
   plugins: PluginBridge
 }
@@ -70,4 +96,9 @@ export const LAYOUT_CHANNELS = {
   get: 'layout:get',
   apply: 'layout:apply',
   changed: 'layout:changed'
+} as const
+
+export const COMMAND_CHANNELS = {
+  run: 'commands:run',
+  result: 'commands:result'
 } as const

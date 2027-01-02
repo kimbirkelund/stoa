@@ -1,7 +1,12 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
-import { useState, type JSX } from 'react'
+import { createRef, useState, type JSX } from 'react'
 import { expect, fn, spyOn, waitFor } from 'storybook/test'
-import { SectionDeck, type DeckSection, type SectionDeckProps } from './SectionDeck'
+import {
+  SectionDeck,
+  type DeckSection,
+  type SectionDeckHandle,
+  type SectionDeckProps
+} from './SectionDeck'
 import { TabControl } from './TabControl'
 import type { OuterTab } from '../../../shared/tabs'
 
@@ -1918,5 +1923,120 @@ export const LeavesNestedContent: Story = {
     canvas.getByRole('button', { name: 'Pin Inner one' }).focus()
     await userEvent.keyboard(leave)
     await expectFocused(canvasElement, 'b')
+  }
+}
+
+const handle = createRef<SectionDeckHandle>()
+
+// RCM-23, RCM-25 — the handle enters the focused section's content wherever focus is, and does nothing
+// when that section has nothing to enter or is collapsed.
+export const HandleEntersContent: Story = {
+  args: { sections: withFields, ref: handle },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(document.body).toHaveFocus()
+    handle.current?.enterContent()
+    await expect(canvas.getByRole('textbox', { name: 'Alpha name' })).toHaveFocus()
+    focusSection(canvasElement, 'b')
+    handle.current?.enterContent()
+    await expectFocused(canvasElement, 'b')
+    await scrollDeck(canvasElement, 400)
+    focusSection(canvasElement, 'a')
+    await expect(sectionOf(canvasElement, 'a')).toHaveAttribute('data-collapsed', 'true')
+    handle.current?.enterContent()
+    await expectFocused(canvasElement, 'a')
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// An owner that moves the focus to Alpha when its button is pressed.
+function FocusesAlpha(props: SectionDeckProps): JSX.Element {
+  const [focusedId, setFocusedId] = useState('d')
+  return (
+    <>
+      <button type="button" onClick={() => setFocusedId('a')}>
+        Focus Alpha
+      </button>
+      <SectionDeck {...props} focusedId={focusedId} onFocusChange={setFocusedId} />
+    </>
+  )
+}
+
+// RSD-32, RCM-23 — the handle enters a section that a reveal under way has yet to uncover, also
+// when no animation frame runs, as in a hidden window.
+export const HandleEntersDuringReveal: Story = {
+  args: { sections: withFields, ref: handle },
+  render: (args) => <FocusesAlpha {...args} />,
+  play: async ({ canvas, canvasElement }) => {
+    await scrollDeck(canvasElement, 400)
+    const alpha = sectionOf(canvasElement, 'a')
+    const clock = controlFrames()
+    try {
+      canvas.getByRole('button', { name: 'Focus Alpha' }).click()
+      await waitFor(() => expect(tabStopsOf(canvasElement)).toEqual(['a']))
+      await expect(alpha).toHaveAttribute('data-collapsed', 'true')
+      handle.current?.enterContent()
+      await expect(canvas.getByRole('textbox', { name: 'Alpha name' })).toHaveFocus()
+      await expect(deckOf(canvasElement).scrollLeft).toBe(0)
+      await expect(clock.running()).toBe(false)
+    } finally {
+      clock.restore()
+    }
+  }
+}
+
+// RCM-24, RCM-25 — the handle leaves the focused section's content to the section, and does nothing
+// when focus is not inside that content.
+export const HandleLeavesContent: Story = {
+  args: { sections: withFields, ref: handle },
+  play: async ({ canvas, canvasElement }) => {
+    handle.current?.leaveContent()
+    await expect(document.body).toHaveFocus()
+    canvas.getByRole('textbox', { name: 'Alpha name' }).focus()
+    handle.current?.leaveContent()
+    await expectFocused(canvasElement, 'a')
+    const pin = canvas.getByRole('button', { name: 'Pin Alpha' })
+    pin.focus()
+    handle.current?.leaveContent()
+    await expect(pin).toHaveFocus()
+  }
+}
+
+// RSD-32, RCM-22, RCM-25 — the handle scrolls by 40px for each call, also for calls in a row,
+// and stops at the ends of the range. During a reveal it goes on from where the reveal ends.
+export const HandleScrolls: Story = {
+  args: { ref: handle },
+  play: async ({ canvasElement }) => {
+    const deck = deckOf(canvasElement)
+    handle.current?.scrollBy('left')
+    await expect(deck.scrollLeft).toBe(0)
+    handle.current?.scrollBy('right')
+    handle.current?.scrollBy('right')
+    await expect(deck.scrollLeft).toBe(80)
+    handle.current?.scrollBy('left')
+    await expect(deck.scrollLeft).toBe(40)
+    const end = deck.scrollWidth - deck.clientWidth
+    await scrollDeck(canvasElement, end - 10)
+    handle.current?.scrollBy('right')
+    await expect(deck.scrollLeft).toBe(end)
+
+    await scrollDeck(canvasElement, 400)
+    spineOf(canvasElement, 'a').click()
+    handle.current?.scrollBy('right')
+    await expect(deck.scrollLeft).toBe(40)
+    await frames(5)
+    await expect(deck.scrollLeft).toBe(40)
+    await scrollDeck(canvasElement, 0)
+  }
+}
+
+// RCM-25 — without sections the handle finds nothing to act on.
+export const HandleWithoutSections: Story = {
+  args: { sections: [], ref: handle },
+  play: async ({ canvasElement }) => {
+    handle.current?.enterContent()
+    handle.current?.leaveContent()
+    handle.current?.scrollBy('right')
+    await expect(document.body).toHaveFocus()
+    await expect(deckOf(canvasElement).scrollLeft).toBe(0)
   }
 }

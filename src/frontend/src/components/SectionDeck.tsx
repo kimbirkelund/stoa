@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -9,11 +10,13 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  type Ref,
   type WheelEvent
 } from 'react'
 import './SectionDeck.css'
 import {
   DEFAULT_MIN_WIDTH,
+  SCROLL_STEP,
   clampWidth,
   deckLayout,
   focusTarget,
@@ -54,7 +57,23 @@ export type DeckSection = {
   content: ReactNode
 }
 
+export type ScrollDirection = 'left' | 'right'
+
+/** What an owner can make the deck do without a key press. Each does nothing if there is nothing to do. */
+export type SectionDeckHandle = {
+  /** Moves focus into the focused section's content, to the element that RSD-30 gives (RCM-23). */
+  enterContent(): void
+  /** Moves focus from inside the focused section's content to the section (RCM-24). */
+  leaveContent(): void
+  /**
+   * Scrolls at once by one step, within the scroll range (RCM-22). During a reveal it counts from
+   * where that ends, so that the result does not depend on the moment.
+   */
+  scrollBy(direction: ScrollDirection): void
+}
+
 export type SectionDeckProps = {
+  ref?: Ref<SectionDeckHandle>
   /** The sections, left to right (RSD-1). */
   sections: DeckSection[]
   /** Accessible name of the deck (RSD-12). */
@@ -149,11 +168,12 @@ type Reveal = {
   frame: number
 }
 
-// Presentational deck of horizontally scrolling sections (RSD-1..RSD-31). The parent owns the
+// Presentational deck of horizontally scrolling sections (RSD-1..RSD-32). The parent owns the
 // sections, widths and pinned state; the deck keeps only the focused section, unless the parent does,
 // and the scroll position lives in the DOM. Placement is computed by the pure layout rules and written straight to the DOM on
 // scroll, with no render per scroll event.
 export function SectionDeck({
+  ref,
   sections,
   label,
   className,
@@ -462,6 +482,51 @@ export function SectionDeck({
     else r.frame = requestAnimationFrame(stepReveal)
   }
 
+  // Moves the deck to where a reveal under way ends, without waiting for its frames, which may not
+  // come in a hidden window.
+  function finishReveal(root: HTMLElement): void {
+    if (!revealing.current) return
+    const to = headingFor(root)
+    stopReveal()
+    root.scrollLeft = to
+    place()
+  }
+
+  const contentOf = (section: HTMLElement): HTMLElement | null =>
+    section.querySelector<HTMLElement>(':scope > .section-deck__body > .section-deck__content')
+
+  function enterContent(section: HTMLElement): void {
+    const content = contentOf(section)
+    if (content) focusFirstTabbable(content)
+  }
+
+  const focusedElement = (): HTMLElement | undefined =>
+    sectionElements().find((element) => element.dataset.id === currentId.current)
+
+  useImperativeHandle(ref, () => ({
+    enterContent: () => {
+      // The section can be collapsed, and its content inert, until the reveal has ended.
+      if (rootRef.current) finishReveal(rootRef.current)
+      const section = focusedElement()
+      if (section) enterContent(section)
+    },
+    leaveContent: () => {
+      const section = focusedElement()
+      if (section && contentOf(section)?.contains(document.activeElement)) {
+        section.focus({ preventScroll: true })
+      }
+    },
+    scrollBy: (direction) => {
+      const root = rootRef.current
+      if (!root) return
+      finishReveal(root)
+      endKeyScroll()
+      const command = direction === 'left' ? 'scrollLeft' : 'scrollRight'
+      root.scrollLeft += scrollDelta(command, SCROLL_STEP)
+      place()
+    }
+  }))
+
   function report(section: DeckSection, width: number): void {
     const next = clampWidth(width, section.minWidth, section.maxWidth)
     if (next !== section.width) onResize?.(section.id, next)
@@ -563,10 +628,7 @@ export function SectionDeck({
       return
     }
     if (command === 'enterContent') {
-      const content = (event.target as HTMLElement).querySelector<HTMLElement>(
-        ':scope > .section-deck__body > .section-deck__content'
-      )
-      if (content) focusFirstTabbable(content)
+      enterContent(event.target as HTMLElement)
       return
     }
     if (event.repeat) return

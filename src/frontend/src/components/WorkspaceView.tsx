@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import type { LayoutApi } from '../../../shared/api'
+import type { CommandsApi, LayoutApi } from '../../../shared/api'
 import type { Workspace } from '../../../shared/workspace'
 import './WorkspaceView.css'
 import type { SectionType } from '@stoa/plugin-api/frontend'
@@ -9,6 +9,8 @@ export type WorkspaceViewProps = {
   workspace: Workspace
   /** The owner of the workspace's layout (RWB-22). */
   layoutSource: LayoutApi
+  /** Asks for the commands that run in the window (RCM-21). */
+  commandSource: CommandsApi
   /** The section types the workbench offers (RWB-14). */
   sectionTypes: readonly SectionType[]
 }
@@ -19,12 +21,17 @@ export type WorkspaceViewProps = {
 export function WorkspaceView({
   workspace,
   layoutSource,
+  commandSource,
   sectionTypes
 }: WorkspaceViewProps): JSX.Element {
   return (
     <section className="workspace-view" data-testid="workspace-view">
       <h1 className="workspace-view__name">{workspace.name}</h1>
-      <Workbench layoutSource={layoutSource} sectionTypes={sectionTypes} />
+      <Workbench
+        layoutSource={layoutSource}
+        commandSource={commandSource}
+        sectionTypes={sectionTypes}
+      />
     </section>
   )
 }

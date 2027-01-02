@@ -166,6 +166,18 @@ itself, unless the owner does (see owner-held focus below).
   `onFocusChange`; it may persist it asynchronously. One that updates
   `focusedId` later pulls focus back in between, and one that never does keeps
   its section as the focused one, although DOM focus has moved.
+- **Handle.** Through a `ref` the owner gets a handle with three functions,
+  which work without a key press, wherever focus is. `enterContent()` moves
+  focus into the focused section's content, to the element that the
+  `enterContent` key would focus
+  ([RCM-23](../commands/requirements.md#window-only-commands)). `leaveContent()`
+  moves focus from inside that content to the section element (RCM-24).
+  `scrollBy(direction)`, with `left` or `right`, jumps the deck by one step of
+  40px, or by what is left of the scroll range (RCM-22); it does not animate,
+  and it ends a keyboard scroll. `enterContent()` and `scrollBy()` first move
+  the deck to where a reveal under way ends, so that their result does not
+  depend on how far it has come. Each does nothing when there is nothing to act
+  on (RCM-25).
 - **Replacing the sections.** An owner that shows several lists in one deck,
   such as one per tab, remembers each list's focused id and passes it together
   with that list; for a list not shown before it passes the first section's id.

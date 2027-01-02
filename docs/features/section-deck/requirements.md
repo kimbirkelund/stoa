@@ -82,9 +82,15 @@ position, stack position, stack size, spine, collapsed) are defined in
   by the user or by a scroll key (RSD-14) and that scroll began after the
   reveal, the section deck shall end the reveal where it is. What is left of a
   scroll that began before the reveal, such as trackpad momentum, shall neither
-  end the reveal nor move the deck off its end. When the sections or the deck's
-  width change during a reveal, the section deck shall go on to the offset at
-  which the section now belongs.
+  end the reveal nor move the deck off its end. The handle ends a reveal at once
+  at its end position (RSD-32). When the sections or the deck's width change
+  during a reveal, the section deck shall go on to the offset at which the
+  section now belongs.
+- **RSD-32 (complex) — Handle ends a reveal.** While a reveal is under way, when
+  the owner calls `enterContent` or `scrollBy` on the section deck's handle, the
+  section deck shall first move at once to the offset at which the reveal will
+  end, and shall then enter the content of the focused section (RCM-23) or
+  scroll by one step from that offset (RCM-22).
 - **RSD-10 (state) — Collapsed content is inert.** While a section is collapsed,
   the section deck shall keep its body and resize handle out of the focus order
   and closed to pointer input; its spine remains operable.

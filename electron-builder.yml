@@ -14,7 +14,8 @@ files:
   - '!**/*.map'
 
 # The built-in plugins go beside the asar, since native modules cannot load from
-# inside it.
+# inside it. The `extraResources` of a platform below add to these; they ship its
+# launcher, the installed `stoa` command.
 extraResources:
   - from: out/plugins
     to: plugins
@@ -27,16 +28,31 @@ mac:
   target:
     - dmg
     - zip # zip is required for electron-updater on macOS
+  extraResources:
+    - from: packaging/bin/stoa
+      to: bin/stoa
 
 win:
   target:
     - nsis
+  extraResources:
+    - from: packaging/bin/stoa.cmd
+      to: bin/stoa.cmd
 
 linux:
   category: Development
   target:
     - AppImage
     - deb
+  extraResources:
+    - from: packaging/bin/stoa
+      to: bin/stoa
+
+# electron-builder's own scripts, except that /usr/bin/stoa links to the launcher
+# instead of the app. scripts/packaging.test.mjs holds them to that.
+deb:
+  afterInstall: packaging/deb/after-install.tpl
+  afterRemove: packaging/deb/after-remove.tpl
 
 # Publish to GitHub Releases (the tag drives the release).
 # releaseType: prerelease publishes immediately (not a draft) and flags the

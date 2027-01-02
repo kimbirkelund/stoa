@@ -37,14 +37,14 @@ run as a process of its own, reaches, starts and ends real app processes (see
 The scenarios open workspaces with `--background`, so that a run does not take
 focus. The one that brings a window to the front is tagged `@foreground`.
 
-| Scenario                                                        | Validates                              | Status |
-| --------------------------------------------------------------- | -------------------------------------- | ------ |
-| Listing the workspaces with their state                         | RCL-16                                 | `@wip` |
-| Creating a workspace does not open it                           | RCL-17                                 | `@wip` |
-| A workspace that was opened is ready for commands               | RCL-19, RCL-22, RCL-23, RCL-24, RCE-30 | `@wip` |
-| Opening a workspace that is open brings its window to the front | RCL-21                                 | `@wip` |
-| Closing a workspace waits until its endpoint is gone            | RCL-25                                 | `@wip` |
-| Listing the commands for a node                                 | RCL-28                                 | `@wip` |
-| Running a command prints its answer                             | RCL-5, RCL-29, RCL-30                  | `@wip` |
-| A command that the workspace refuses                            | RCL-5, RCL-7, RCL-8, RCL-10            | `@wip` |
-| Running a command on a workspace that is not open               | RCL-8, RCL-14                          | `@wip` |
+| Scenario                                                        | Validates                              | Status        |
+| --------------------------------------------------------------- | -------------------------------------- | ------------- |
+| Listing the workspaces with their state                         | RCL-16                                 | ✅ Executable |
+| Creating a workspace does not open it                           | RCL-17                                 | ✅ Executable |
+| A workspace that was opened is ready for commands               | RCL-19, RCL-22, RCL-23, RCL-24, RCE-30 | ✅ Executable |
+| Opening a workspace that is open brings its window to the front | RCL-21                                 | ✅ Executable |
+| Closing a workspace waits until its endpoint is gone            | RCL-25                                 | ✅ Executable |
+| Listing the commands for a node                                 | RCL-28                                 | ✅ Executable |
+| Running a command prints its answer                             | RCL-5, RCL-29, RCL-30                  | ✅ Executable |
+| A command that the workspace refuses                            | RCL-5, RCL-7, RCL-8, RCL-10            | ✅ Executable |
+| Running a command on a workspace that is not open               | RCL-8, RCL-14                          | ✅ Executable |

@@ -4,7 +4,6 @@ Feature: Commands from the command line
   So that I can do what its user can do
 
   # RCL-28
-  @wip
   Scenario: Listing the commands for a node
     Given an existing workspace named "work"
     And the Stoa application is launched with workspace "work"
@@ -15,7 +14,6 @@ Feature: Commands from the command line
     And the list does not have the command "sections.add"
 
   # RCL-5, RCL-29, RCL-30 — the endpoint refuses a width that is not sent as a number.
-  @wip
   Scenario: Running a command prints its answer
     Given an existing workspace named "work"
     And the Stoa application is launched with workspace "work"
@@ -26,7 +24,6 @@ Feature: Commands from the command line
     And the layout has the added node as the last section of "sections-2"
 
   # RCL-5, RCL-7, RCL-8, RCL-10
-  @wip
   Scenario: A command that the workspace refuses
     Given an existing workspace named "work"
     And the Stoa application is launched with workspace "work"
@@ -37,7 +34,6 @@ Feature: Commands from the command line
     And the client writes a message to standard error
 
   # RCL-8, RCL-14
-  @wip
   Scenario: Running a command on a workspace that is not open
     Given an existing workspace named "work"
     When the client is run with "run layout.get -w work --json"

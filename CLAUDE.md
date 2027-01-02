@@ -24,7 +24,8 @@ plugin IPC bridge.
   (`./build.ps1 -DoTest -Kinds Example`).
 - Adding to the contract bumps the minor in
   [`platform/version.json`](platform/version.json); breaking it bumps the major.
-  Every new exported member carries `@since`.
+  Every new exported member carries `@since`. Until `@stoa/plugin-api` has first
+  been released, a contract change does not change the version.
 
 ## Testing
 

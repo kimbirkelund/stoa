@@ -23,11 +23,11 @@ and the build command. In `<stoa>`, install the dependencies and pack it:
 
 ```pwsh
 ./build.ps1 -DoInstall
-npm run pack:plugin-api -- --version 2.0.0
+npm run pack:plugin-api -- --version 1.0.0
 ```
 
 The last line of the output is the path of the tarball,
-`<stoa>/out/plugin-api/stoa-plugin-api-2.0.0.tgz`.
+`<stoa>/out/plugin-api/stoa-plugin-api-1.0.0.tgz`.
 
 Without `--version` the package would be called 0.0.0-dev. The major and minor
 you give should be those in
@@ -49,7 +49,7 @@ Create the directory `<my-plugin>`, and copy these files into it from
 Then install the dependencies, with the tarball from step 1:
 
 ```sh
-npm install <stoa>/out/plugin-api/stoa-plugin-api-2.0.0.tgz
+npm install <stoa>/out/plugin-api/stoa-plugin-api-1.0.0.tgz
 ```
 
 A plain `npm install` fails at this point, because it looks for
@@ -67,7 +67,7 @@ the plugin is. From
   "id": "hello",
   "name": "Hello",
   "version": "1.0.0",
-  "apiVersion": "2.0",
+  "apiVersion": "1.0",
   "backend": "src/backend/index.ts",
   "frontend": "src/frontend/index.tsx"
 }

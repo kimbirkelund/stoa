@@ -10,7 +10,7 @@ Every plugin has a `stoa-plugin.json` in its root. From
   "id": "hello",
   "name": "Hello",
   "version": "1.0.0",
-  "apiVersion": "2.0",
+  "apiVersion": "1.0",
   "backend": "src/backend/index.ts",
   "frontend": "src/frontend/index.tsx"
 }
@@ -60,30 +60,11 @@ and raise `apiVersion` in the same change. A new major means that the API
 changed in a way that can break plugins. A plugin built for the earlier major is
 no longer loaded, until you have adapted it and changed its `apiVersion`.
 
-## Changed in 2.0
-
-API 2.0 renames what said main or renderer, and changes nothing else. A 1.x
-plugin is refused by the version rule (RPL-52); there is no shim. Rename these:
-
-| What               | 1.x                                                        | 2.0                                                              |
-| ------------------ | ---------------------------------------------------------- | ---------------------------------------------------------------- |
-| Entries            | `@stoa/plugin-api/main`, `@stoa/plugin-api/renderer`       | `@stoa/plugin-api/backend`, `@stoa/plugin-api/frontend`          |
-| Backend types      | `MainPlugin`, `MainHost`, `MainContribution`               | `BackendPlugin`, `BackendHost`, `BackendContribution`            |
-| Frontend types     | `RendererPlugin`, `RendererHost`, `RendererContribution`   | `FrontendPlugin`, `FrontendHost`, `FrontendContribution`         |
-| Manifest fields    | `main`, `renderer`                                         | `backend`, `frontend`                                            |
-| Source directories | `src/main/`, `src/renderer/`                               | `src/backend/`, `src/frontend/`                                  |
-| Built files        | `main.js`, `renderer.js`, `renderer.css`, `main-[hash].js` | `backend.js`, `frontend.js`, `frontend.css`, `backend-[hash].js` |
-| `apiVersion`       | `"1.0"`                                                    | `"2.0"`                                                          |
-| Package range      | `^1.0.0`                                                   | `^2.0.0`                                                         |
-
-The build does not recognise output built for 1.x as an earlier build, and
-refuses to replace it. Delete that output directory by hand before you build.
-
 ## App releases
 
 | App release                     | API version |
 | ------------------------------- | ----------- |
-| None yet; built from a checkout | 2.0         |
+| None yet; built from a checkout | 1.0         |
 
 No release of the app loads plugins yet. The latest, 1.0.10-alpha, is older than
 the plugin API. Until there is one, run your plugin in the app from a checkout
@@ -93,7 +74,7 @@ that a checkout provides is in its
 
 ## When the version does not fit
 
-Suppose that the example asked for API 2.1 while only 2.0 is there.
+Suppose that the example asked for API 1.1 while only 1.0 is there.
 
 **At build time**, `stoa-build-plugin` checks the manifest against the
 `@stoa/plugin-api` that is installed in your project. It fails and writes
@@ -101,7 +82,7 @@ nothing (RPL-55); an earlier build in the output directory stays as it was. The
 error is followed by a stack trace:
 
 ```text
-Error: Plugin manifest "apiVersion" 2.1 is not supported; the plugin API here is 2.0.
+Error: Plugin manifest "apiVersion" 1.1 is not supported; the plugin API here is 1.0.
 ```
 
 Install a newer `@stoa/plugin-api`, or lower `apiVersion`.
@@ -113,7 +94,7 @@ app's backend process, which is the terminal when you start the app from one,
 has the plugin's directory and the same message:
 
 ```text
-Skipped the plugin in /home/ada/my-plugin/dist/hello-plugin. Error: Plugin manifest "apiVersion" 2.1 is not supported; the plugin API here is 2.0.
+Skipped the plugin in /home/ada/my-plugin/dist/hello-plugin. Error: Plugin manifest "apiVersion" 1.1 is not supported; the plugin API here is 1.0.
 ```
 
 The window shows nothing. All the user sees is that the plugin's section types
@@ -123,8 +104,8 @@ are missing. Telling the user is an
 is skipped.
 
 An `apiVersion` that is not a string of the form `major.minor` is refused in the
-same two places (RPL-54). The number `2.0` is a common mistake; it needs quotes:
+same two places (RPL-54). The number `1.0` is a common mistake; it needs quotes:
 
 ```text
-Plugin manifest "apiVersion" must be a string of the form "major.minor", such as "2.0".
+Plugin manifest "apiVersion" must be a string of the form "major.minor", such as "1.0".
 ```

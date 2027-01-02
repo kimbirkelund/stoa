@@ -5,6 +5,52 @@ does the work, prints the result and exits with a code that tells how it went.
 It is a way in for scripts and agents. The user interface of Stoa remains the
 graphical one (C-2).
 
+## The installed command
+
+An installed Stoa has one command, `stoa`. It is a launcher, a small script that
+ships with the app and looks at its first argument:
+
+```
+stoa <arguments>
+├── first argument is workspaces, commands or run ──> run the client
+└── anything else, or no argument ──────────────────> start the app with them
+```
+
+So `stoa workspaces list --json` runs the client and `stoa --workspace=work`
+opens the app. Only the first argument counts: in
+`stoa --background workspaces list` the app is started, and it refuses the
+command (RSH-4).
+
+When it starts the app on macOS and Linux, the launcher becomes the app, so the
+command lasts as long as the app and gives its exit code. On Windows it starts
+the app and returns at once, so the app's exit code is not passed on.
+
+The launcher is in the `bin` directory of the app's resources, as `stoa` on
+macOS and Linux and `stoa.cmd` on Windows (RCL-35). The directory holds nothing
+else, so on `PATH` the app's own executable does not hide the launcher.
+
+| Installed as        | Launcher                                               | To run it as `stoa`                                 |
+| ------------------- | ------------------------------------------------------ | --------------------------------------------------- |
+| macOS (dmg, zip)    | `Stoa.app/Contents/Resources/bin/stoa`                 | Make a symbolic link to it in a directory on `PATH` |
+| Windows (installer) | `resources\bin\stoa.cmd` in the installation directory | Add the `resources\bin` directory to `PATH`         |
+| Linux, deb          | `/opt/Stoa/resources/bin/stoa`, run by `/usr/bin/stoa` | Nothing to do (RCL-38)                              |
+| Linux, AppImage     | None that can be run                                   | Not possible: an AppImage has no command line       |
+
+On macOS, with the app in `/Applications`:
+
+```sh
+sudo mkdir -p /usr/local/bin
+sudo ln -s /Applications/Stoa.app/Contents/Resources/bin/stoa /usr/local/bin/stoa
+```
+
+On Windows, the directory to add to `PATH` is
+`%LOCALAPPDATA%\Programs\stoa\resources\bin` when Stoa is installed in the
+default place. The installer does not change `PATH`. A symbolic link to
+`stoa.cmd` does not work, because the script does not resolve it.
+
+An AppImage has no command line, because it runs from a temporary mount, so a
+launcher in it has no lasting path. On Linux, use the deb for the command line.
+
 ## The grammar
 
 ```
@@ -19,8 +65,8 @@ run <command-id> -w <name> [--node <id>] [--<param> <value> ...]
 Every command also takes `--json`. Names are found ignoring casing, as when the
 app opens a workspace (RWS-10).
 
-From a checkout, `./build.ps1 -DoCli` runs the client with the arguments that
-follow it:
+An installed Stoa takes these after `stoa`. From a checkout,
+`./build.ps1 -DoCli` runs the client with the arguments that follow it:
 
 ```pwsh
 ./build.ps1 -DoCli workspaces open work --background
@@ -175,6 +221,13 @@ The client is the Stoa executable itself, run as plain Node
 (`ELECTRON_RUN_AS_NODE=1`) with the client's entry file. It opens no window and
 needs no second runtime. Starting the app itself for this would give unreliable
 output on Windows and an icon in the Dock for every call on macOS.
+
+In an installed app, the `stoa` launcher does this for a client command. It
+finds its own real location, on macOS and Linux also through symbolic links,
+runs the app executable beside it with `ELECTRON_RUN_AS_NODE=1` and without
+`NODE_OPTIONS`, and exits with the client's exit code. On macOS, running as Node
+with `NODE_OPTIONS` set logs an error, so the launcher removes it. An app that
+the client then starts does not get it either.
 
 So the same executable given `workspaces`, `commands` or `run` _without_ being
 run as Node is a mistake. The app then refuses to start (RSH-4).

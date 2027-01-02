@@ -226,6 +226,9 @@ entry of its own, so it is a separate, short-lived process without a window.
   page loads again (RCE-30).
 - In development the executable is plain Electron. `./build.ps1 -DoCli` gives
   the client the path of the app in `STOA_APP_PATH`.
+- A packaged app ships a launcher, `stoa` or `stoa.cmd`, in `bin` of its
+  resources. It runs the client from `app.asar` for a client command and starts
+  the app otherwise (RCL-36, RCL-37).
 
 ```mermaid
 sequenceDiagram

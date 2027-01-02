@@ -197,10 +197,11 @@ The environment is a copy of the backend's own, with:
 | ---------------- | ------------------------------------------------------------------------------------------------------- |
 | `STOA_WORKSPACE` | The stored name of the held workspace. Left out when the process holds none.                            |
 | `STOA_NODE`      | The node id that the plugin passed, which is the id that `create` received. The host does not check it. |
-| `PATH`           | In a packaged app, `<resources>/bin` comes first, so the process finds `stoa`.                          |
+| `PATH`           | The directory of the app's launcher comes first, so the process finds `stoa`.                           |
 
-In development there is no launcher, so `PATH` is unchanged. On Windows the
-existing variable is found ignoring casing.
+That directory is `<resources>/bin` in a packaged app and `packaging/bin` of the
+checkout in development. On Windows the existing variable is found ignoring
+casing.
 
 The two `STOA_*` variables hold for as long as the process runs: within one run
 a node keeps its id (RWB-23), and a process holds one workspace.

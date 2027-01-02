@@ -1,6 +1,6 @@
 #!/bin/sh
-# The installed `stoa` command on macOS and Linux (RCL-35 to RCL-37). It is in the `bin` directory of
-# the app's resources.
+# The `stoa` command on macOS and Linux (RCL-35 to RCL-37). Installed, it is in the `bin` directory of
+# the app's resources. In a checkout it runs the build in `out/` (RCL-39).
 
 # Follow symbolic links to this file. Not every `readlink` has `-f`.
 self=$0
@@ -15,7 +15,16 @@ done
 bin=$(CDPATH='' cd -P -- "$(dirname -- "$self")" && pwd -P) || exit 1
 resources=${bin%/*}
 root=${resources%/*}
-if [ -d "$root/MacOS" ]; then
+client=$resources/app.asar/out/backend/cli.js
+checkout=
+if [ -f "$root/node_modules/electron/path.txt" ]; then
+  checkout=$root
+  client=$root/out/backend/cli.js
+  # The electron package holds the name of its executable, which differs per platform.
+  app=$root/node_modules/electron/dist/$(cat "$root/node_modules/electron/path.txt")
+  # A terminal section of a development app has it; another app would load that server.
+  unset ELECTRON_RENDERER_URL
+elif [ -d "$root/MacOS" ]; then
   app=$root/MacOS/Stoa
 else
   app=$root/stoa
@@ -27,9 +36,11 @@ case ${1-} in
     # On macOS, running as Node with NODE_OPTIONS set logs an error.
     unset NODE_OPTIONS
     export ELECTRON_RUN_AS_NODE=1
-    exec "$app" "$resources/app.asar/out/backend/cli.js" "$@"
+    # Plain Electron takes the path of the app first, also when the client starts one.
+    if [ -n "$checkout" ]; then export STOA_APP_PATH="$checkout"; fi
+    exec "$app" "$client" "$@"
     ;;
   *)
-    exec "$app" "$@"
+    exec "$app" ${checkout:+"$checkout"} "$@"
     ;;
 esac

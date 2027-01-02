@@ -70,8 +70,8 @@ export interface BackendHost {
    * host does not check that the node exists.
    *
    * It is a new copy of the backend's own environment, in which `STOA_NODE` is `nodeId` and
-   * `STOA_WORKSPACE` is the name of the open workspace, left out when none is open. In a packaged
-   * application, `PATH` starts with the directory of the `stoa` command.
+   * `STOA_WORKSPACE` is the name of the open workspace, left out when none is open. `PATH` starts
+   * with the directory of the `stoa` command.
    *
    * Call it when the process starts, not in `activate`: the workspace can be opened after that.
    *

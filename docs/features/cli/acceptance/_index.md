@@ -36,6 +36,7 @@ run as a process of its own, reaches, starts and ends real app processes (see
 | RCL-36                 | Unit, Packaged | The words of the grammar and of both launchers; the POSIX launcher, links too; packaged client commands |
 | RCL-37                 | Unit           | The POSIX launcher only; starting the app with `stoa.cmd` has no test                                   |
 | RCL-38                 | Unit           | The deb install and remove scripts                                                                      |
+| RCL-39                 | Unit, System   | The POSIX launcher; `stoa` in a terminal section (`terminal-section.feature`)                           |
 
 ## System tier
 

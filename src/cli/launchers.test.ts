@@ -136,3 +136,63 @@ exit 3
     expect(run('./stoa', ['run'])).toEqual(expected)
   })
 })
+
+// RCL-39: the same for a checkout, in front of a stand-in for its Electron.
+describe.skipIf(process.platform === 'win32')('stoa of a checkout', () => {
+  let root: string
+  let launcher: string
+  beforeEach(() => {
+    root = realpathSync(mkdtempSync(join(tmpdir(), 'stoa checkout ')))
+    launcher = join(root, 'packaging/bin/stoa')
+    const electron = join(root, 'node_modules/electron')
+    mkdirSync(dirname(launcher), { recursive: true })
+    mkdirSync(join(electron, 'dist/My App'), { recursive: true })
+    copyFileSync(join(launcherDir, 'stoa'), launcher)
+    writeFileSync(join(electron, 'path.txt'), 'My App/Electron')
+    writeFileSync(
+      join(electron, 'dist/My App/Electron'),
+      `#!/bin/sh
+printf '%s\\0' "\${ELECTRON_RUN_AS_NODE-unset}" "\${NODE_OPTIONS-unset}" \\
+  "\${ELECTRON_RENDERER_URL-unset}" "\${STOA_APP_PATH-unset}" "$@"
+exit 3
+`
+    )
+    chmodSync(join(electron, 'dist/My App/Electron'), 0o755)
+  })
+  afterEach(() => rmSync(root, { recursive: true, force: true }))
+
+  function run(args: readonly string[]): unknown {
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      NODE_OPTIONS: '--no-warnings',
+      ELECTRON_RENDERER_URL: 'http://localhost:5173'
+    }
+    delete env.ELECTRON_RUN_AS_NODE
+    delete env.STOA_APP_PATH
+    const { status, stdout } = spawnSync(launcher, args, { cwd: tmpdir(), env, encoding: 'utf8' })
+    const [asNode, nodeOptions, rendererUrl, appPath, ...appArgs] = stdout.split('\0').slice(0, -1)
+    return { status, asNode, nodeOptions, rendererUrl, appPath, args: appArgs }
+  }
+
+  it.each(COMMAND_WORDS)('runs the client of the build for %s', (word) => {
+    expect(run([word, 'a b', ''])).toEqual({
+      status: 3,
+      asNode: '1',
+      nodeOptions: 'unset',
+      rendererUrl: 'unset',
+      appPath: root,
+      args: [join(root, 'out/backend/cli.js'), word, 'a b', '']
+    })
+  })
+
+  it.each([[[]], [['--workspace=a b', 'run']]])('starts the app of the build for %j', (args) => {
+    expect(run(args)).toEqual({
+      status: 3,
+      asNode: 'unset',
+      nodeOptions: '--no-warnings',
+      rendererUrl: 'unset',
+      appPath: 'unset',
+      args: [root, ...args]
+    })
+  })
+})

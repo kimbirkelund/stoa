@@ -36,8 +36,12 @@ else, so on `PATH` the app's own executable does not hide the launcher.
 | Linux, deb          | `/opt/Stoa/resources/bin/stoa`, run by `/usr/bin/stoa` | Nothing to do (RCL-38)                              |
 | Linux, AppImage     | None that can be run from outside the app              | Not possible from outside the app                   |
 
-Inside a terminal section of a packaged app, `stoa` is on `PATH` with no setup
-(RPL-60), also in an AppImage for as long as that app runs.
+Inside a terminal section, `stoa` is on `PATH` with no setup (RPL-60), also in
+an AppImage for as long as that app runs. In a development app it is the same
+launcher, in `packaging/bin/` of the checkout (RCL-39). It runs the checkout's
+build in `out/` with its Electron. An app that this launcher starts loads the
+frontend from `out/frontend`, not from the development server, so build first
+(`./build.ps1 -DoBuild`) to have it there and up to date.
 
 On macOS, with the app in `/Applications`:
 

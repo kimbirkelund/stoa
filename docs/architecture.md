@@ -230,7 +230,8 @@ entry of its own, so it is a separate, short-lived process without a window.
   the client the path of the app in `STOA_APP_PATH`.
 - A packaged app ships a launcher, `stoa` or `stoa.cmd`, in `bin` of its
   resources. It runs the client from `app.asar` for a client command and starts
-  the app otherwise (RCL-36, RCL-37).
+  the app otherwise (RCL-36, RCL-37). Run from `packaging/bin/` of a checkout,
+  it uses the build in `out/` and the checkout's Electron (RCL-39).
 
 ```mermaid
 sequenceDiagram

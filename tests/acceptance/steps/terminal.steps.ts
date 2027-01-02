@@ -179,6 +179,16 @@ When('the user types a command that prints STOA_WORKSPACE and STOA_NODE', async 
   )
 })
 
+When(
+  'the user types a command that looks for {string} in the output of stoa',
+  async ({ shell }, text: string) => {
+    await enterLine(
+      shell.window!,
+      `Write-Output ('listed=' + ((stoa workspaces list | Out-String) -match '${text}'))`
+    )
+  }
+)
+
 /** The ids of the terminal nodes in the layout, or in a part of it. */
 const terminalIds = (value: unknown): string[] => {
   if (typeof value !== 'object' || value === null) return []

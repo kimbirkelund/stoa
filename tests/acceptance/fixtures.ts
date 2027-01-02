@@ -7,6 +7,7 @@ import { join } from 'path'
 import { setTimeout as delay } from 'timers/promises'
 import { removeEndpoints, type EndpointAnswer } from '../support/controlEndpoint'
 import { launchApp as launch } from '../support/launchApp'
+import { windowPositionArgs } from '../support/windowPosition'
 
 // Shared per-scenario state ("world"). Steps stash the launched app and its
 // window here so later steps can act on them. Each scenario gets its own
@@ -43,7 +44,9 @@ export async function launchApp(
   world: ShellWorld,
   args: string[] = []
 ): Promise<ElectronApplication> {
-  const app = await launch(world, args, { background: world.background })
+  const app = await launch(world, [...windowPositionArgs(args), ...args], {
+    background: world.background
+  })
   world.apps.set(app, app.process())
   world.processes.push(app.process())
   world.pids.set(app, await app.evaluate(() => process.pid))

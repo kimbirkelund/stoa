@@ -13,6 +13,7 @@ import {
   pidOf,
   type ShellWorld
 } from '../fixtures'
+import { windowPositionArgs } from '../../support/windowPosition'
 import { askEndpoint, endpointOf } from '../../support/controlEndpoint'
 import { isolatedEnv } from '../../support/isolatedEnv'
 import { SLOW } from '../../support/terminalScreen'
@@ -107,7 +108,8 @@ When(
       join(process.cwd(), 'out/backend/index.js'),
       `--user-data-dir=${shell.userDataDir}`,
       `--workspace=${name}`,
-      '--background'
+      '--background',
+      ...windowPositionArgs([])
     ]
     shell.second = spawn(electronPath as unknown as string, args, {
       env: isolatedEnv(shell.userDataDir),

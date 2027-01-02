@@ -36,6 +36,12 @@ local run takes focus from the developer as little as it can. Tag a scenario
 `@foreground` when it takes the operating system's focus. Its apps start without
 the argument, as when a user starts the app.
 
+A local run also starts the app with `--position=0,0` (RSH-3), in both kinds, so
+that its windows always land in the same corner of the screen instead of in the
+middle of the developer's work. A launch that names its own `--position` keeps
+it. A run with the `CI` environment variable set does not use the default, and
+neither do the example and packaged tests.
+
 The tag splits the tier into two kinds: `SystemBackground`, the scenarios
 without it, and `SystemForeground`, the scenarios with it. `System` is both and
 runs the background scenarios first, so that focus is taken only at the end of a

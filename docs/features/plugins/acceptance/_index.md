@@ -68,19 +68,20 @@ package alone and loads (see [the example plugin](#the-example-plugin)).
 | RPL-57      | Unit           | `src/frontend/src/pluginLoader.test.ts`                                                                                                                                     |
 | RPL-58      | Unit           | `src/backend/processEnvironment.test.ts`; wiring in `src/backend/pluginRouter.test.ts`; in a real shell in `terminal-section.feature`                                       |
 | RPL-59      | Unit           | `src/backend/processEnvironment.test.ts`; read at each call in `src/backend/pluginRouter.test.ts`                                                                           |
-| RPL-60      | Unit           | `src/backend/processEnvironment.test.ts`                                                                                                                                    |
-| RPL-61      | None           | the deletion in `src/backend/index.ts` has no test of its own                                                                                                               |
+| RPL-60      | Unit, Packaged | `src/backend/processEnvironment.test.ts`; `the packaged app runs a command in a terminal section` in `tests/packaged/`                                                      |
+| RPL-61      | System         | `process-environment.feature`                                                                                                                                               |
 
 ## System tier
 
 These scenarios run the real app, preload and IPC.
 
-| Scenarios                  | What they exercise                                                                                                                                                                             |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `plugin-loading.feature`   | A third party's plugin, built by the build command and loaded from a named directory: its section, stylesheet, request and event; an invalid one is skipped (RPL-32, RPL-35 to RPL-38, RPL-40) |
-| `terminal-section.feature` | A built-in plugin's section type and channel (RPL-5, RPL-11)                                                                                                                                   |
-| `pty-session.feature`      | Requests, messages and events through `window.stoa.plugins` (RPL-14 to RPL-16)                                                                                                                 |
-| `pty-session.feature`      | A closed window reported to the backend, and quit after shutdown (RPL-18, RPL-19)                                                                                                              |
+| Scenarios                     | What they exercise                                                                                                                                                                             |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plugin-loading.feature`      | A third party's plugin, built by the build command and loaded from a named directory: its section, stylesheet, request and event; an invalid one is skipped (RPL-32, RPL-35 to RPL-38, RPL-40) |
+| `process-environment.feature` | An app started with the values of another Stoa does not keep them (RPL-61)                                                                                                                     |
+| `terminal-section.feature`    | A built-in plugin's section type and channel (RPL-5, RPL-11)                                                                                                                                   |
+| `pty-session.feature`         | Requests, messages and events through `window.stoa.plugins` (RPL-14 to RPL-16)                                                                                                                 |
+| `pty-session.feature`         | A closed window reported to the backend, and quit after shutdown (RPL-18, RPL-19)                                                                                                              |
 
 The unit tier proves the rules, including how the quit is held and forced. Of
 the wiring to Electron in `src/backend/index.ts` and `src/preload/index.ts`,

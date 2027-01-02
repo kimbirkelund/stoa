@@ -1,6 +1,6 @@
 // The layout type `sections`: a deck of sections, each with a title, a width and a pinned state, of which
 // one is focused (RWB-21). Adding, removing, focusing, moving, resizing and pinning sections (RWB-7,
-// RWB-9, RWB-10). Unit-tested in sections.test.ts. Self-contained: imports only types.
+// RWB-9, RWB-10, RWB-32). Unit-tested in sections.test.ts. Self-contained: imports only types.
 import type { LayoutNode, LayoutTypeDef, Refusal } from '../layout'
 import type { ParamSpec } from '../params'
 
@@ -32,6 +32,13 @@ const indexOf = (node: SectionsNode, child: string) =>
 const notASection = (node: SectionsNode, child: string): Refusal => ({
   refused: `"${child}" is not a section of "${node.id}".`
 })
+
+/** Focuses the section `delta` places from the focused one; changes nothing if there is none. */
+function focusRelative(node: SectionsNode, delta: -1 | 1): SectionsNode {
+  const from = node.sections.findIndex((s) => s.node.id === node.focusedId)
+  const target = from < 0 ? undefined : node.sections[from + delta]
+  return target ? { ...node, focusedId: target.node.id } : node
+}
 
 function changeEntry<K extends 'width' | 'pinned'>(
   node: SectionsNode,
@@ -69,6 +76,7 @@ export const sectionsType: LayoutTypeDef<SectionsNode> = {
 
   operations: {
     focus: {
+      description: 'Make a section the focused one.',
       params: [childParam],
       apply(node, { child }: { child: string }) {
         if (indexOf(node, child) < 0) return notASection(node, child)
@@ -76,7 +84,20 @@ export const sectionsType: LayoutTypeDef<SectionsNode> = {
       }
     },
 
+    focusPrevious: {
+      description: 'Make the section before the focused one the focused one.',
+      params: [],
+      apply: (node) => focusRelative(node, -1)
+    },
+
+    focusNext: {
+      description: 'Make the section after the focused one the focused one.',
+      params: [],
+      apply: (node) => focusRelative(node, 1)
+    },
+
     add: {
+      description: 'Append a section and make it the focused one.',
       params: [
         {
           name: 'type',
@@ -110,6 +131,7 @@ export const sectionsType: LayoutTypeDef<SectionsNode> = {
     },
 
     remove: {
+      description: 'Remove a section.',
       params: [childParam],
       apply(node, { child }: { child: string }) {
         const index = indexOf(node, child)
@@ -123,6 +145,7 @@ export const sectionsType: LayoutTypeDef<SectionsNode> = {
     },
 
     move: {
+      description: 'Move a section within its deck.',
       params: [
         childParam,
         {
@@ -143,6 +166,7 @@ export const sectionsType: LayoutTypeDef<SectionsNode> = {
     },
 
     resize: {
+      description: "Change a section's width.",
       params: [
         childParam,
         { name: 'width', type: 'number', required: true, description: 'The new width in px.' }
@@ -152,6 +176,7 @@ export const sectionsType: LayoutTypeDef<SectionsNode> = {
     },
 
     pin: {
+      description: 'Pin or unpin a section.',
       params: [
         childParam,
         {

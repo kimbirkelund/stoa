@@ -1,6 +1,7 @@
 import { connect, type Socket } from 'node:net'
 import {
   ControlError,
+  type ControlErrorCode,
   encodeMessage,
   MessageDecoder,
   parseResponse,
@@ -71,7 +72,11 @@ export class ControlClient {
     try {
       this.socket.write(encodeMessage({ id, command, args }))
       const response = await withLimit(answer, limitMs, `No answer to "${command}"`)
-      if (!response.ok) throw new ControlError(response.error.code, response.error.message)
+      if (!response.ok) {
+        // A newer process may answer with a code that is not in the type; it is passed on as it is.
+        const code = response.error.code as ControlErrorCode
+        throw new ControlError(code, response.error.message)
+      }
       return response.result
     } finally {
       this.pending.delete(id)

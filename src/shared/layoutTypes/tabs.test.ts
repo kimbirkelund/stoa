@@ -51,6 +51,36 @@ describe('select (RWB-5)', () => {
   })
 })
 
+describe('selectPrevious and selectNext (RWB-32)', () => {
+  describe.each(rows)('on the $row row', ({ id }) => {
+    const three = run(initial, [id, 'add'], [id, 'add'])
+    const [a, b, c] = ids(three, id)
+    const at = (child: string) => run(three, [id, 'select', { child }])
+
+    it('select the tab before and after the selected one', () => {
+      expect(selected(run(at(b), [id, 'selectPrevious']), id)).toBe(a)
+      expect(selected(run(at(b), [id, 'selectNext']), id)).toBe(c)
+    })
+
+    it('change nothing at the first and the last tab', () => {
+      const first = at(a)
+      expect(run(first, [id, 'selectPrevious'])).toBe(first)
+      const last = at(c)
+      expect(run(last, [id, 'selectNext'])).toBe(last)
+    })
+
+    it.each(['selectPrevious', 'selectNext'])('%s changes nothing in an empty row', (op) => {
+      const empty = run(
+        three,
+        [id, 'close', { child: a }],
+        [id, 'close', { child: b }],
+        [id, 'close', { child: c }]
+      )
+      expect(run(empty, [id, op])).toBe(empty)
+    })
+  })
+})
+
 describe('add (RWB-2)', () => {
   it('appends and selects a tab of the first row holding one selected, empty tab', () => {
     const s = run(initial, [OUTER, 'add'])

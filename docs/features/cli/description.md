@@ -99,6 +99,10 @@ them:
 | `number`  | `--width 600` or `--width=600`                | The number    |
 | `boolean` | `--pinned`, `--pinned=true`, `--pinned=false` | True or false |
 
+The next argument is the value of a flag unless it starts with `--` or is `-w`,
+so `--width -1.5` works. Write a text that starts with `--` after a `=`, as in
+`--title=--draft`.
+
 A boolean takes no separate value, so `--pinned false` is wrong usage. A flag
 that names no parameter is wrong usage too, and so are a `string` or `number`
 flag without a value and a number that is empty or not finite. Everything else

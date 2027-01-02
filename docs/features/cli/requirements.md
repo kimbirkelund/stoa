@@ -30,7 +30,10 @@ Behavioral requirements for the command-line client (feature code `CL`). See
   - `run <command-id> -w <name> [--node <id>] [--<param> <value> ...]`
 - **RCL-4 (unwanted) — Wrong usage.** If the arguments do not follow the grammar
   (RCL-3), then the client shall do nothing else than report the error code
-  `usage`.
+  `usage`. This includes an option that is given more than once, and
+  `--node=<id>`, because `-w` and `--node` shall take their value only from the
+  next argument. If a flag of `run` for a parameter is given more than once,
+  then the client shall report `usage` too, after the checks of RCL-34.
 
 ## Output
 
@@ -148,8 +151,12 @@ Behavioral requirements for the command-line client (feature code `CL`). See
   declares for the parameter of that name (RCM-1): a `string` as the text given,
   a `number` parsed from it, and a `boolean` as true for `--<param>` and
   `--<param>=true` and as false for `--<param>=false`. For every type it shall
-  accept `--<param>=<value>`. `-w`, `--node` and `--json` shall always be the
-  client's own, so `run` cannot give a parameter named `node` or `json`.
+  accept `--<param>=<value>`. For a flag without `=`, the client shall take the
+  next argument as its value, such as `-1.5` in `--width -1.5`, unless that
+  argument starts with `--` or is `-w`. A text that starts with `--` is
+  therefore written `--<param>=<value>`. `-w`, `--node` and `--json` shall
+  always be the client's own, so `run` cannot give a parameter named `node` or
+  `json`.
 - **RCL-31 (unwanted) — Flag that does not fit.** If a flag of `run` names no
   parameter of the command, a flag for a `string` or a `number` has no value, or
   a value cannot be converted to the parameter's type, such as an empty or

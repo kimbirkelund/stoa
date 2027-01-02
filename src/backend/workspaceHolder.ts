@@ -1,7 +1,9 @@
 import type { WorkspaceEntry } from '../shared/api'
+import type { CommandDef } from '../shared/commands'
 import { ControlError } from '../shared/controlProtocol'
 import type { Workspace } from '../shared/workspace'
-import { claim, findHolder, type ControlCommand, type ControlServer } from './controlServer'
+import type { CommandRegistry } from './commands/registry'
+import { claim, findHolder, type ControlServer } from './controlServer'
 import type { QuitTask } from './quitHold'
 import {
   createWorkspace,
@@ -24,6 +26,15 @@ export interface WorkspaceHost {
   quit(): void
 }
 
+const workspaceCommand = (id: string, description: string): CommandDef => ({
+  id,
+  description,
+  scope: 'workspace',
+  nodeTypes: [],
+  params: [],
+  runsIn: 'backend'
+})
+
 // The one workspace that this process holds, or none (RWS-5). The process holds it
 // from when it has claimed the endpoint until it quits. Whoever opens a workspace that
 // another process holds makes that process show its window, and quits this one (RWS-7).
@@ -34,7 +45,21 @@ export class WorkspaceHolder implements QuitTask {
   /** Settles when the last open or create has; there is only one at a time. */
   private last: Promise<unknown> = Promise.resolve()
 
-  constructor(private readonly host: WorkspaceHost) {}
+  /** Registers the commands that act on the process (RCM-14); the endpoint serves all of `registry`. */
+  constructor(
+    private readonly host: WorkspaceHost,
+    private readonly registry: CommandRegistry
+  ) {
+    registry.register(
+      workspaceCommand('window.focus', 'Bring the window of the workspace to the front.'),
+      () => this.focusWindow()
+    )
+    registry.register(
+      workspaceCommand('workspace.close', 'Close the workspace, which quits its process.'),
+      // RCE-17: the answer is sent before the next turn of the event loop.
+      () => void setImmediate(() => this.host.quit())
+    )
+  }
 
   /**
    * Opens the workspace named at startup, if any (RWS-1). False if another process shows it, so that
@@ -104,7 +129,7 @@ export class WorkspaceHolder implements QuitTask {
 
   private async hold(name: string, load: () => Promise<Workspace>): Promise<Workspace | null> {
     const address = await this.host.endpointOf(name)
-    const claimed = await claim(address, { workspace: name, commands: this.commands })
+    const claimed = await claim(address, { workspace: name, commands: this.registry })
     if (claimed.status === 'unresponsive') {
       throw new Error(`The process that has the workspace "${name}" open does not answer.`)
     }
@@ -137,17 +162,11 @@ export class WorkspaceHolder implements QuitTask {
     this.claimed = undefined
   }
 
-  private readonly commands: Record<string, ControlCommand> = {
-    'window.focus': async () => {
-      this.refuseIfQuitting()
-      await this.host.windowsReady
-      this.refuseIfQuitting()
-      this.host.showWindow()
-    },
-    // RCE-17: the answer is sent before the next turn of the event loop.
-    'workspace.close': () => {
-      setImmediate(() => this.host.quit())
-    }
+  private async focusWindow(): Promise<void> {
+    this.refuseIfQuitting()
+    await this.host.windowsReady
+    this.refuseIfQuitting()
+    this.host.showWindow()
   }
 
   // RCE-21

@@ -1,9 +1,11 @@
 // The owner of the layout (RWB-22): it holds the one layout of the process, in memory only
-// (RWB-11), applies the operations that windows send and tells the windows. No Electron here.
+// (RWB-11), applies the operations that windows send or that start in the backend, and tells the
+// windows. No Electron here.
 import {
   apply,
   initialLayout,
   ownerContext,
+  type ApplyResult,
   type Envelope,
   type LayoutState
 } from '../shared/layout'
@@ -54,12 +56,27 @@ export class LayoutStore {
     if (sender) sender.handled = seq
 
     // `apply` checks the envelope itself.
-    const result = apply(this.state, envelope as Envelope, ownerContext)
+    this.applyAndTell(envelope as Envelope, sender)
+  }
+
+  /**
+   * Applies an operation that starts in the backend and answers its result, with the id of an added
+   * node (RWB-33). The windows are told of a change only, and it acknowledges none of their own
+   * operations (RWB-27, RWB-28).
+   */
+  applyFromBackend(envelope: Envelope): ApplyResult {
+    return this.applyAndTell(envelope)
+  }
+
+  /** Tells every window of a change, and `sender` also when there is none. */
+  private applyAndTell(envelope: Envelope, sender?: LayoutWindow): ApplyResult {
+    const result = apply(this.state, envelope, ownerContext)
     const changed = result.ok && result.state !== this.state
     if (changed) this.state = result.state
 
     for (const window of this.windows.values()) {
       if (changed || window === sender) window.send(this.state, window.handled)
     }
+    return result
   }
 }

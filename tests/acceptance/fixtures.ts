@@ -46,13 +46,15 @@ export type ShellWorld = {
   pinnedAtOnce?: string | null
 }
 
-/** Launches the app; it is ended when the scenario ends. */
+/** Launches the app, with `env` added to its environment; it is ended when the scenario ends. */
 export async function launchApp(
   world: ShellWorld,
-  args: string[] = []
+  args: string[] = [],
+  env: Record<string, string> = {}
 ): Promise<ElectronApplication> {
   const app = await launch(world, [...windowPositionArgs(args), ...args], {
-    background: world.background
+    background: world.background,
+    env
   })
   world.apps.set(app, app.process())
   world.processes.push(app.process())

@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import { askEndpoint } from '../../support/controlEndpoint'
 import {
   enterLine,
   enterTerminal,
@@ -169,6 +170,34 @@ When('the user types {string} into the terminal', async ({ shell }, line: string
 When('the user types a command that puts together {string}', async ({ shell }, text: string) => {
   await enterLine(shell.window!, `Write-Output (${inTwoParts(text)})`)
 })
+
+When('the user types a command that prints STOA_WORKSPACE and STOA_NODE', async ({ shell }) => {
+  // The echo of the command holds neither line that it prints.
+  await enterLine(
+    shell.window!,
+    "Write-Output ('workspace=' + $env:STOA_WORKSPACE), ('node=' + $env:STOA_NODE)"
+  )
+})
+
+/** The ids of the terminal nodes in the layout, or in a part of it. */
+const terminalIds = (value: unknown): string[] => {
+  if (typeof value !== 'object' || value === null) return []
+  const { type, id } = value as { type?: unknown; id?: unknown }
+  const own = type === 'terminal' && typeof id === 'string' ? [id] : []
+  return [...own, ...Object.values(value).flatMap(terminalIds)]
+}
+
+Then(
+  'the terminal shows the workspace {string} and the id of its section',
+  async ({ shell }, workspace: string) => {
+    const layout = await askEndpoint(shell.userDataDir, workspace, 'layout.get')
+    const ids = terminalIds(layout)
+    expect(ids).toHaveLength(1)
+    await expect
+      .poll(() => screenRows(shell.window!), SLOW)
+      .toEqual(expect.arrayContaining([`workspace=${workspace}`, `node=${ids[0]}`]))
+  }
+)
 
 When(
   'the user runs a full-screen program that puts together {string} at row {int}, column {int}',

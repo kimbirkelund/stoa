@@ -8,11 +8,11 @@ import { isolatedEnv } from './isolatedEnv'
 // lock and cache files there and the loser fails to spawn (Linux "spawn
 // ETXTBSY", Windows "Process failed to launch!"). A short retry absorbs any
 // residual transient spawn failure. The app is launched with --background, so that a test run does
-// not take the focus, unless `background` is false.
+// not take the focus, unless `background` is false. `env` is added to its environment.
 export async function launchApp(
   { userDataDir }: { userDataDir: string },
   args: string[] = [],
-  { background = true } = {}
+  { background = true, env = {} }: { background?: boolean; env?: Record<string, string> } = {}
 ): Promise<ElectronApplication> {
   const entry = join(process.cwd(), 'out/backend/index.js')
   const keepLog = join(process.cwd(), 'tests/support/keep-log.cjs')
@@ -29,7 +29,7 @@ export async function launchApp(
           ...(background ? ['--background'] : []),
           ...args
         ],
-        env: isolatedEnv(userDataDir)
+        env: { ...isolatedEnv(userDataDir), ...env }
       })
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)

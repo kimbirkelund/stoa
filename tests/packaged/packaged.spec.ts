@@ -84,6 +84,15 @@ test('the packaged app runs a command in a terminal section', async () => {
       await enterTerminal(page)
       await enterLine(page, `Write-Output (${inTwoParts('stoa-packaged')})`)
       await expect.poll(() => screenRows(page), SLOW).toContain('stoa-packaged')
+
+      // RPL-60. Compared in the shell, as the path can be longer than a row of the terminal.
+      const bin = join(await app.evaluate(() => process.resourcesPath), 'bin')
+      const quoted = `'${bin.replaceAll("'", "''")}'`
+      await enterLine(
+        page,
+        `Write-Output ('stoa-in-bin=' + ((Split-Path (Get-Command stoa).Source) -eq ${quoted}))`
+      )
+      await expect.poll(() => screenRows(page), SLOW).toContain('stoa-in-bin=True')
     } finally {
       await app.close()
     }

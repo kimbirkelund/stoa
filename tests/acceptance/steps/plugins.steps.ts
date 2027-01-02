@@ -85,3 +85,24 @@ Then('the echo section shows the answer {string}', async ({ shell }, text: strin
 Then('the echo section shows the event {string}', async ({ shell }, text: string) => {
   await expect(echoSection(shell.window!).getByLabel('Event')).toHaveText(text)
 })
+
+// A variable of the outer environment, which shows that the application got that environment.
+const OUTER_MARKER = 'STOA_TEST_OUTER'
+
+Given('the Stoa application is launched from a terminal of another Stoa', async ({ shell }) => {
+  shell.app = await launchApp(shell, [], {
+    STOA_WORKSPACE: 'outer',
+    STOA_NODE: 'terminal-outer',
+    [OUTER_MARKER]: 'yes'
+  })
+})
+
+Then(
+  "the application's environment has neither STOA_WORKSPACE nor STOA_NODE",
+  async ({ shell }) => {
+    const names = await shell.app!.evaluate(() => Object.keys(process.env))
+    expect(names).toContain(OUTER_MARKER)
+    expect(names).not.toContain('STOA_WORKSPACE')
+    expect(names).not.toContain('STOA_NODE')
+  }
+)

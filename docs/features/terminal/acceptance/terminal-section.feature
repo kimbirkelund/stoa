@@ -35,3 +35,9 @@ Feature: Terminal section
   Scenario: Leaving the shell shows its exit code
     When the user types "exit 3" into the terminal
     Then the terminal section shows "Exited (code 3)"
+
+  # RTM-27 — the shell learns its workspace and its own section.
+  @wip
+  Scenario: A terminal section's shell knows its workspace and node
+    When the user types a command that prints STOA_WORKSPACE and STOA_NODE
+    Then the terminal shows the workspace "work" and the id of its section

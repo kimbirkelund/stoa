@@ -20,10 +20,10 @@ section, section type, content) are defined in [description](description.md).
   layout of its workspace, for as long as the process runs, and the window of
   the process shall show that layout.
 - **RWB-23 (ubiquitous) — Ids.** The backend shall give every node an id that is
-  unique in the layout and that the node keeps for as long as it exists, and
-  shall not give out an id that any node has or had, whether that id was given
-  out or given (RWB-24). The initial layout shall have the same ids on every
-  start.
+  unique in the layout and that the node keeps for as long as it exists,
+  wherever it moves, and shall not give out an id that any node has or had,
+  whether that id was given out or given (RWB-24). The initial layout shall have
+  the same ids on every start. No other id is kept across restarts.
 - **RWB-24 (optional) — Given id.** Where an operation that adds a node gives an
   id for it, the backend shall use that id for the node.
 - **RWB-25 (event) — Operation on a node.** When an operation is requested, the

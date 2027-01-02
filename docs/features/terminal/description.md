@@ -64,6 +64,12 @@ creator listened cannot be asked for again.
 plugin contributes. It runs `pwsh -NoLogo` in a session of its own, started when
 the section is first shown. It is 640 pixels wide at first and at least 240.
 
+The section tells the backend its node id, and the shell gets the environment
+that the host builds for that node
+([Processes for a node](../plugins/description.md#processes-for-a-node)):
+`STOA_WORKSPACE` names the workspace, `STOA_NODE` is the section's own id, and
+in a packaged app `stoa` is on `PATH`.
+
 A thin bar above the terminal shows the status and the "Remove section" button:
 
 | Status          | Bar shows                           |

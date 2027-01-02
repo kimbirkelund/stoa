@@ -225,6 +225,25 @@ requirements here say how the host applies them through the contract.
   call shall fail: `invoke` shall reject its promise, and `send` and `emit`
   shall throw to their caller.
 
+## Processes for a node
+
+The two variables are `STOA_WORKSPACE` and `STOA_NODE`.
+
+- **RPL-58 (event) — Environment for a node's process.** When a backend asks its
+  host for the process environment of a node id (`processEnvironment`), the host
+  shall return a copy of the backend's environment with `STOA_WORKSPACE` set to
+  the stored name of the held workspace and `STOA_NODE` set to that id. The host
+  shall not check that a node with that id exists.
+- **RPL-59 (unwanted) — No workspace held.** If the process holds no workspace,
+  then the host shall leave `STOA_WORKSPACE` out of that environment.
+- **RPL-60 (optional) — The `stoa` command on `PATH`.** Where the app is
+  packaged, the host shall put the directory of the app's launchers,
+  `<resources>/bin`, first on `PATH` in that environment. On Windows the host
+  shall find the existing `PATH` variable ignoring casing.
+- **RPL-61 (event) — Inherited values are cleared.** When the app starts, the
+  backend shall delete `STOA_WORKSPACE` and `STOA_NODE` from its own
+  environment, before it activates any plugin's backend.
+
 ## Windows and quitting
 
 - **RPL-18 (event) — A window goes away.** When a window's web contents are

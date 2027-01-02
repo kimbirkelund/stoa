@@ -25,8 +25,8 @@ Behavioral requirements for the command-line client (feature code `CL`). See
 - **RCL-35 (ubiquitous) — Launcher in the package.** The packaged app shall hold
   a launcher in the `bin` directory of its resources: `stoa` on macOS and Linux,
   as in `Stoa.app/Contents/Resources/bin/stoa`, and `stoa.cmd` on Windows. An
-  AppImage has no command line: it runs from a temporary mount, so its launcher
-  has no lasting path.
+  AppImage has no command line outside the app: it runs from a temporary mount,
+  so its launcher has no lasting path.
 - **RCL-36 (event) — Launcher, client command.** When the launcher is run with
   `workspaces`, `commands` or `run` as its first argument, on macOS and Linux
   also through a symbolic link, it shall run the client (RCL-1) with all its

@@ -34,7 +34,10 @@ else, so on `PATH` the app's own executable does not hide the launcher.
 | macOS (dmg, zip)    | `Stoa.app/Contents/Resources/bin/stoa`                 | Make a symbolic link to it in a directory on `PATH` |
 | Windows (installer) | `resources\bin\stoa.cmd` in the installation directory | Add the `resources\bin` directory to `PATH`         |
 | Linux, deb          | `/opt/Stoa/resources/bin/stoa`, run by `/usr/bin/stoa` | Nothing to do (RCL-38)                              |
-| Linux, AppImage     | None that can be run                                   | Not possible: an AppImage has no command line       |
+| Linux, AppImage     | None that can be run from outside the app              | Not possible from outside the app                   |
+
+Inside a terminal section of a packaged app, `stoa` is on `PATH` with no setup
+(RPL-60), also in an AppImage for as long as that app runs.
 
 On macOS, with the app in `/Applications`:
 
@@ -48,8 +51,9 @@ On Windows, the directory to add to `PATH` is
 default place. The installer does not change `PATH`. A symbolic link to
 `stoa.cmd` does not work, because the script does not resolve it.
 
-An AppImage has no command line, because it runs from a temporary mount, so a
-launcher in it has no lasting path. On Linux, use the deb for the command line.
+An AppImage has no command line outside the app, because it runs from a
+temporary mount, so a launcher in it has no lasting path. On Linux, use the deb
+for that.
 
 ## The grammar
 

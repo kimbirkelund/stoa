@@ -106,6 +106,11 @@ RWB-18), and how the app applies that to a plugin's content by the
   tokens in effect, reading them when the terminal is created and each time it
   is shown again.
 
+- **RTM-27 (event) — Workspace and node.** When a terminal section starts its
+  session, the system shall run the process with the environment that the host
+  builds for the section's node id (RPL-58 to RPL-60), so that the process has
+  `STOA_WORKSPACE` and `STOA_NODE`.
+
 ## Open seeds (not yet specified)
 
 - **Flow control** — slowing down a process that produces output faster than it

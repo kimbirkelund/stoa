@@ -91,6 +91,30 @@ A larger plugin is easier to read when one module turns the channel into an API
 of its own. The terminal does that in
 [`terminalApi.ts`](../../plugins/terminal/src/frontend/terminalApi.ts).
 
+## Start a process for a section
+
+A process that your backend starts for a section can learn which workspace and
+section it belongs to, and can run `stoa`. Start it with the environment that
+`host.processEnvironment(nodeId)` returns (RPL-58):
+
+1. In the frontend, take the id that your section type's `create` receives. It
+   is the section's node id in the layout.
+2. Send it to the backend with the call that starts the process.
+3. In the backend, check that it is a string, and pass the environment for it to
+   the process you start. Call `processEnvironment` when you start the process,
+   not in `activate`: the workspace can be opened after that, and an environment
+   built before has no `STOA_WORKSPACE`.
+
+The result is a copy of the backend's environment, which you can add to. It has
+`STOA_NODE` set to the id and `STOA_WORKSPACE` set to the workspace's name. In a
+packaged app `PATH` starts with the directory that holds `stoa` (RPL-60).
+
+The host does not check that the node exists, so pass only an id that `create`
+gave you. A node keeps its id for as long as the app runs, also when it moves
+(RWB-23), but not across restarts, so do not store it.
+
+A process that you start without the helper gets neither variable (RPL-61).
+
 ## When a window goes away
 
 `host.onClientGone` tells the backend that a window is gone (RPL-18). It is the

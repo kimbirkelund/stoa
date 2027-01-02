@@ -218,6 +218,8 @@ entry of its own, so it is a separate, short-lived process without a window.
 - `src/cli/` holds the client. It is built as a second input of the backend
   build, to `out/backend/cli.js`. It may import from `src/backend/` and
   `src/shared/`, but never `electron`, which does not exist under plain Node.
+  The backend in turn takes the client's command words from
+  `src/cli/commandWords.ts`, their one definition in TypeScript.
 - It reads and creates workspace files itself, with the modules that the backend
   uses, and reaches an open workspace only through its control endpoint.
 - To open a workspace, it starts the same executable as an app, detached, and

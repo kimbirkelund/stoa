@@ -16,7 +16,9 @@ Behavioral requirements for the command-line client (feature code `CL`). See
   hold only the output of the client; the output of a build shall go to standard
   error. PowerShell limits how two arguments can be written: at its prompt it
   drops an unquoted `--` and splits `--position=1,2`, so they are written `'--'`
-  and `'--position=1,2'`, and through `pwsh -File` a bare `--` is an error.
+  and `'--position=1,2'`, and through `pwsh -File` a bare `--` is an error. The
+  client shall run in the directory of the caller, so that relative paths after
+  `--` resolve there.
 
 ## Grammar
 
@@ -86,7 +88,9 @@ Behavioral requirements for the command-line client (feature code `CL`). See
   `workspaces list` and `workspaces create` names a workspace whose holder does
   not answer `ping` (RCE-18), or the holder drops the connection or does not
   answer a request in time (RCL-32), then the client shall report the error code
-  `unresponsive`.
+  `unresponsive`. This holds for a holder whose endpoint accepts the connection.
+  One that refuses it, or whose socket file is missing, counts as no holder.
+  While `workspaces open` waits for `ready`, RCL-20 and RCL-21 apply instead.
 
 ## Workspaces
 
@@ -94,7 +98,8 @@ Behavioral requirements for the command-line client (feature code `CL`). See
   client shall give for every stored workspace its `name`, its `state` and, when
   it is open, the `pid` of the process that holds it. The `state` shall be
   `closed` when no process holds the workspace, `open` when its holder answers
-  `ping`, and `unresponsive` when its holder does not (RCE-18). A workspace
+  `ping`, and `unresponsive` when its holder accepts the connection but does not
+  answer (RCE-18). A holder counts as none in the cases of RCL-15. A workspace
   whose endpoint cannot be used, because its path is too long (RCE-4) or its
   directory belongs to another user (RCE-6), shall be `closed`. The command
   shall need no running process.
@@ -117,7 +122,9 @@ Behavioral requirements for the command-line client (feature code `CL`). See
   endpoint answers `ping` with `ready` true (RCE-30), and then send
   `window.focus` (RCE-16), or nothing when `--background` is given. If `ready`
   is not true within 30 seconds, then the client shall report the error code
-  `unresponsive`.
+  `unresponsive`. If the holder ends before `ready` is true, then the client
+  shall go on as for a workspace that no process holds (RCL-19), with a new
+  limit of 30 seconds (RCL-20).
 - **RCL-22 (event) — Arguments of the app.** When the client starts the app, it
   shall pass on `--background` (RSH-2) and `--position` (RSH-3) as given, and
   then the arguments after `--`, unchanged and in order.

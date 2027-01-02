@@ -56,6 +56,12 @@ directory belongs to another user (RCE-4, RCE-6), shows as `closed`, as in the
 launcher. Every other command that names it, except `workspaces create`, gives
 `command-failed` with the reason as the message.
 
+**Known limit:** the client knows a holder only by its endpoint. A process that
+holds the workspace but refuses the connection, as a hung one can on macOS, or
+whose socket file is missing, counts as no holder. So the workspace shows as
+`closed`, other commands give `not-open`, and `workspaces open` starts an app
+that cannot open it and ends in `start-failed`.
+
 `workspaces create` only writes the file. Use `workspaces open` to open the
 workspace.
 
@@ -68,7 +74,8 @@ workspaces open <name>
 ├── endpoint not usable ────> command-failed; no app is started
 ├── open ───────────────────> ping until it answers ready, then window.focus,
 │                             or nothing with --background
-│                             └── not ready within 30 seconds ──> unresponsive
+│                             ├── not ready within 30 seconds ──> unresponsive
+│                             └── ends before it is ready ──> as closed, below
 ├── held, does not answer ──> unresponsive
 └── closed ─────────────────> start the app, then ping until it answers ready
                               ├── within 30 seconds ──> done

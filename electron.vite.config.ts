@@ -7,7 +7,11 @@ export default defineConfig({
     build: {
       outDir: 'out/backend',
       rollupOptions: {
-        input: { index: resolve(__dirname, 'src/backend/index.ts') }
+        input: {
+          index: resolve(__dirname, 'src/backend/index.ts'),
+          // The command-line client, which runs without Electron.
+          cli: resolve(__dirname, 'src/cli/index.ts')
+        }
       }
     }
   },

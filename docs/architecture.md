@@ -167,6 +167,9 @@ come and go while the process runs. Only `ping`, `commands.list` and
   the layout.
 - `src/backend/workspaceHolder.ts` registers `window.focus` and
   `workspace.close`.
+- `src/backend/commands/windowCommands.ts` registers the commands that act only
+  in the window. It sends each to the window and waits for the answer, at most 5
+  seconds and only until the process starts to quit.
 - `src/frontend/src/commands/frontendCommands.ts` carries out the commands that
   act only in the window, through a handle that the section deck gives.
 

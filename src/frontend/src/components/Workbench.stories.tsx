@@ -3,7 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, waitFor, within, type UserEventObject } from 'storybook/test'
 import { reactContent } from '@stoa/plugin-api/react'
 import type { SectionType } from '@stoa/plugin-api/frontend'
-import type { LayoutApi } from '../../../shared/api'
+import type { CommandsApi, LayoutApi, WindowCommandRequest } from '../../../shared/api'
+import type { ControlResponse } from '../../../shared/controlProtocol'
 import {
   apply,
   findNode,
@@ -91,12 +92,39 @@ function memorySource() {
 
 const owner = memorySource()
 
+/** Asks the workbench for commands, as the backend does, and returns the answer. */
+function memoryCommands() {
+  const listeners = new Set<(request: WindowCommandRequest) => void>()
+  let answer: ControlResponse | undefined
+  const source: CommandsApi = {
+    subscribe: (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    answer: (response) => {
+      answer = response
+    }
+  }
+  const run = (command: string, node: string, args = {}): ControlResponse | undefined => {
+    answer = undefined
+    for (const listener of [...listeners]) listener({ id: 1, command, node, args })
+    return answer
+  }
+  return { source, run }
+}
+
+const commands = memoryCommands()
+
 type Canvas = Parameters<NonNullable<Story['play']>>[0]['canvas']
 
 const meta = {
   title: 'Controls/Workbench',
   component: Workbench,
-  args: { layoutSource: owner.source, sectionTypes: [placeholderType] },
+  args: {
+    layoutSource: owner.source,
+    commandSource: commands.source,
+    sectionTypes: [placeholderType]
+  },
   beforeEach: () => owner.reset(),
   parameters: {
     a11y: {
@@ -828,5 +856,30 @@ export const FocusesAddSection: Story = {
     // Forgotten for good, also when the layout's focused section is the earlier one again.
     owner.fromOutside('sections-2', 'focus', { child: 'placeholder-4' })
     await expectFocused('Section 4')
+  }
+}
+
+// RCM-23, RCM-24, RCM-27 — a window-only command acts on the shown deck, also when its add section is
+// the focused one; any other deck is answered as not shown, and a tab switch changes which that is.
+export const RunsWindowCommands: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const success = { id: 1, ok: true, result: null }
+    const notShown = expect.objectContaining({
+      error: expect.objectContaining({ code: 'not-shown' }) as unknown
+    }) as unknown
+    const first = canvas.getByRole('region', { name: 'Section 3' })
+    await waitFor(() => expect(first).toHaveFocus())
+    await expect(commands.run('sections.enterContent', 'sections-2')).toEqual(success)
+    await expect(within(first).getByRole('button', { name: 'Remove section' })).toHaveFocus()
+    await expect(commands.run('sections.leaveContent', 'sections-2')).toEqual(success)
+    await expect(first).toHaveFocus()
+
+    await click(userEvent, canvas, 'button', 'Add tab to Tabs')
+    await waitFor(() => expect(sectionTitles(canvas)).toEqual(['Add']))
+    await expect(commands.run('sections.enterContent', 'sections-2')).toEqual(notShown)
+    await expect(commands.run('sections.enterContent', 'sections-5')).toEqual(success)
+    await expect(canvas.getByRole('button', { name: 'Add placeholder' })).toHaveFocus()
+    await expect(commands.run('sections.leaveContent', 'sections-5')).toEqual(success)
+    await expect(canvas.getByRole('region', { name: 'Add' })).toHaveFocus()
   }
 }

@@ -39,3 +39,4 @@ module, and component stories assert wiring only.
 | RSD-29      | Unit        | `src/shared/sections.test.ts` (`isReplaced`); view and focus in component            |
 | RSD-30      | Unit        | `src/shared/sections.test.ts` (`resolveDeckCommand`); focus target in component      |
 | RSD-31      | Unit        | `src/shared/sections.test.ts` (`isLeaveChord`); focus and nesting in component       |
+| RSD-32      | Component   | `SectionDeck.stories.tsx` (`HandleEntersDuringReveal`, `HandleScrolls`)              |

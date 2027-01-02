@@ -1,5 +1,11 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import { LAYOUT_CHANNELS, WORKSPACE_CHANNELS, type StoaApi } from '../shared/api'
+import {
+  COMMAND_CHANNELS,
+  LAYOUT_CHANNELS,
+  WORKSPACE_CHANNELS,
+  type StoaApi,
+  type WindowCommandRequest
+} from '../shared/api'
 import type { LayoutState } from '../shared/layout'
 import { PLUGIN_CHANNELS } from '../shared/pluginIpc'
 import { PluginEvents } from './pluginEvents'
@@ -36,6 +42,16 @@ const api: StoaApi = {
         ipcRenderer.removeListener(LAYOUT_CHANNELS.changed, onChanged)
       }
     }
+  },
+  commands: {
+    subscribe: (listener) => {
+      const onRun = (_event: IpcRendererEvent, request: WindowCommandRequest) => listener(request)
+      ipcRenderer.on(COMMAND_CHANNELS.run, onRun)
+      return () => {
+        ipcRenderer.removeListener(COMMAND_CHANNELS.run, onRun)
+      }
+    },
+    answer: (response) => ipcRenderer.send(COMMAND_CHANNELS.result, response)
   },
   plugins: {
     list: () => ipcRenderer.invoke(PLUGIN_CHANNELS.list),

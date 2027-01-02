@@ -8,15 +8,16 @@ import {
   type ReactNode
 } from 'react'
 import './Workbench.css'
-import type { LayoutApi } from '../../../shared/api'
+import type { CommandsApi, LayoutApi } from '../../../shared/api'
 import { findNode, removedSectionIds, type LayoutState } from '../../../shared/layout'
 import type { SectionsNode } from '../../../shared/layoutTypes/sections'
 import type { Level, OuterTab } from '../../../shared/tabs'
 import type { SectionContent, SectionType } from '@stoa/plugin-api/frontend'
+import { serveFrontendCommands } from '../commands/frontendCommands'
 import { keepAddFocus, shownLayout, type AddFocus } from '../layout/shownLayout'
 import { useLayout } from '../layout/useLayout'
 import { SectionContents } from '../sections/sectionTypes'
-import { SectionDeck, type DeckSection } from './SectionDeck'
+import { SectionDeck, type DeckSection, type SectionDeckHandle } from './SectionDeck'
 import { TabControl } from './TabControl'
 
 /** The id of the add section, which is not in the layout (RWB-8); no node can have it. */
@@ -28,6 +29,8 @@ const UNKNOWN_TYPE_WIDTH = 320
 export type WorkbenchProps = {
   /** The owner of the layout (RWB-22). */
   layoutSource: LayoutApi
+  /** Asks for the commands that run in the window (RCM-21). */
+  commandSource: CommandsApi
   /** The available section types, in the order of their "Add" buttons (RWB-14). */
   sectionTypes: readonly SectionType[]
 }
@@ -71,7 +74,11 @@ function ContentHost({ sectionId, content, contents }: ContentHostProps): JSX.El
 // panel. The rules live in shared/layout.ts and its layout types; this component only maps the layout to
 // props and callbacks to operations. It keeps what is not in the layout: the sections' content, which
 // comes from their types, and which add sections have focus.
-export function Workbench({ layoutSource, sectionTypes }: WorkbenchProps): JSX.Element {
+export function Workbench({
+  layoutSource,
+  commandSource,
+  sectionTypes
+}: WorkbenchProps): JSX.Element {
   const { layout, mirror } = useLayout(layoutSource)
   const shown = layout && shownLayout(layout)
   const inner = shown?.inner
@@ -103,6 +110,14 @@ export function Workbench({ layoutSource, sectionTypes }: WorkbenchProps): JSX.E
       root.current?.querySelector<HTMLElement>('[role="tabpanel"]')
     target?.focus({ preventScroll: true })
   }, [shownId])
+
+  // A layout effect, so that no command can come between two subscriptions or find the deck before.
+  const deckHandle = useRef<SectionDeckHandle>(null)
+  const deckId = deck?.id
+  useLayoutEffect(
+    () => serveFrontendCommands(commandSource, { id: deckId, handle: deckHandle }),
+    [commandSource, deckId]
+  )
 
   if (!shown) {
     return (
@@ -216,6 +231,7 @@ export function Workbench({ layoutSource, sectionTypes }: WorkbenchProps): JSX.E
         {deck ? (
           <SectionDeck
             key={deck.id}
+            ref={deckHandle}
             label="Sections"
             sections={deckSections(deck)}
             focusedId={keptAddFocus.has(deck.id) ? ADD_SECTION_ID : (deck.focusedId ?? undefined)}

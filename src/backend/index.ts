@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, protocol, type WebContents } from 'electron'
 import { readdir, readFile, realpath } from 'fs/promises'
 import { join } from 'path'
-import { LAYOUT_CHANNELS, WORKSPACE_CHANNELS } from '../shared/api'
+import { COMMAND_CHANNELS, LAYOUT_CHANNELS, WORKSPACE_CHANNELS } from '../shared/api'
 import type { ClientId } from '@stoa/plugin-api/shared'
 import { findNode } from '../shared/layout'
 import { PLUGIN_CHANNELS, parsePluginCall, toReply } from '../shared/pluginIpc'
@@ -14,6 +14,7 @@ import {
   workspaceNameFromArgv
 } from './cli'
 import { CommandRegistry } from './commands/registry'
+import { WindowCommands } from './commands/windowCommands'
 import { endpointAddress, resolveConfigDir } from './endpoint'
 import { LayoutStore } from './layout'
 import { registerLayoutCommands } from './layoutCommands'
@@ -45,6 +46,21 @@ const layout = new LayoutStore()
 // What the endpoint of the workspace lists and runs.
 const commands = new CommandRegistry((id) => findNode(layout.get(), id)?.type)
 registerLayoutCommands(commands, layout)
+
+const windowCommands = new WindowCommands({
+  windowsReady,
+  isQuitting: () => quitting,
+  send: (request) => {
+    // Without a window the app is about to quit, which answers the command (RWS-16, RCM-29).
+    const [window] = BrowserWindow.getAllWindows()
+    window?.webContents.send(COMMAND_CHANNELS.run, request)
+  }
+})
+windowCommands.registerIn(commands)
+ipcMain.on(COMMAND_CHANNELS.result, (_event, response: unknown) =>
+  windowCommands.answered(response)
+)
+app.on('before-quit', () => windowCommands.quitStarted())
 
 const workspaceHolder = new WorkspaceHolder(
   {

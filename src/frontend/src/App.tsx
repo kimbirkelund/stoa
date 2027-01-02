@@ -88,6 +88,7 @@ export default function App(): JSX.Element {
           <WorkspaceView
             workspace={open}
             layoutSource={window.stoa.layout}
+            commandSource={window.stoa.commands}
             sectionTypes={sectionTypes}
           />
         )

@@ -142,12 +142,13 @@ push to `main`.
 
 The tiers run the unpackaged build in `out/`, which cannot show that the package
 lacks a file or that the app looks for its plugins in the wrong place.
-`-Kinds Packaged` covers that with one smoke test, `tests/packaged/`: it
+`-Kinds Packaged` covers that with a few smoke tests, `tests/packaged/`: it
 packages the app with electron-builder into a temporary directory outside the
-repository and runs the packaged executable, which must offer the built-in
-section types and run a command in a terminal. It also runs client commands
-through the shipped `stoa` launcher. It is not a tier: test behavior in the
-tiers, and only the shipped layout here.
+repository and tests that package. The packaged executable must offer the
+built-in section types and run a command in a terminal. The shipped `stoa`
+launcher must run `workspaces list` and exit with the client's code, also for an
+unknown workspace, and must open a workspace, run a command in it and close it.
+It is not a tier: test behavior in the tiers, and only the shipped layout here.
 
 The package is **unsigned**, also on a machine that has a certificate, and is
 not published. So this does not show that a signed build works, such as a signed

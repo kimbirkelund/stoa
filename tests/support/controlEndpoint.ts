@@ -16,11 +16,12 @@ export async function endpointOf(configDir: string, workspace: string): Promise<
 export async function askEndpoint(
   configDir: string,
   workspace: string,
-  command: string
+  command: string,
+  args: Record<string, unknown> = {}
 ): Promise<EndpointAnswer> {
   const client = await ControlClient.connect(await endpointOf(configDir, workspace))
   try {
-    return { result: await client.request(command) }
+    return { result: await client.request(command, args) }
   } catch (error) {
     if (error instanceof ControlError) return { code: error.code }
     throw error

@@ -32,15 +32,13 @@ the endpoint of a real process reaches the layout and the window (see
 
 ## System tier
 
-The feature is tagged `@wip` until its steps are implemented.
-
-| Scenario                                                | Validates                                     | Status |
-| ------------------------------------------------------- | --------------------------------------------- | ------ |
-| Listing the commands for a row of tabs                  | RCM-1, RCM-6, RCM-14, RCM-16                  | `@wip` |
-| Listing the commands for a deck of sections             | RCM-6, RCM-14, RCM-16, RCM-21                 | `@wip` |
-| Adding a terminal section to a tab that is not selected | RCM-7, RCM-17, RCM-18, RWB-25, RWB-28, RWB-33 | `@wip` |
-| A refused operation returns its code                    | RCM-19                                        | `@wip` |
-| Running an unknown command returns its code             | RCM-9                                         | `@wip` |
-| A command on a node of the wrong type returns its code  | RCM-11                                        | `@wip` |
-| Invalid arguments return their code                     | RCM-12                                        | `@wip` |
-| Entering the content of the focused section             | RCM-21, RCM-23                                | `@wip` |
+| Scenario                                                | Validates                                     | Status        |
+| ------------------------------------------------------- | --------------------------------------------- | ------------- |
+| Listing the commands for a row of tabs                  | RCM-1, RCM-6, RCM-14, RCM-16                  | ✅ Executable |
+| Listing the commands for a deck of sections             | RCM-6, RCM-14, RCM-16, RCM-21                 | ✅ Executable |
+| Adding a terminal section to a tab that is not selected | RCM-7, RCM-17, RCM-18, RWB-25, RWB-28, RWB-33 | ✅ Executable |
+| A refused operation returns its code                    | RCM-19                                        | ✅ Executable |
+| Running an unknown command returns its code             | RCM-9                                         | ✅ Executable |
+| A command on a node of the wrong type returns its code  | RCM-11                                        | ✅ Executable |
+| Invalid arguments return their code                     | RCM-12                                        | ✅ Executable |
+| Entering the content of the focused section             | RCM-21, RCM-23                                | ✅ Executable |
